@@ -88,6 +88,7 @@ func InitDB(dbURL string) error {
 	restoreTeamManagerRole()
 	ensureTeamEngineerSaken()
 	ensureSakenPassword()
+	ensureQaragandyPartners()
 	ensureObserverSaken()
 
 	// Seed inserts orders 101/102 with explicit ids; keep SERIAL ahead of MAX(id),

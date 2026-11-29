@@ -10,7 +10,7 @@ import {
   WORK_KINDS, workKind, guessWorkKind, workPicture, WORK_SHAPES, projectPlaces, hangarPlan, HANGAR,
 } from './vip/vipSchedule';
 import { Avatar, MachinePic, MachineArt, WorkArt, PhotoPicker, PlanPicker } from './vip/VipVisuals';
-import VipIcon from './vip/VipIcons';
+import VipIcon, { VipPic } from './vip/VipIcons';
 import {
   listProjects, getProject, createProject, saveProject, deleteProject,
   uploadMedia, mediaProblem, MEDIA_ACCEPT, MEDIA_LIMITS, fileUrl,
@@ -1004,7 +1004,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
 
       <div className="vwb-title">
         <div>
-          <h2><VipIcon name={section === 'team' ? 'team' : section === 'docs' ? 'doc' : 'calendar'} tone="gold" badge />{section === 'team' ? 'Штат и техника' : section === 'docs' ? 'Документы' : 'График работ'} — {project.name}</h2>
+          <h2><VipPic name={section === 'team' ? 'team' : section === 'docs' ? 'docs' : 'calendar'} size={34} />{section === 'team' ? 'Штат и техника' : section === 'docs' ? 'Документы' : 'График работ'} — {project.name}</h2>
           <p>
             {[project.object, project.address].filter(Boolean).join(' · ') || 'Объект не указан'}
             {project.contractor && project.contractor.name ? ` · подрядчик ${project.contractor.name}` : ''}
@@ -1013,19 +1013,19 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
         </div>
         {section === 'schedule' && (
           <div className="vwb-title-actions">
-            <button type="button" className="vip-secondary-btn vwb-add" onClick={() => worksFileRef.current && worksFileRef.current.click()} title="Добавить работы из файла в этот проект: то, что уже есть, останется на месте"><VipIcon name="upload" />Работы из файла</button>
+            <button type="button" className="vip-secondary-btn vwb-add" onClick={() => worksFileRef.current && worksFileRef.current.click()} title="Добавить работы из файла в этот проект: то, что уже есть, останется на месте"><VipPic name="upload" size={22} />Работы из файла</button>
             <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'work', isNew: true, item: { id: nextId('w', project.works), title: '', start: today, end: today, status: 'plan', brigadeId: fBrigade && fBrigade !== '-' ? fBrigade : '', media: [] } })}><VipIcon name="plus" />Добавить работу</button>
           </div>
         )}
       </div>
 
       {section === 'schedule' && <div className="vwb-stats">
-        <div className="vwb-stat"><VipIcon name="list" tone="violet" badge /><span>Работ</span><b>{summary.total}</b><small>{summary.first ? `${formatDay(summary.first, true)} — ${formatDay(summary.last, true)}` : 'нет дат'}</small></div>
-        <div className="vwb-stat"><VipIcon name="progress" tone="gold" badge /><span>В работе</span><b>{summary.progress}</b><small>запланировано {summary.plan}</small></div>
-        <div className="vwb-stat"><VipIcon name="done" tone="mint" badge /><span>Выполнено</span><b>{summary.done}</b><small>{summary.donePct}% работ</small></div>
-        <button type="button" className={cls('vwb-stat', 'btn', summary.overdue && 'bad')} onClick={() => { setFStatus(fStatus === 'overdue' ? '' : 'overdue'); }} aria-pressed={fStatus === 'overdue'}><VipIcon name="alert" tone="rose" badge /><span>Срок вышел</span><b>{summary.overdue}</b><small>нет отметки «выполнена»</small></button>
-        <div className="vwb-stat"><VipIcon name="team" tone="cyan" badge /><span>Люди и техника</span><b>{(project.staff || []).length} / {(project.equipment || []).length}</b><small>бригад {(project.brigades || []).length}</small></div>
-        <div className="vwb-stat"><VipIcon name="camera" tone="violet" badge /><span>Фото и видео</span><b>{summary.media}</b><small>{summary.check ? `уточнить: ${summary.check}` : 'вопросов нет'}</small></div>
+        <div className="vwb-stat"><VipPic name="list" /><span>Работ</span><b>{summary.total}</b><small>{summary.first ? `${formatDay(summary.first, true)} — ${formatDay(summary.last, true)}` : 'нет дат'}</small></div>
+        <div className="vwb-stat"><VipPic name="progress" /><span>В работе</span><b>{summary.progress}</b><small>запланировано {summary.plan}</small></div>
+        <div className="vwb-stat"><VipPic name="done" /><span>Выполнено</span><b>{summary.done}</b><small>{summary.donePct}% работ</small></div>
+        <button type="button" className={cls('vwb-stat', 'btn', summary.overdue && 'bad')} onClick={() => { setFStatus(fStatus === 'overdue' ? '' : 'overdue'); }} aria-pressed={fStatus === 'overdue'}><VipPic name="alert" /><span>Срок вышел</span><b>{summary.overdue}</b><small>нет отметки «выполнена»</small></button>
+        <div className="vwb-stat"><VipPic name="machines" /><span>Люди и техника</span><b>{(project.staff || []).length} / {(project.equipment || []).length}</b><small>бригад {(project.brigades || []).length}</small></div>
+        <div className="vwb-stat"><VipPic name="camera" /><span>Фото и видео</span><b>{summary.media}</b><small>{summary.check ? `уточнить: ${summary.check}` : 'вопросов нет'}</small></div>
       </div>}
 
       {section === 'schedule' && (
@@ -1033,9 +1033,9 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
           {worksInput}
           <div className="vwb-toolbar">
             <div className="vwb-seg" role="group" aria-label="Вид">
-              <button type="button" className={view === 'gantt' ? 'active' : ''} aria-pressed={view === 'gantt'} onClick={() => setView('gantt')}><VipIcon name="calendar" />Календарь</button>
-              <button type="button" className={view === 'table' ? 'active' : ''} aria-pressed={view === 'table'} onClick={() => setView('table')}><VipIcon name="table" />Таблица</button>
-              <button type="button" className={view === 'stats' ? 'active' : ''} aria-pressed={view === 'stats'} onClick={() => setView('stats')}><VipIcon name="chart" />Аналитика</button>
+              <button type="button" className={view === 'gantt' ? 'active' : ''} aria-pressed={view === 'gantt'} onClick={() => setView('gantt')}><VipPic name="calendar" size={22} />Календарь</button>
+              <button type="button" className={view === 'table' ? 'active' : ''} aria-pressed={view === 'table'} onClick={() => setView('table')}><VipPic name="table" size={22} />Таблица</button>
+              <button type="button" className={view === 'stats' ? 'active' : ''} aria-pressed={view === 'stats'} onClick={() => setView('stats')}><VipPic name="chart" size={22} />Аналитика</button>
             </div>
             <button type="button" className={cls('vwb-fact-btn', fact && 'active')} aria-pressed={fact} onClick={() => { setFact(!fact); setView('gantt'); }} title="Показать, как работы идут на самом деле: план остаётся бледной полосой">
               <VipIcon name="fact" />Календарь по факту

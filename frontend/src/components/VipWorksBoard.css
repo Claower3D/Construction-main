@@ -1036,3 +1036,16 @@ button.vwb-an-row:focus-visible { outline: 2px solid var(--vwb-gold); outline-of
 .vwb-toolbar select.vip-input { flex: 0 1 138px; }
 .vwb-stats .vwb-stat span.vip-ico { display: grid; place-items: center; line-height: 0; margin: 0; }
 .vwb-stats .vwb-stat span.vip-ico svg { display: block; width: 22px; height: 22px; }
+
+/* ── Объёмные картинки на кнопках (сгенерированный набор, public/vip-icons) ── */
+.vip-pic { display: block; flex: none; object-fit: contain; user-select: none; filter: drop-shadow(0 6px 8px rgba(8, 5, 24, 0.45)); }
+.vip-construction-module .vip-flow-tabs-bar .vip-tab-btn { min-height: 92px; gap: 6px; padding-top: 9px; }
+.vip-construction-module .vip-tab-btn .vip-pic { transition: transform 0.18s ease; }
+.vip-construction-module .vip-tab-btn:hover .vip-pic, .vip-construction-module .vip-tab-btn.active .vip-pic { transform: scale(1.08); }
+.vwb-stats .vwb-stat .vip-pic { grid-row: 1 / span 3; grid-column: 1; align-self: center; width: 44px; height: 44px; }
+.vwb-title h2 .vip-pic { filter: drop-shadow(0 3px 5px rgba(8, 5, 24, 0.4)); }
+.vwb-seg button .vip-pic, .vwb-title-actions .vip-pic { filter: none; }
+.vwb-seg button:not(.active) .vip-pic { opacity: 0.8; }
+@media (max-width: 1180px) { .vip-construction-module .vip-flow-tabs-bar .vip-tab-btn { min-height: 84px; } }
+@media (max-width: 720px) { .vwb-stats .vwb-stat .vip-pic { width: 36px; height: 36px; } .vwb-title h2 .vip-pic { display: none; } }
+@media (prefers-reduced-motion: reduce) { .vip-construction-module .vip-tab-btn .vip-pic { transition: none; transform: none !important; } }

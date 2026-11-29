@@ -4,7 +4,7 @@ import './BuildingConstructionPage.css';
 import Building3DViewer from './Building3DViewerLazy';
 import { createPlatformOrder } from '../services/orderSyncService';
 import VipWorksBoard from './VipWorksBoard';
-import VipIcon from './vip/VipIcons';
+import { VipPic } from './vip/VipIcons';
 import VipObjectView from './vip/VipObjectView';
 import HangarPreview from './vip/HangarPreview';
 import { Avatar } from './vip/VipVisuals';
@@ -617,7 +617,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
               className={`vip-tab-btn ${activeTab === 'schedule' ? 'active' : ''}`}
               onClick={() => setActiveTab('schedule')}
             >
-              <VipIcon name="calendar" tone="gold" badge />
+              <VipPic name="calendar" size={46} />
               <div className="tab-info">
                 <span className="t-name">График работ</span>
                 <small className="t-sub">{realProjects.length ? `Проектов: ${realProjects.length} · сроки, фото, видео` : 'Календарь, сроки, фото и видео'}</small>
@@ -627,7 +627,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
               className={`vip-tab-btn ${activeTab === 'team' ? 'active' : ''}`}
               onClick={() => setActiveTab('team')}
             >
-              <VipIcon name="team" tone="cyan" badge />
+              <VipPic name="team" size={46} />
               <div className="tab-info">
                 <span className="t-name">Штат и техника</span>
                 <small className="t-sub">Бригады, люди, машины</small>
@@ -639,7 +639,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
           className={`vip-tab-btn ${activeTab === 'objects' ? 'active' : ''}`}
           onClick={() => setActiveTab('objects')}
         >
-          <VipIcon name="building" tone="violet" badge />
+          <VipPic name="building" size={46} />
           <div className="tab-info">
             <span className="t-name">Мои объекты</span>
             <small className="t-sub">{realObjects.length ? `Ваших: ${realObjects.length} · примеров: ${objects.length}` : `${objects.length} активных площадок`}</small>
@@ -650,7 +650,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
           className={`vip-tab-btn ${activeTab === 'create' ? 'active' : ''}`}
           onClick={() => setActiveTab('create')}
         >
-          <VipIcon name="plus" tone="mint" badge />
+          <VipPic name="create" size={46} />
           <div className="tab-info">
             <span className="t-name">Создать объект</span>
             <small className="t-sub">Выбор типа & ГАСК допуск</small>
@@ -661,7 +661,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
           className={`vip-tab-btn ${activeTab === 'works_calc' ? 'active' : ''}`}
           onClick={() => setActiveTab('works_calc')}
         >
-          <VipIcon name="ruler" tone="gold" badge />
+          <VipPic name="ruler" size={46} />
           <div className="tab-info">
             <span className="t-name">Выбор СМР & Оценка</span>
             <small className="t-sub">WBS-норматив & СНиП</small>
@@ -672,7 +672,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
           className={`vip-tab-btn ${activeTab === 'ai_audit' ? 'active' : ''}`}
           onClick={() => setActiveTab('ai_audit')}
         >
-          <VipIcon name="inspect" tone="cyan" badge />
+          <VipPic name="inspect" size={46} />
           <div className="tab-info">
             <span className="t-name">Проверка инженером</span>
             <small className="t-sub">AI Фото-аудит & Правки</small>
@@ -683,7 +683,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
           className={`vip-tab-btn ${activeTab === 'lots' ? 'active' : ''}`}
           onClick={() => setActiveTab('lots')}
         >
-          <VipIcon name="box" tone="violet" badge />
+          <VipPic name="lots" size={46} />
           <div className="tab-info">
             <span className="t-name">Лоты / Заказы</span>
             <small className="t-sub">Тендеры & Публикация</small>
@@ -694,7 +694,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
           className={`vip-tab-btn ${activeTab === 'docs' ? 'active' : ''}`}
           onClick={() => setActiveTab('docs')}
         >
-          <VipIcon name="doc" tone="mint" badge />
+          <VipPic name="docs" size={46} />
           <div className="tab-info">
             <span className="t-name">Сметы & Документы</span>
             <small className="t-sub">PDF КС-2/КС-3 & Аналитика</small>
@@ -705,7 +705,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
           className={`vip-tab-btn ${activeTab === 'contractors' ? 'active' : ''}`}
           onClick={() => setActiveTab('contractors')}
         >
-          <VipIcon name="shield" tone="rose" badge />
+          <VipPic name="shield" size={46} />
           <div className="tab-info">
             <span className="t-name">Допуск компаний</span>
             <small className="t-sub">Реестр проверенных БИН</small>

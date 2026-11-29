@@ -44,3 +44,12 @@ export default function VipIcon({ name, tone = '', badge = false, className = ''
   if (!badge) return svg;
   return <span className={`vip-ico ${tone ? `t-${tone}` : ''} ${className}`.trim()} aria-hidden="true">{svg}</span>;
 }
+
+/**
+ * Объёмная картинка для кнопки: сгенерированные изображения в одном стиле,
+ * лежат в public/vip-icons (webp с прозрачным фоном, 160 × 160).
+ * Рисованные значки выше остаются для мелких кнопок, где картинка в 16 пикселей не читается.
+ */
+export function VipPic({ name, size = 44, className = '' }) {
+  return <img className={`vip-pic ${className}`.trim()} src={`${import.meta.env.BASE_URL}vip-icons/${name}.webp`} width={size} height={size} alt="" aria-hidden="true" decoding="async" draggable="false" />;
+}
