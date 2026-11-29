@@ -249,6 +249,81 @@ export function projectSummary(project, today) {
   };
 }
 
+// ── Аналитика ──
+// Один и тот же набор цифр считается по любому разрезу: по компании, по бригаде,
+// по разделу (месту работ). Так владелец видит и общую картину, и каждую бригаду отдельно.
+
+function emptyGroup(key, name, color) {
+  return { key, name, color: color || '', total: 0, done: 0, progress: 0, plan: 0, hold: 0, overdue: 0, days: 0, doneDays: 0, first: '', last: '', donePct: 0, works: [] };
+}
+
+function addToGroup(g, w, today) {
+  const st = STATUS[w.status] ? w.status : 'plan';
+  g.total += 1;
+  g[st] += 1;
+  if (isOverdue(w, today)) g.overdue += 1;
+  const d = durationDays(w.start, w.end);
+  g.days += d;
+  if (st === 'done') g.doneDays += d;
+  if (isIso(w.start) && (!g.first || w.start < g.first)) g.first = w.start;
+  if (isIso(w.end) && (!g.last || w.end > g.last)) g.last = w.end;
+  g.works.push(w.id);
+}
+
+function closeGroup(g) {
+  g.donePct = g.total ? Math.round((g.done / g.total) * 100) : 0;
+  return g;
+}
+
+/**
+ * Аналитика проекта на сегодня.
+ * total — общий итог; companies, brigades, places — те же цифры по разрезам;
+ * weeks — сколько работ должно закончиться и сколько закончено по неделям (пн–вс);
+ * soon — работы, срок которых истекает в ближайшие 7 дней и которые ещё не сданы.
+ */
+export function projectAnalytics(project, today) {
+  const works = (project && project.works) || [];
+  const total = emptyGroup('all', 'Все работы');
+  const companies = new Map(projectCompanies(project).map((c) => [c.id, emptyGroup(c.id, c.name, c.color)]));
+  const brigades = new Map(((project && project.brigades) || []).map((b) => [b.id, emptyGroup(b.id, b.name || 'Бригада')]));
+  const noBrigade = emptyGroup('-', 'Без бригады');
+  const places = new Map();
+  const weeks = new Map();
+  const soon = [];
+  const limit = isIso(today) ? addDays(today, 7) : '';
+
+  for (const w of works) {
+    addToGroup(total, w, today);
+    const co = companies.get(workCompany(project, w).id);
+    if (co) addToGroup(co, w, today);
+    addToGroup(brigades.get(w.brigadeId) || noBrigade, w, today);
+    const place = String(w.place || '').trim() || 'Место не указано';
+    if (!places.has(place)) places.set(place, emptyGroup(place, place));
+    addToGroup(places.get(place), w, today);
+
+    if (isIso(w.end)) {
+      const monday = addDays(w.end, -((new Date(`${w.end}T00:00:00Z`).getUTCDay() + 6) % 7));
+      if (!weeks.has(monday)) weeks.set(monday, { start: monday, due: 0, done: 0 });
+      const wk = weeks.get(monday);
+      wk.due += 1;
+      if (w.status === 'done') wk.done += 1;
+      if (limit && w.status !== 'done' && w.end >= today && w.end <= limit) soon.push(w.id);
+    }
+  }
+
+  const list = (m) => [...m.values()].filter((g) => g.total).map(closeGroup);
+  const brigadeList = list(brigades);
+  if (noBrigade.total) brigadeList.push(closeGroup(noBrigade));
+  return {
+    total: closeGroup(total),
+    companies: [...companies.values()].map(closeGroup),
+    brigades: brigadeList,
+    places: list(places),
+    weeks: [...weeks.values()].sort((a, b) => (a.start < b.start ? -1 : 1)),
+    soon,
+  };
+}
+
 /** Короткое имя: «Барбашин Максим Владимирович» → «Барбашин М. В.» */
 export function shortName(full) {
   const parts = String(full || '').trim().split(/\s+/).filter(Boolean);

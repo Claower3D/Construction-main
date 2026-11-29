@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   dayNumber, isIso, addDays, todayIso, durationDays, formatDay, formatRange, isOverdue, suggestedStatus,
   buildTimeline, barPosition, brigadeConflicts, brigadeIssues, assignmentReport, projectSummary, shortName, nextId, importProblem, emptyProject,
-  projectCompanies, workCompany, companySummary, mergeWorks, worksImportProblem,
+  projectCompanies, workCompany, companySummary, mergeWorks, worksImportProblem, projectAnalytics,
 } from './vipSchedule.js';
 
 const project = () => ({
@@ -452,4 +452,43 @@ test('файл с работами проверяется до добавлен�
   assert.match(worksImportProblem({ works: [{ title: '', start: '2026-11-01', end: '2026-11-02' }] }), /без названия/);
   assert.match(worksImportProblem({ works: [{ title: 'A', start: '2026-11-05', end: '2026-11-01' }] }), /раньше начала/);
   assert.equal(worksImportProblem({ works: [{ title: 'A', start: '2026-11-01', end: '2026-11-05' }] }), '');
+});
+
+// ── Аналитика ──
+
+test('аналитика считает общий итог, компании, бригады, разделы и недели', () => {
+  const today = '2026-11-20';
+  const p = {
+    companies: [{ id: 'own', name: 'QazGost' }, { id: 'cn', name: 'Китайцы' }],
+    brigades: [{ id: 'b1', name: 'Бригада 1' }, { id: 'b2', name: 'Пустая' }],
+    works: [
+      { id: 'w1', title: 'A', start: '2026-11-02', end: '2026-11-06', status: 'done', brigadeId: 'b1', place: 'Цех' },
+      { id: 'w2', title: 'B', start: '2026-11-09', end: '2026-11-13', status: 'progress', brigadeId: 'b1', place: 'Цех' },
+      { id: 'w3', title: 'C', start: '2026-11-23', end: '2026-11-25', status: 'plan', company: 'cn', place: '' },
+    ],
+  };
+  const a = projectAnalytics(p, today);
+  assert.deepEqual([a.total.total, a.total.done, a.total.progress, a.total.plan, a.total.overdue, a.total.donePct], [3, 1, 1, 1, 1, 33]);
+  assert.equal(a.total.days, 13); // 5 + 5 + 3
+  assert.equal(a.total.doneDays, 5);
+  assert.deepEqual(a.companies.map((c) => [c.name, c.total, c.done]), [['QazGost', 2, 1], ['Китайцы', 1, 0]]);
+  // пустая бригада не показывается, работы без бригады собраны отдельной строкой
+  assert.deepEqual(a.brigades.map((b) => [b.name, b.total, b.overdue]), [['Бригада 1', 2, 1], ['Без бригады', 1, 0]]);
+  assert.deepEqual(a.places.map((x) => [x.name, x.total]), [['Цех', 2], ['Место не указано', 1]]);
+  // недели начинаются с понедельника
+  assert.deepEqual(a.weeks, [
+    { start: '2026-11-02', due: 1, done: 1 },
+    { start: '2026-11-09', due: 1, done: 0 },
+    { start: '2026-11-23', due: 1, done: 0 },
+  ]);
+  assert.deepEqual(a.soon, ['w3']); // сдавать через 5 дней
+  assert.deepEqual(a.brigades[0].works, ['w1', 'w2']);
+});
+
+test('аналитика пустого проекта не падает', () => {
+  const a = projectAnalytics({ works: [] }, '2026-11-20');
+  assert.equal(a.total.total, 0);
+  assert.equal(a.total.donePct, 0);
+  assert.deepEqual(a.brigades, []);
+  assert.deepEqual(a.weeks, []);
 });

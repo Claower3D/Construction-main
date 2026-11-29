@@ -749,3 +749,178 @@
   margin-bottom: 8px;
 }
 .vwb-co-row .vip-input { flex: 1; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   КАБИНЕТ «ЗАСТРОЙЩИК»: ЕДИНЫЙ ПРОХОД ПО ОФОРМЛЕНИЮ (ноябрь 2026)
+   Что было не так: до самих данных на экране стояли три рамки подряд
+   (шапка, вкладки в две строки, строка проекта), шесть крупных плашек и
+   панель кнопок, которая переносилась и оставляла дыры.
+   Что сделано: шапка и вкладки собраны в одну полосу, вкладки — строка с
+   подчёркиванием вместо девяти отдельных кнопок, плашки — одна лента,
+   панель над графиком — одна ровная строка, переключатели одного вида.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── Шапка и вкладки: одна полоса ── */
+.vip-construction-module .vip-header-wrapper {
+  padding: 10px 16px; margin-bottom: 0;
+  border-radius: 16px 16px 0 0; border-bottom-color: transparent;
+}
+.vip-construction-module .vip-main-title { font-size: 1.15rem; letter-spacing: 0; }
+.vip-construction-module .vip-badge-row { gap: 6px; opacity: 0.85; }
+.vip-construction-module .vip-badge-row > span { font-size: 0.66rem; padding: 3px 8px; }
+.vip-construction-module .vip-back-btn { width: 36px; height: 36px; border-radius: 10px; }
+
+.vip-construction-module .vip-flow-tabs-bar {
+  gap: 6px; padding: 8px 10px; margin-bottom: 14px;
+  border-radius: 0 0 16px 16px; border-top: 1px solid rgba(255, 255, 255, 0.07);
+  justify-content: flex-start; box-shadow: none;
+}
+/* Вкладки остаются «таблетками» в общем стиле сайта (выбранная — золотая),
+   но плотнее и без значков: девять штук помещаются в одну строку. */
+.vip-construction-module .vip-flow-tabs-bar .vip-tab-btn { flex: 0 0 auto; min-width: 0; padding: 8px 12px; gap: 6px; border-radius: 10px; }
+.vip-construction-module .vip-tab-btn .t-name { font-size: 0.88rem; font-weight: 600; }
+.vip-construction-module .vip-tab-btn.active .t-name { font-weight: 800; }
+@media (min-width: 1181px) {
+  .vip-construction-module .vip-flow-tabs-bar .vip-tab-btn .icon { display: none; }
+}
+@media (max-width: 1180px) {
+  .vip-construction-module .vip-flow-tabs-bar { flex-wrap: nowrap; overflow-x: auto; }
+}
+
+/* ── Заголовок раздела: строже, подпись в одну строку ── */
+.vwb-title { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.vwb-title > div:first-child { min-width: 0; flex: 1 1 420px; }
+.vwb-title h2 { font-size: 1.3rem; margin: 0; }
+.vwb-title p { max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.86rem; }
+.vwb-title-actions { display: flex; gap: 8px; flex: none; }
+.vwb-title-actions .vwb-add { margin: 0; height: 38px; padding-top: 0; padding-bottom: 0; font-size: 0.88rem; white-space: nowrap; width: auto; }
+
+/* ── Плашки: одна лента вместо шести карточек ── */
+.vwb-stats {
+  display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 14px;
+  border: 1px solid var(--vwb-line); border-radius: 14px; background: rgba(255, 255, 255, 0.025); overflow: hidden;
+}
+.vwb-stats .vwb-stat {
+  flex: 1 1 150px; display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 9px;
+  padding: 10px 16px; border: 0; border-radius: 0; background: none;
+  box-shadow: -1px 0 0 var(--vwb-line), 0 -1px 0 var(--vwb-line);
+}
+.vwb-stats .vwb-stat b { grid-row: 1 / span 2; font-size: 1.55rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.vwb-stats .vwb-stat span { font-size: 0.82rem; color: #cfc9e6; font-weight: 600; white-space: nowrap; }
+.vwb-stats .vwb-stat small { font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vwb-stats .vwb-stat.btn { cursor: pointer; }
+.vwb-stats .vwb-stat.btn:hover { background: rgba(255, 255, 255, 0.04); }
+.vwb-stats .vwb-stat.btn[aria-pressed="true"] { background: rgba(244, 114, 182, 0.1); }
+
+/* ── Панель над графиком: одна строка, действия справа ── */
+.vwb-toolbar { gap: 8px; margin-bottom: 12px; }
+.vwb-toolbar .vwb-seg, .vwb-toolbar .vwb-co-seg { padding: 3px; border-radius: 10px; border: 1px solid var(--vwb-line); background: rgba(255, 255, 255, 0.04); }
+.vwb-toolbar .vwb-seg button, .vwb-toolbar .vwb-co-seg button { font-size: 0.86rem; font-weight: 700; padding: 7px 12px; border-radius: 7px; line-height: 1.2; }
+.vwb-toolbar .vwb-fact-btn { font-size: 0.86rem; padding: 0 12px; height: 38px; border-radius: 10px; border-color: rgba(252, 211, 77, 0.3); }
+.vwb-toolbar select.vip-input { min-width: 0; flex: 0 1 158px; height: 38px; padding-top: 0; padding-bottom: 0; font-size: 0.86rem; }
+.vwb-toolbar .vwb-add { height: 38px; padding-top: 0; padding-bottom: 0; font-size: 0.86rem; white-space: nowrap; }
+.vwb-toolbar .vip-secondary-btn.vwb-add { margin-left: auto; }
+.vwb-toolbar .vip-primary-btn.vwb-add { margin-left: 0; }
+@media (max-width: 760px) {
+  .vwb-toolbar .vip-secondary-btn.vwb-add { margin-left: 0; }
+  .vwb-toolbar .vwb-co-seg { overflow-x: auto; max-width: 100%; }
+  .vwb-title p { white-space: normal; }
+}
+
+/* ── Аналитика ── */
+.vwb-an { display: flex; flex-direction: column; gap: 14px; }
+.vwb-an-hero { display: flex; gap: 22px; align-items: center; padding: 18px 20px; border: 1px solid var(--vwb-line); border-radius: 14px; background: rgba(11, 18, 32, 0.5); }
+.vwb-an-pct { flex: none; text-align: center; min-width: 124px; }
+.vwb-an-pct b { display: block; font-size: 3.4rem; font-weight: 800; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.vwb-an-pct b small { font-size: 1.4rem; color: var(--vwb-gold); margin-left: 2px; }
+.vwb-an-pct span { font-size: 0.82rem; color: var(--vwb-soft); }
+.vwb-an-hero-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.vwb-an-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.07); gap: 2px; }
+.vwb-an-hero .vwb-an-bar { height: 16px; border-radius: 8px; }
+.vwb-an-bar i { display: block; min-width: 3px; }
+.vwb-an-bar .p-done, .vwb-an-legend .p-done { background: #34d399; }
+.vwb-an-bar .p-progress, .vwb-an-legend .p-progress { background: #f6c453; }
+.vwb-an-bar .p-plan, .vwb-an-legend .p-plan { background: #8b7cf6; }
+.vwb-an-bar .p-hold, .vwb-an-legend .p-hold { background: #6b7280; }
+.vwb-an-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.82rem; color: var(--vwb-soft); }
+.vwb-an-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.vwb-an-legend b { color: #fff; margin-left: 2px; }
+.vwb-an-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 4px 0 0; }
+.vwb-an-facts dt { font-size: 0.74rem; color: #8a82a8; }
+.vwb-an-facts dd { margin: 0; font-size: 1.1rem; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.vwb-an-facts dd.bad, .vwb-an-row .bad { color: #fb7185; }
+
+.vwb-an-block { border: 1px solid var(--vwb-line); border-radius: 14px; background: rgba(255, 255, 255, 0.025); padding: 14px 16px 10px; min-width: 0; }
+.vwb-an-block > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.vwb-an-block h4 { margin: 0; font-size: 1rem; font-weight: 800; color: #fff; }
+.vwb-an-block > header span { font-size: 0.78rem; color: #8a82a8; }
+.vwb-an-rows { display: flex; flex-direction: column; }
+.vwb-an-row {
+  display: grid; grid-template-columns: minmax(150px, 1.5fr) minmax(120px, 2fr) repeat(5, 76px); align-items: center; gap: 12px;
+  width: 100%; padding: 9px 8px; background: none; border: 0; border-top: 1px solid var(--vwb-line);
+  color: #e9e5f7; font: inherit; font-size: 0.9rem; text-align: right; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.vwb-an-row.head { border-top: 0; padding: 0 8px 6px; font-size: 0.7rem; color: #8a82a8; cursor: default; font-weight: 600; }
+button.vwb-an-row:hover, button.vwb-an-row.open { background: rgba(255, 255, 255, 0.04); }
+button.vwb-an-row:focus-visible { outline: 2px solid var(--vwb-gold); outline-offset: -2px; border-radius: 8px; }
+.vwb-an-row .n { text-align: left; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vwb-an-row .n::before { content: '▸'; display: inline-block; width: 14px; color: #8a82a8; font-size: 0.75rem; }
+.vwb-an-row.open .n::before { content: '▾'; }
+.vwb-an-row .ok { color: #6ee7b7; font-weight: 700; }
+.vwb-an-row .mut { color: #8a82a8; }
+
+.vwb-an-works { list-style: none; margin: 0 0 6px; padding: 4px 0 4px 22px; border-left: 2px solid rgba(246, 196, 83, 0.35); margin-left: 12px; }
+.vwb-an-works.flat { padding-left: 0; border-left: 0; margin-left: 0; }
+.vwb-an-works button {
+  display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 108px; gap: 10px; align-items: center; width: 100%;
+  padding: 6px 8px; background: none; border: 0; border-radius: 8px; color: #d9d4ee; font: inherit; font-size: 0.86rem; text-align: left; cursor: pointer;
+}
+.vwb-an-works button:hover { background: rgba(255, 255, 255, 0.05); }
+.vwb-an-works b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vwb-an-works span { color: #a39cc2; font-size: 0.8rem; white-space: nowrap; }
+.vwb-an-works em { font-style: normal; font-size: 0.76rem; color: #8a82a8; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vwb-an-st { width: 9px; height: 9px; border-radius: 50%; background: #8b7cf6; }
+.vwb-an-st.s-done { background: #34d399; } .vwb-an-st.s-progress { background: #f6c453; } .vwb-an-st.s-hold { background: #6b7280; }
+.vwb-an-st.over { background: #fb7185; }
+
+.vwb-an-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; }
+.vwb-an-weeks { display: flex; gap: 6px; align-items: flex-end; overflow-x: auto; padding: 6px 2px 2px; }
+.vwb-an-week { flex: 1 0 44px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.vwb-an-week .col { height: 110px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.vwb-an-week .due { display: flex; align-items: flex-end; width: 62%; min-height: 3px; border-radius: 5px 5px 2px 2px; background: rgba(139, 124, 246, 0.35); overflow: hidden; }
+.vwb-an-week .done { display: block; width: 100%; background: #34d399; }
+.vwb-an-week b { font-size: 0.76rem; color: #e9e5f7; font-variant-numeric: tabular-nums; }
+.vwb-an-week span { font-size: 0.68rem; color: #8a82a8; white-space: nowrap; }
+.vwb-an-week.now span { color: var(--vwb-gold); font-weight: 700; }
+.vwb-an-week.now .due { box-shadow: 0 0 0 1.5px var(--vwb-gold); }
+
+@media (max-width: 900px) {
+  .vwb-an-hero { flex-direction: column; align-items: stretch; }
+  .vwb-an-two { grid-template-columns: 1fr; }
+  .vwb-an-row { grid-template-columns: minmax(0, 1fr) 54px 54px 54px; gap: 8px; }
+  .vwb-an-row > :nth-child(2), .vwb-an-row > :nth-child(5), .vwb-an-row > :nth-child(7) { display: none; }
+  .vwb-an-works button { grid-template-columns: 10px minmax(0, 1fr) auto; }
+  .vwb-an-works em { display: none; }
+}
+
+/* ── Доводка после переноса кнопок в строку заголовка ── */
+.vwb-stats .vwb-stat b { white-space: nowrap; }
+.vwb-an-two { align-items: start; }
+.vwb-an-works.flat { max-height: 330px; overflow-y: auto; }
+
+@media (max-width: 720px) {
+  /* на телефоне заголовок по-прежнему скрыт (календарь ближе к началу экрана),
+     но кнопки «Работы из файла» и «Добавить работу» остаются */
+  .vwb-title { display: flex; margin-bottom: 10px; }
+  .vwb-title > div:first-child { display: none; }
+  .vwb-title-actions { flex: 1 1 100%; }
+  .vwb-title-actions .vwb-add { flex: 1 1 0; justify-content: center; padding-left: 8px; padding-right: 8px; }
+  .vwb-stats .vwb-stat { flex: 1 1 45%; padding: 8px 12px; }
+  .vwb-stats .vwb-stat b { font-size: 1.3rem; }
+  .vwb-stats .vwb-stat small { display: none; }
+  /* панель: виды во всю ширину, компании прокручиваются, отборы в два столбца */
+  .vwb-toolbar .vwb-seg, .vwb-toolbar .vwb-fact-btn, .vwb-toolbar .vwb-co-seg { grid-column: 1 / -1; }
+  .vwb-toolbar .vwb-co-seg { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .vwb-toolbar .vwb-co-seg button { flex: 0 0 auto; }
+  .vwb-toolbar select.vip-input { flex: none; }
+}

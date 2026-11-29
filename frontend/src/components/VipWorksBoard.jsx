@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom';
 import './VipWorksBoard.css';
 import {
   STATUS, STATUS_ORDER, BRIGADE_PEOPLE, BRIGADE_MACHINES,
-  todayIso, isIso, durationDays, formatDay, formatRange, isOverdue, buildTimeline, barPosition,
+  todayIso, isIso, addDays, durationDays, formatDay, formatRange, isOverdue, buildTimeline, barPosition,
   brigadeConflicts, brigadeIssues, assignmentReport, projectSummary, shortName, nextId, emptyProject, importProblem,
-  projectCompanies, workCompany, companySummary, COMPANY_COLORS, mergeWorks, worksImportProblem,
+  projectCompanies, workCompany, companySummary, COMPANY_COLORS, mergeWorks, worksImportProblem, projectAnalytics,
   WEEKDAY_NAMES, restDayOf, factRange, budgetSummary, money, MACHINE_GROUPS, machineGroup, guessMachineGroup,
   WORK_KINDS, workKind, guessWorkKind, workPicture, WORK_SHAPES, projectPlaces, hangarPlan, HANGAR,
 } from './vip/vipSchedule';
@@ -539,6 +539,131 @@ function ProjectCard({ data, isNew, onSave, onClose }) {
 }
 
 // ── Основной экран ──
+/* ── Аналитика проекта ──
+   Общий итог, затем те же цифры по компаниям, бригадам и разделам.
+   Любую строку можно раскрыть и увидеть её работы. */
+const AN_PARTS = [['done', 'Выполнено'], ['progress', 'В работе'], ['plan', 'Запланировано'], ['hold', 'Приостановлено']];
+
+function AnBar({ g }) {
+  if (!g.total) return <div className="vwb-an-bar empty" />;
+  return (
+    <div className="vwb-an-bar" role="img" aria-label={`Выполнено ${g.done} из ${g.total}`}>
+      {AN_PARTS.map(([k, label]) => (g[k] ? <i key={k} className={`p-${k}`} style={{ flexGrow: g[k] }} title={`${label}: ${g[k]}`} /> : null))}
+    </div>
+  );
+}
+
+function AnGroup({ title, hint, rows, project, open, onToggle, onOpenWork, today }) {
+  if (!rows.length) return null;
+  const byId = new Map((project.works || []).map((w) => [w.id, w]));
+  return (
+    <section className="vwb-an-block">
+      <header><h4>{title}</h4>{hint && <span>{hint}</span>}</header>
+      <div className="vwb-an-rows">
+        <div className="vwb-an-row head" aria-hidden="true"><span /><span /><span>Работ</span><span>Готово</span><span>В работе</span><span>Срок вышел</span><span>Дней</span></div>
+        {rows.map((g) => {
+          const isOpen = open === `${title}:${g.key}`;
+          return (
+            <React.Fragment key={g.key}>
+              <button type="button" className={cls('vwb-an-row', isOpen && 'open')} aria-expanded={isOpen} onClick={() => onToggle(isOpen ? '' : `${title}:${g.key}`)}>
+                <span className="n">{g.color && <i className="vwb-co-dot" style={{ background: g.color }} aria-hidden="true" />}{g.name}</span>
+                <AnBar g={g} />
+                <span>{g.total}</span>
+                <span className="ok">{g.donePct}%</span>
+                <span>{g.progress}</span>
+                <span className={g.overdue ? 'bad' : 'mut'}>{g.overdue}</span>
+                <span className="mut">{g.days}</span>
+              </button>
+              {isOpen && (
+                <ul className="vwb-an-works">
+                  {g.works.map((id) => byId.get(id)).filter(Boolean).sort((a, b) => (a.start < b.start ? -1 : 1)).map((w) => (
+                    <li key={w.id}>
+                      <button type="button" onClick={() => onOpenWork(w)}>
+                        <i className={cls('vwb-an-st', `s-${w.status}`, isOverdue(w, today) && 'over')} aria-hidden="true" />
+                        <b>{w.title}</b>
+                        <span>{formatRange(w.start, w.end)}</span>
+                        <em>{isOverdue(w, today) ? 'срок вышел' : (STATUS[w.status] || STATUS.plan).label}</em>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Analytics({ project, today, onOpenWork }) {
+  const a = useMemo(() => projectAnalytics(project, today), [project, today]);
+  const [open, setOpen] = useState('');
+  const t = a.total;
+  const maxWeek = Math.max(1, ...a.weeks.map((w) => w.due));
+  const byId = new Map((project.works || []).map((w) => [w.id, w]));
+  const thisWeek = a.weeks.find((w) => today >= w.start && today <= addDays(w.start, 6));
+  const shared = { project, open, onToggle: setOpen, onOpenWork, today };
+  return (
+    <div className="vwb-an">
+      <section className="vwb-an-hero">
+        <div className="vwb-an-pct"><b>{t.donePct}<small>%</small></b><span>работ выполнено</span></div>
+        <div className="vwb-an-hero-main">
+          <AnBar g={t} />
+          <div className="vwb-an-legend">
+            {AN_PARTS.map(([k, label]) => <span key={k}><i className={`p-${k}`} />{label} <b>{t[k]}</b></span>)}
+          </div>
+          <dl className="vwb-an-facts">
+            <div><dt>Срок вышел</dt><dd className={t.overdue ? 'bad' : ''}>{t.overdue}</dd></div>
+            <div><dt>Сдать за 7 дней</dt><dd>{a.soon.length}</dd></div>
+            <div><dt>На этой неделе</dt><dd>{thisWeek ? `${thisWeek.done} из ${thisWeek.due}` : '—'}</dd></div>
+            <div><dt>Рабочих дней по плану</dt><dd>{t.days}</dd></div>
+            <div><dt>Из них закрыто</dt><dd>{t.doneDays}</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <AnGroup title="По компаниям" hint="кто сколько сделал на объекте" rows={a.companies.length > 1 ? a.companies : []} {...shared} />
+      <AnGroup title="По бригадам" hint="нажмите на бригаду, чтобы увидеть её работы" rows={a.brigades} {...shared} />
+      <AnGroup title="По разделам и площадкам" hint="по полю «Место» в карточке работы" rows={a.places} {...shared} />
+
+      <div className="vwb-an-two">
+        <section className="vwb-an-block">
+          <header><h4>Сдача по неделям</h4><span>светлое — должны сдать, зелёное — сдано</span></header>
+          {a.weeks.length ? (
+            <div className="vwb-an-weeks">
+              {a.weeks.map((w) => (
+                <div key={w.start} className={cls('vwb-an-week', thisWeek && thisWeek.start === w.start && 'now')} title={`Неделя с ${formatDay(w.start)}: сдано ${w.done} из ${w.due}`}>
+                  <div className="col"><i className="due" style={{ height: `${(w.due / maxWeek) * 100}%` }}><i className="done" style={{ height: `${w.due ? (w.done / w.due) * 100 : 0}%` }} /></i></div>
+                  <b>{w.done}/{w.due}</b>
+                  <span>{formatDay(w.start, true)}</span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="vwb-muted small">У работ пока нет дат.</p>}
+        </section>
+        <section className="vwb-an-block">
+          <header><h4>Сдать в ближайшие 7 дней</h4><span>{a.soon.length ? `работ: ${a.soon.length}` : ''}</span></header>
+          {a.soon.length ? (
+            <ul className="vwb-an-works flat">
+              {a.soon.map((id) => byId.get(id)).filter(Boolean).sort((x, y) => (x.end < y.end ? -1 : 1)).map((w) => (
+                <li key={w.id}>
+                  <button type="button" onClick={() => onOpenWork(w)}>
+                    <i className={cls('vwb-an-st', `s-${w.status}`)} aria-hidden="true" />
+                    <b>{w.title}</b>
+                    <span>до {formatDay(w.end)}</span>
+                    <em>{workCompany(project, w).name}</em>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="vwb-muted small">На ближайшую неделю сдач нет.</p>}
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export default function VipWorksBoard(props) {
   return <ReadOnly.Provider value={!!props.readOnly}><Board {...props} /></ReadOnly.Provider>;
 }
@@ -885,6 +1010,12 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
             {project.client && project.client.name ? ` · заказчик ${project.client.name}` : ''}
           </p>
         </div>
+        {section === 'schedule' && (
+          <div className="vwb-title-actions">
+            <button type="button" className="vip-secondary-btn vwb-add" onClick={() => worksFileRef.current && worksFileRef.current.click()} title="Добавить работы из файла в этот проект: то, что уже есть, останется на месте">⬆ Работы из файла</button>
+            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'work', isNew: true, item: { id: nextId('w', project.works), title: '', start: today, end: today, status: 'plan', brigadeId: fBrigade && fBrigade !== '-' ? fBrigade : '', media: [] } })}>＋ Добавить работу</button>
+          </div>
+        )}
       </div>
 
       {section === 'schedule' && <div className="vwb-stats">
@@ -903,6 +1034,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
             <div className="vwb-seg" role="group" aria-label="Вид">
               <button type="button" className={view === 'gantt' ? 'active' : ''} aria-pressed={view === 'gantt'} onClick={() => setView('gantt')}>Календарь</button>
               <button type="button" className={view === 'table' ? 'active' : ''} aria-pressed={view === 'table'} onClick={() => setView('table')}>Таблица</button>
+              <button type="button" className={view === 'stats' ? 'active' : ''} aria-pressed={view === 'stats'} onClick={() => setView('stats')}>Аналитика</button>
             </div>
             <button type="button" className={cls('vwb-fact-btn', fact && 'active')} aria-pressed={fact} onClick={() => { setFact(!fact); setView('gantt'); }} title="Показать, как работы идут на самом деле: план остаётся бледной полосой">
               {fact ? '✓ Календарь по факту' : 'Календарь по факту'}
@@ -929,12 +1061,12 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
               <option value="overdue">Срок вышел</option>
               <option value="check">Нужно уточнить</option>
             </select>
-            <button type="button" className="vip-secondary-btn vwb-add" onClick={() => worksFileRef.current && worksFileRef.current.click()} title="Добавить работы из файла в этот проект: то, что уже есть, останется на месте">⬆ Работы из файла</button>
-            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'work', isNew: true, item: { id: nextId('w', project.works), title: '', start: today, end: today, status: 'plan', brigadeId: fBrigade && fBrigade !== '-' ? fBrigade : '', media: [] } })}>＋ Добавить работу</button>
           </div>
 
           {works.length === 0 ? (
             <div className="vwb-empty small">{(project.works || []).length ? 'Под выбранные условия работ нет. Сбросьте отбор по компании, бригаде и состоянию.' : 'В проекте пока нет работ. Нажмите «Добавить работу».'}</div>
+          ) : view === 'stats' ? (
+            <Analytics project={{ ...project, works }} today={today} onOpenWork={(w) => setModal({ type: 'work', isNew: false, item: w })} />
           ) : view === 'gantt' ? (
             <div className="vwb-gantt" style={{ '--cell': `${CELL}px`, '--days': timeline.days.length }}>
               <div className="vwb-g-left">
