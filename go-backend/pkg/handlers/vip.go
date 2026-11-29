@@ -105,6 +105,7 @@ type vipWork struct {
 	End       string     `json:"end"`
 	Status    string     `json:"status"` // plan | progress | done | hold
 	BrigadeID string     `json:"brigadeId"`
+	Company   string     `json:"company"` // чья это работа: id компании из списка проекта; пусто — первая компания
 	Note      string     `json:"note"`
 	Check     string     `json:"check"` // что уточнить (пусто — всё ясно)
 	Media     []vipMedia `json:"media"`
@@ -144,6 +145,13 @@ type vipInvoice struct {
 	Amount float64 `json:"amount"`
 }
 
+// vipCompany — подрядчик, который работает на этом же объекте параллельно с нами
+type vipCompany struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Color string `json:"color"`
+}
+
 type vipProject struct {
 	Name       string       `json:"name"`
 	Object     string       `json:"object"`
@@ -158,8 +166,9 @@ type vipProject struct {
 	Equipment  []vipMachine `json:"equipment"`
 	Brigades   []vipBrigade `json:"brigades"`
 	Works      []vipWork    `json:"works"`
-	RestDay    int          `json:"restDay"` // выходной день недели: 0 — воскресенье … 6 — суббота
-	Budget     float64      `json:"budget"`  // бюджет на строительство, ₸
+	Companies  []vipCompany `json:"companies"` // компании на объекте; пусто — работаем одни
+	RestDay    int          `json:"restDay"`   // выходной день недели: 0 — воскресенье … 6 — суббота
+	Budget     float64      `json:"budget"`    // бюджет на строительство, ₸
 	Docs       []vipFile    `json:"docs"`
 }
 
@@ -171,6 +180,7 @@ var (
 	vipPhotoRe = regexp.MustCompile(`^/uploads/vip/[a-f0-9]{24}\.(jpg|jpeg|png|webp|heic)$`)
 	vipDocRe   = regexp.MustCompile(`^/uploads/vip/[a-f0-9]{24}\.(pdf|xlsx|xls|docx|doc|jpg|jpeg|png|webp)$`)
 	vipSlugRe  = regexp.MustCompile(`^[a-z0-9_-]{0,24}$`)
+	vipColorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 	vipGroups  = map[string]bool{"crane": true, "manipulator": true, "lift": true, "truck": true, "earth": true, "other": true}
 )
 
@@ -333,6 +343,25 @@ func (p *vipProject) validate() string {
 		b.Members = vipKeep(b.Members, people, 50)
 		b.Equipment = vipKeep(b.Equipment, machines, 30)
 	}
+	companies := map[string]bool{}
+	if len(p.Companies) > 12 {
+		p.Companies = p.Companies[:12]
+	}
+	for i := range p.Companies {
+		c := &p.Companies[i]
+		if !vipIDRe.MatchString(c.ID) || companies[c.ID] {
+			return "У компаний на объекте должны быть разные номера записей"
+		}
+		companies[c.ID] = true
+		c.Name, c.Color = vipClean(c.Name, 120), vipClean(c.Color, 20)
+		if c.Name == "" {
+			return "У компании на объекте не указано название"
+		}
+		if !vipColorRe.MatchString(c.Color) {
+			c.Color = ""
+		}
+	}
+
 	works := map[string]bool{}
 	for i := range p.Works {
 		w := &p.Works[i]
@@ -358,6 +387,9 @@ func (p *vipProject) validate() string {
 		}
 		if w.FactEnd != "" && (!vipValidDate(w.FactEnd) || w.FactStart == "" || w.FactEnd < w.FactStart) {
 			w.FactEnd = ""
+		}
+		if !companies[w.Company] {
+			w.Company = "" // компанию убрали из проекта — работа возвращается первой компании
 		}
 		if !vipSlugRe.MatchString(w.Kind) {
 			w.Kind = ""

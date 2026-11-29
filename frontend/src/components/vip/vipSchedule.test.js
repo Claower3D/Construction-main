@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   dayNumber, isIso, addDays, todayIso, durationDays, formatDay, formatRange, isOverdue, suggestedStatus,
   buildTimeline, barPosition, brigadeConflicts, brigadeIssues, assignmentReport, projectSummary, shortName, nextId, importProblem, emptyProject,
+  projectCompanies, workCompany, companySummary, mergeWorks, worksImportProblem,
 } from './vipSchedule.js';
 
 const project = () => ({
@@ -377,4 +378,78 @@ test('работы на полу не лежат на краю выступа: �
     assert.ok(pl.x - bx >= 0 && pl.x + fx <= HANGAR.length && pl.z - nz >= 0 && pl.z + sz <= HANGAR.width, `${id} выходит за стены`);
   }
   assert.equal(floorRise(p.get('r').x, p.get('r').z), HANGAR.step.height); // рельсы — на плите
+});
+
+// ── Компании на объекте ──
+
+test('без списка компаний вся работа считается своей: одна компания', () => {
+  const p = { contractor: { name: 'ИП QAZGOST' }, works: [{ id: 'w1', title: 'Кровля', start: '2026-11-01', end: '2026-11-05', status: 'plan' }] };
+  const list = projectCompanies(p);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, 'ИП QAZGOST');
+  assert.equal(workCompany(p, p.works[0]).id, list[0].id);
+});
+
+test('работа с чужой компанией остаётся за ней, а с неизвестной — возвращается первой', () => {
+  const p = {
+    companies: [{ id: 'own', name: 'QazGost' }, { id: 'dhhi', name: 'DHHI' }],
+    works: [{ id: 'w1', title: 'Кровля', company: 'dhhi' }, { id: 'w2', title: 'Полы', company: 'ушли' }, { id: 'w3', title: 'Стены' }],
+  };
+  assert.equal(workCompany(p, p.works[0]).name, 'DHHI');
+  assert.equal(workCompany(p, p.works[1]).name, 'QazGost');
+  assert.equal(workCompany(p, p.works[2]).name, 'QazGost');
+});
+
+test('сводка по компаниям считает работы каждой отдельно', () => {
+  const today = '2026-11-20';
+  const p = {
+    companies: [{ id: 'own', name: 'QazGost' }, { id: 'dhhi', name: 'DHHI' }],
+    works: [
+      { id: 'w1', title: 'A', start: '2026-11-01', end: '2026-11-05', status: 'done', company: 'own' },
+      { id: 'w2', title: 'B', start: '2026-11-01', end: '2026-11-10', status: 'progress', company: 'own' },
+      { id: 'w3', title: 'C', start: '2026-11-01', end: '2026-11-25', status: 'progress', company: 'dhhi' },
+    ],
+  };
+  const [own, dhhi] = companySummary(p, today);
+  assert.deepEqual([own.total, own.done, own.progress, own.overdue], [2, 1, 1, 1]); // B просрочена
+  assert.deepEqual([dhhi.total, dhhi.done, dhhi.progress, dhhi.overdue], [1, 0, 1, 0]);
+});
+
+test('добавление работ из файла не трогает то, что уже есть в проекте', () => {
+  const p = {
+    contractor: { name: 'ИП QAZGOST' },
+    works: [{ id: 'w1', title: 'Своя работа', start: '2026-11-01', end: '2026-11-05', status: 'done' }],
+  };
+  const doc = {
+    companies: [{ id: 'dhhi', name: 'DHHI' }],
+    works: [{ id: 'w1', title: 'Чужая работа', start: '2026-11-10', end: '2026-11-12', status: 'plan', company: 'dhhi' }],
+  };
+  const res = mergeWorks(p, doc);
+  assert.equal(res.added, 1);
+  assert.equal(res.project.works.length, 2);
+  assert.equal(res.project.works[0].title, 'Своя работа'); // осталась на месте
+  assert.notEqual(res.project.works[1].id, 'w1'); // номер выдан свободный, старая работа не затёрта
+  // своя компания заведена первой, чтобы прежние работы остались за нами
+  assert.deepEqual(res.project.companies.map((c) => c.name), ['ИП QAZGOST', 'DHHI']);
+  assert.equal(workCompany(res.project, res.project.works[0]).name, 'ИП QAZGOST');
+  assert.equal(workCompany(res.project, res.project.works[1]).name, 'DHHI');
+});
+
+test('повторное добавление того же файла не плодит компании', () => {
+  let p = { contractor: { name: 'QazGost' }, works: [] };
+  const doc = { companies: [{ id: 'dhhi', name: 'DHHI' }], works: [{ id: 'x', title: 'Работа', start: '2026-11-10', end: '2026-11-12' }] };
+  p = mergeWorks(p, doc).project;
+  const res = mergeWorks(p, doc);
+  assert.equal(res.companies, 0);
+  assert.equal(res.project.companies.length, 2);
+  assert.equal(res.project.works.length, 2);
+  assert.equal(new Set(res.project.works.map((w) => w.id)).size, 2); // номера не столкнулись
+});
+
+test('файл с работами проверяется до добавления', () => {
+  assert.match(worksImportProblem(null), /не похож/);
+  assert.match(worksImportProblem({ works: [] }), /нет ни одной работы/);
+  assert.match(worksImportProblem({ works: [{ title: '', start: '2026-11-01', end: '2026-11-02' }] }), /без названия/);
+  assert.match(worksImportProblem({ works: [{ title: 'A', start: '2026-11-05', end: '2026-11-01' }] }), /раньше начала/);
+  assert.equal(worksImportProblem({ works: [{ title: 'A', start: '2026-11-01', end: '2026-11-05' }] }), '');
 });

@@ -695,3 +695,57 @@
 .vwb-modal-body.vwb-ro input:disabled, .vwb-modal-body.vwb-ro select:disabled, .vwb-modal-body.vwb-ro textarea:disabled,
 .vwb-ro input.vip-input:disabled, .vwb-ro select.vip-input:disabled { opacity: 1; color: inherit; -webkit-text-fill-color: currentColor; cursor: default; }
 .vwb-ro-note { margin-right: auto; font-size: 0.82rem; color: #f6c453; font-weight: 700; }
+
+/* ── Компании на объекте ──
+   Когда на площадке работает не одна компания, над графиком появляется переключатель,
+   а у каждой работы — цветная точка её компании. */
+.vwb-co-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--vip-line, rgba(189, 178, 230, 0.18));
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.vwb-co-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--vip-muted, #a79fc4);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vwb-co-seg button:hover { color: var(--vip-text, #f3f1f9); }
+.vwb-co-seg button.active {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--vip-text, #f3f1f9);
+  box-shadow: inset 0 0 0 1px var(--co, rgba(246, 198, 103, 0.5));
+}
+.vwb-co-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: baseline;
+  flex: none;
+}
+.vwb-co-seg .vwb-co-dot { margin-right: 0; }
+
+/* Полоса на календаре: цвет состояния остаётся, компанию показывает торец слева */
+.vwb-bar-item.co { border-left: 4px solid var(--co, transparent); }
+
+/* Список компаний в карточке проекта */
+.vwb-co-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.vwb-co-row .vip-input { flex: 1; }

@@ -13,6 +13,48 @@ export const STATUS = {
 };
 export const STATUS_ORDER = ['plan', 'progress', 'done', 'hold'];
 
+// ── Компании на объекте ──
+// На одной площадке рядом работают несколько подрядчиков: свои бригады и, например,
+// монтажники заказчика оборудования. Каждая работа принадлежит одной компании,
+// и график можно смотреть по любой из них или по всем сразу.
+export const COMPANY_COLORS = ['#f6c667', '#5ec8f2', '#9b8cf0', '#67d9a6', '#f0929a', '#f2a15e'];
+
+/** Компании проекта. Если их не заводили, вся работа считается своей — одна компания. */
+export function projectCompanies(project) {
+  const seen = new Set();
+  const out = [];
+  for (const c of (project && project.companies) || []) {
+    if (!c || !c.id || seen.has(c.id)) continue;
+    seen.add(c.id);
+    out.push({ id: c.id, name: String(c.name || '').trim() || `Компания ${out.length + 1}`, color: c.color || COMPANY_COLORS[out.length % COMPANY_COLORS.length] });
+  }
+  if (out.length) return out;
+  const own = String((project && project.contractor && project.contractor.name) || '').trim();
+  return [{ id: 'own', name: own || 'Наша компания', color: COMPANY_COLORS[0] }];
+}
+
+/** Компания работы. Работа без отметки считается работой первой компании — своей. */
+export function workCompany(project, work) {
+  const list = projectCompanies(project);
+  const id = work && work.company;
+  return list.find((c) => c.id === id) || list[0];
+}
+
+/** Сколько работ у каждой компании и как они идут: для плашек над графиком */
+export function companySummary(project, today) {
+  const list = projectCompanies(project);
+  const by = new Map(list.map((c) => [c.id, { company: c, total: 0, done: 0, progress: 0, overdue: 0 }]));
+  for (const w of (project && project.works) || []) {
+    const row = by.get(workCompany(project, w).id);
+    if (!row) continue;
+    row.total += 1;
+    if (w.status === 'done') row.done += 1;
+    if (w.status === 'progress') row.progress += 1;
+    if (isOverdue(w, today)) row.overdue += 1;
+  }
+  return [...by.values()];
+}
+
 const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
@@ -229,6 +271,48 @@ export function emptyProject(name, today) {
     client: { name: '' }, contractor: { name: '' }, invoice: { number: '', date: '', amount: 0 },
     staff: [], equipment: [], brigades: [], works: [],
   };
+}
+
+/** Проверка файла с работами перед добавлением в проект: понятная причина или пустая строка */
+export function worksImportProblem(doc) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return 'Файл не похож на список работ: ожидается объект с полем works';
+  if (!Array.isArray(doc.works) || !doc.works.length) return 'В файле нет ни одной работы (поле works)';
+  if (doc.companies != null && !Array.isArray(doc.companies)) return 'Поле companies в файле должно быть списком';
+  for (const w of doc.works) {
+    if (!String((w && w.title) || '').trim()) return 'В файле есть работа без названия';
+    if (!isIso(w.start) || !isIso(w.end)) return `У работы «${w.title}» нет дат начала и окончания`;
+    if (w.end < w.start) return `У работы «${w.title}» дата окончания раньше начала`;
+  }
+  return '';
+}
+
+/**
+ * Добавляет работы из файла к проекту, не трогая то, что уже есть.
+ * Компании из файла заводятся в проекте, если их там ещё нет; работам раздаются
+ * свободные номера, чтобы не столкнуться с существующими.
+ * Возвращает { project, added, companies } — новый проект и что в него попало.
+ */
+export function mergeWorks(project, doc) {
+  const base = { ...project };
+  const companies = [...(base.companies || [])];
+  // если компаний ещё не было, а в файле они есть — первой записываем свою, чтобы
+  // работы, которые уже лежат в проекте, остались за нами
+  const incoming = (doc.companies || []).filter((c) => c && c.id);
+  if (incoming.length && !companies.length) {
+    companies.push({ id: 'own', name: String((base.contractor && base.contractor.name) || '').trim() || 'Наша компания', color: COMPANY_COLORS[0] });
+  }
+  let addedCompanies = 0;
+  for (const c of incoming) {
+    if (companies.some((x) => x.id === c.id)) continue;
+    companies.push({ id: c.id, name: String(c.name || '').trim() || `Компания ${companies.length + 1}`, color: c.color || COMPANY_COLORS[companies.length % COMPANY_COLORS.length] });
+    addedCompanies += 1;
+  }
+  const works = [...(base.works || [])];
+  for (const w of doc.works) {
+    const id = nextId('w', works);
+    works.push({ ...w, id, media: Array.isArray(w.media) ? w.media : [] });
+  }
+  return { project: { ...base, works, companies }, added: doc.works.length, companies: addedCompanies };
 }
 
 /** Проверка файла проекта перед загрузкой на сервер: понятная причина или пустая строка */

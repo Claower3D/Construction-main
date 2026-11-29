@@ -5,6 +5,7 @@ import {
   STATUS, STATUS_ORDER, BRIGADE_PEOPLE, BRIGADE_MACHINES,
   todayIso, isIso, durationDays, formatDay, formatRange, isOverdue, buildTimeline, barPosition,
   brigadeConflicts, brigadeIssues, assignmentReport, projectSummary, shortName, nextId, emptyProject, importProblem,
+  projectCompanies, workCompany, companySummary, COMPANY_COLORS, mergeWorks, worksImportProblem,
   WEEKDAY_NAMES, restDayOf, factRange, budgetSummary, money, MACHINE_GROUPS, machineGroup, guessMachineGroup,
   WORK_KINDS, workKind, guessWorkKind, workPicture, WORK_SHAPES, projectPlaces, hangarPlan, HANGAR,
 } from './vip/vipSchedule';
@@ -214,6 +215,13 @@ function WorkCard({ work, isNew, project, onSave, onDelete, onClose, userName })
             {STATUS_ORDER.map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
           </select>
         </Field>
+        {projectCompanies(project).length > 1 && (
+          <Field label="Компания" hint="Чьи это работы на объекте">
+            <select className="vip-input" value={workCompany(project, d).id} onChange={(e) => set('company', e.target.value)}>
+              {projectCompanies(project).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="Бригада" hint={!(project.brigades || []).length ? 'Бригады заводятся на вкладке «Штат и техника»' : ''}>
           <select className="vip-input" value={d.brigadeId || ''} onChange={(e) => set('brigadeId', e.target.value)}>
             <option value="">Не назначена</option>
@@ -459,7 +467,7 @@ const PARTY_FIELDS = [
 ];
 
 function ProjectCard({ data, isNew, onSave, onClose }) {
-  const [d, setD] = useState(() => JSON.parse(JSON.stringify({ object: '', address: '', startDate: '', endDate: '', note: '', client: {}, contractor: {}, invoice: {}, restDay: 0, budget: 0, ...data })));
+  const [d, setD] = useState(() => JSON.parse(JSON.stringify({ object: '', address: '', startDate: '', endDate: '', note: '', client: {}, contractor: {}, invoice: {}, restDay: 0, budget: 0, companies: [], ...data })));
   const [err, setErr] = useState({});
   const party = (key, title) => (
     <fieldset className="vwb-pick">
@@ -476,7 +484,8 @@ function ProjectCard({ data, isNew, onSave, onClose }) {
     if (!String(d.name || '').trim()) e.name = 'Дайте проекту название';
     if (d.startDate && d.endDate && d.endDate < d.startDate) e.endDate = 'Окончание раньше начала';
     setErr(e);
-    if (!Object.keys(e).length) onSave({ ...d, name: d.name.trim(), restDay: Number(d.restDay) || 0, budget: Number(d.budget) || 0, invoice: { ...d.invoice, amount: Number(d.invoice.amount) || 0 } });
+    const companies = (d.companies || []).map((c) => ({ ...c, name: String(c.name || '').trim() })).filter((c) => c.name);
+    if (!Object.keys(e).length) onSave({ ...d, name: d.name.trim(), companies, restDay: Number(d.restDay) || 0, budget: Number(d.budget) || 0, invoice: { ...d.invoice, amount: Number(d.invoice.amount) || 0 } });
   };
   return (
     <Modal title={isNew ? 'Новый проект' : 'Проект и реквизиты'} onClose={onClose} wide footer={(
@@ -503,6 +512,27 @@ function ProjectCard({ data, isNew, onSave, onClose }) {
         <Field label="Дата счёта"><input className="vip-input" type="date" value={(d.invoice && d.invoice.date) || ''} onChange={(e) => setD({ ...d, invoice: { ...d.invoice, date: e.target.value } })} /></Field>
         <Field label="Примечание" wide><textarea className="vip-input vwb-area" rows={2} value={d.note || ''} onChange={(e) => setD({ ...d, note: e.target.value })} maxLength={2000} /></Field>
       </div>
+      {!isNew && (
+        <fieldset className="vwb-pick">
+          <legend>Компании на объекте</legend>
+          <p className="vwb-muted small">Если рядом с вами работает другой подрядчик, заведите его здесь. Тогда у каждой работы появится выбор компании, а над графиком — переключатель: смотреть одну компанию или обе сразу.</p>
+          {(d.companies || []).map((c, i) => (
+            <div className="vwb-co-row" key={c.id}>
+              <i className="vwb-co-dot" style={{ background: c.color || COMPANY_COLORS[i % COMPANY_COLORS.length] }} aria-hidden="true" />
+              <input className="vip-input" value={c.name || ''} maxLength={120} placeholder="Название компании"
+                onChange={(e) => setD({ ...d, companies: d.companies.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)) })} />
+              <button type="button" className="vwb-link" onClick={() => setD({ ...d, companies: d.companies.filter((x) => x.id !== c.id) })}>убрать</button>
+            </div>
+          ))}
+          <button type="button" className="vip-secondary-btn" onClick={() => {
+            const list = d.companies || [];
+            const own = { id: 'own', name: (d.contractor && d.contractor.name) || 'Наша компания', color: COMPANY_COLORS[0] };
+            const next = list.length ? list : [own];
+            setD({ ...d, companies: [...next, { id: nextId('co', next), name: '', color: COMPANY_COLORS[next.length % COMPANY_COLORS.length] }] });
+          }}>＋ Добавить компанию</button>
+          {(d.companies || []).length === 1 && <p className="vwb-muted small">Осталась одна компания — переключатель над графиком скроется, все работы станут её работами.</p>}
+        </fieldset>
+      )}
       {!isNew && <div className="vwb-pick-cols">{party('contractor', 'Подрядчик')}{party('client', 'Заказчик')}</div>}
     </Modal>
   );
@@ -526,11 +556,13 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
   const [docBusy, setDocBusy] = useState('');
   const docRef = useRef(null);
   const [fBrigade, setFBrigade] = useState('');
+  const [fCompany, setFCompany] = useState(''); // '' — все компании
   const [fStatus, setFStatus] = useState('');
   const [modal, setModal] = useState(null); // { type, item, isNew }
   const [confirm, setConfirm] = useState(null);
   const [showIin, setShowIin] = useState(false);
   const fileRef = useRef(null);
+  const worksFileRef = useRef(null);
   const gridRef = useRef(null);
   const headRef = useRef(null); // строка с месяцами и числами: едет вбок вместе с календарём
   const queue = useRef({ timer: null, busy: false, pending: null });
@@ -612,7 +644,13 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
   const project = cur ? cur.data : null;
   const timeline = useMemo(() => (project ? buildTimeline(project, today) : null), [project, today]);
   const conflicts = useMemo(() => (project ? brigadeConflicts(project) : new Map()), [project]);
-  const summary = useMemo(() => (project ? projectSummary(project, today) : null), [project, today]);
+  // Когда выбрана одна компания, плашки сверху считают только её работы:
+  // иначе рядом с тремя строками стояло бы «работ 58».
+  const summary = useMemo(() => {
+    if (!project) return null;
+    if (!fCompany) return projectSummary(project, today);
+    return projectSummary({ ...project, works: (project.works || []).filter((w) => workCompany(project, w).id === fCompany) }, today);
+  }, [project, fCompany, today]);
   const report = useMemo(() => (project ? assignmentReport(project) : null), [project]);
   const budget = useMemo(() => (project ? budgetSummary(project) : null), [project]);
   const machineGroups = useMemo(() => {
@@ -620,13 +658,15 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
     for (const m of (project && project.equipment) || []) { const g = machineGroup(m); count[g] = (count[g] || 0) + 1; }
     return MACHINE_GROUPS.filter((g) => count[g.id]).map((g) => ({ ...g, count: count[g.id] }));
   }, [project]);
+  const companies = useMemo(() => (project ? projectCompanies(project) : []), [project]);
+  const twoCompanies = companies.length > 1;
   const brigadeName = useCallback((id) => ((project && project.brigades) || []).find((b) => b.id === id)?.name || '', [project]);
   const works = useMemo(() => {
     if (!project) return [];
     return [...(project.works || [])]
-      .filter((w) => (!fBrigade || (fBrigade === '-' ? !w.brigadeId : w.brigadeId === fBrigade)) && (!fStatus || (fStatus === 'overdue' ? isOverdue(w, today) : fStatus === 'check' ? !!w.check : w.status === fStatus)))
+      .filter((w) => (!fCompany || workCompany(project, w).id === fCompany) && (!fBrigade || (fBrigade === '-' ? !w.brigadeId : w.brigadeId === fBrigade)) && (!fStatus || (fStatus === 'overdue' ? isOverdue(w, today) : fStatus === 'check' ? !!w.check : w.status === fStatus)))
       .sort((a, b) => (a.start === b.start ? a.end.localeCompare(b.end) : a.start.localeCompare(b.start)));
-  }, [project, fBrigade, fStatus, today]);
+  }, [project, fCompany, fBrigade, fStatus, today]);
 
   // при открытии графика показываем сегодняшний день
   useEffect(() => {
@@ -745,6 +785,19 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
       await refresh(p.id);
     } catch (e) { toast(`⚠️ Проект не загружен: ${e.message}`); }
   };
+  // Добавить работы из файла в открытый проект: то, что уже есть, остаётся на месте.
+  // Нужно, когда на объекте появляется план второй компании.
+  const importWorks = async (file) => {
+    if (readOnly) { toast(RO_NOTE); return; }
+    let doc;
+    try { doc = JSON.parse(await file.text()); } catch { toast('⚠️ Файл не читается: нужен файл со списком работ .json'); return; }
+    if (doc && doc.data && !doc.works) doc = doc.data;
+    const problem = worksImportProblem(doc);
+    if (problem) { toast(`⚠️ ${problem}`); return; }
+    const res = mergeWorks(project, doc);
+    change(() => res.project);
+    toast(`🎉 Добавлено работ: ${res.added}${res.companies ? `, компаний: ${res.companies}` : ''}`);
+  };
   const exportFile = () => {
     const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -772,6 +825,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
   }
 
   const hiddenInput = <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); }} />;
+  const worksInput = <input ref={worksFileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importWorks(f); }} />;
 
   if (!cur) {
     return (
@@ -844,6 +898,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
 
       {section === 'schedule' && (
         <>
+          {worksInput}
           <div className="vwb-toolbar">
             <div className="vwb-seg" role="group" aria-label="Вид">
               <button type="button" className={view === 'gantt' ? 'active' : ''} aria-pressed={view === 'gantt'} onClick={() => setView('gantt')}>Календарь</button>
@@ -852,6 +907,17 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
             <button type="button" className={cls('vwb-fact-btn', fact && 'active')} aria-pressed={fact} onClick={() => { setFact(!fact); setView('gantt'); }} title="Показать, как работы идут на самом деле: план остаётся бледной полосой">
               {fact ? '✓ Календарь по факту' : 'Календарь по факту'}
             </button>
+            {twoCompanies && (
+              <div className="vwb-co-seg" role="group" aria-label="Компания">
+                <button type="button" className={!fCompany ? 'active' : ''} aria-pressed={!fCompany} onClick={() => setFCompany('')} title="Показать работы всех компаний на одном календаре">{companies.length === 2 ? 'Обе компании' : 'Все компании'}</button>
+                {companies.map((c) => (
+                  <button type="button" key={c.id} className={fCompany === c.id ? 'active' : ''} aria-pressed={fCompany === c.id}
+                    style={{ '--co': c.color }} onClick={() => setFCompany(c.id)} title={`Показать только работы «${c.name}»`}>
+                    <i className="vwb-co-dot" style={{ background: c.color }} aria-hidden="true" />{c.name}
+                  </button>
+                ))}
+              </div>
+            )}
             <select className="vip-input" value={fBrigade} onChange={(e) => setFBrigade(e.target.value)} aria-label="Бригада">
               <option value="">Все бригады</option>
               {(project.brigades || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -863,11 +929,12 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
               <option value="overdue">Срок вышел</option>
               <option value="check">Нужно уточнить</option>
             </select>
+            <button type="button" className="vip-secondary-btn vwb-add" onClick={() => worksFileRef.current && worksFileRef.current.click()} title="Добавить работы из файла в этот проект: то, что уже есть, останется на месте">⬆ Работы из файла</button>
             <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'work', isNew: true, item: { id: nextId('w', project.works), title: '', start: today, end: today, status: 'plan', brigadeId: fBrigade && fBrigade !== '-' ? fBrigade : '', media: [] } })}>＋ Добавить работу</button>
           </div>
 
           {works.length === 0 ? (
-            <div className="vwb-empty small">{(project.works || []).length ? 'Под выбранные условия работ нет. Сбросьте отбор по бригаде и состоянию.' : 'В проекте пока нет работ. Нажмите «Добавить работу».'}</div>
+            <div className="vwb-empty small">{(project.works || []).length ? 'Под выбранные условия работ нет. Сбросьте отбор по компании, бригаде и состоянию.' : 'В проекте пока нет работ. Нажмите «Добавить работу».'}</div>
           ) : view === 'gantt' ? (
             <div className="vwb-gantt" style={{ '--cell': `${CELL}px`, '--days': timeline.days.length }}>
               <div className="vwb-g-left">
@@ -885,7 +952,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
                     </span>
                     <span className="vwb-g-text">
                       <b translate="no">{w.check ? <i className="vwb-g-flag" title={w.check}>!</i> : null}{w.title}</b>
-                      <small>{formatRange(w.start, w.end)}{brigadeName(w.brigadeId) ? ` · ${brigadeName(w.brigadeId)}` : ' · без бригады'}</small>
+                      <small>{twoCompanies && <i className="vwb-co-dot" style={{ background: workCompany(project, w).color }} title={workCompany(project, w).name} />}{formatRange(w.start, w.end)}{brigadeName(w.brigadeId) ? ` · ${brigadeName(w.brigadeId)}` : ' · без бригады'}</small>
                     </span>
                   </button>
                 ))}
@@ -932,8 +999,8 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
                           {pos && (
                             <button
                               type="button"
-                              className={cls('vwb-bar-item', `s-${w.status}`, over && 'over', conflicts.has(w.id) && 'clash')}
-                              style={{ left: pos.offset * CELL + 2, width: pos.span * CELL - 4 }}
+                              className={cls('vwb-bar-item', `s-${w.status}`, over && 'over', conflicts.has(w.id) && 'clash', twoCompanies && 'co')}
+                              style={{ left: pos.offset * CELL + 2, width: pos.span * CELL - 4, '--co': workCompany(project, w).color }}
                               onClick={() => setModal({ type: 'work', isNew: false, item: w })}
                               title={`${w.title}: ${formatRange(w.start, w.end)}, ${durationDays(w.start, w.end)} дн. ${STATUS[w.status].label}${over ? ', срок вышел' : ''}${conflicts.has(w.id) ? `. Бригада занята: ${conflicts.get(w.id).join(', ')}` : ''}`}
                             >
@@ -962,12 +1029,13 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
           ) : (
             <div className="vwb-table-wrap">
               <table className="vip-table vwb-table">
-                <thead><tr><th>№</th><th>Работа</th><th>Место и объём</th><th>Начало</th><th>Окончание</th><th>Дней</th><th>Бригада</th><th>Состояние</th><th>Фото, видео</th></tr></thead>
+                <thead><tr><th>№</th><th>Работа</th>{twoCompanies && <th>Компания</th>}<th>Место и объём</th><th>Начало</th><th>Окончание</th><th>Дней</th><th>Бригада</th><th>Состояние</th><th>Фото, видео</th></tr></thead>
                 <tbody>
                   {works.map((w, i) => (
                     <tr key={w.id} onClick={() => setModal({ type: 'work', isNew: false, item: w })} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setModal({ type: 'work', isNew: false, item: w }); }}>
                       <td>{i + 1}</td>
                       <td><b>{w.title}</b>{w.check ? <span className="vwb-flag" title={w.check}>⚠ {w.check}</span> : null}</td>
+                      {twoCompanies && <td><i className="vwb-co-dot" style={{ background: workCompany(project, w).color }} aria-hidden="true" />{workCompany(project, w).name}</td>}
                       <td>{[w.place, w.volume].filter(Boolean).join(' · ') || '—'}</td>
                       <td>{formatDay(w.start)}</td>
                       <td>{formatDay(w.end)}</td>
