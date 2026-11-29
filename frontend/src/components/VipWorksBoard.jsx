@@ -10,6 +10,7 @@ import {
   WORK_KINDS, workKind, guessWorkKind, workPicture, WORK_SHAPES, projectPlaces, hangarPlan, HANGAR,
 } from './vip/vipSchedule';
 import { Avatar, MachinePic, MachineArt, WorkArt, PhotoPicker, PlanPicker } from './vip/VipVisuals';
+import VipIcon from './vip/VipIcons';
 import {
   listProjects, getProject, createProject, saveProject, deleteProject,
   uploadMedia, mediaProblem, MEDIA_ACCEPT, MEDIA_LIMITS, fileUrl,
@@ -960,8 +961,8 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
           <h3>Рабочих проектов пока нет</h3>
           <p>{readOnly ? 'Когда администратор добавит проект, он появится здесь. У вас просмотр без права менять.' : 'Загрузите готовый проект из файла — с работами, штатом и техникой — или создайте пустой и заполните его здесь.'}</p>
           <div className="vwb-actions" hidden={readOnly}>
-            <button type="button" className="vip-primary-btn" onClick={() => fileRef.current.click()}>⬆ Загрузить проект из файла</button>
-            <button type="button" className="vip-secondary-btn" onClick={() => setModal({ type: 'project', isNew: true, item: { name: '', startDate: today } })}>＋ Создать пустой проект</button>
+            <button type="button" className="vip-primary-btn" onClick={() => fileRef.current.click()}><VipIcon name="upload" />Загрузить проект из файла</button>
+            <button type="button" className="vip-secondary-btn" onClick={() => setModal({ type: 'project', isNew: true, item: { name: '', startDate: today } })}><VipIcon name="plus" />Создать пустой проект</button>
           </div>
         </div>
         {modal && modal.type === 'project' && <ProjectCard data={modal.item} isNew onSave={createNew} onClose={() => setModal(null)} />}
@@ -984,11 +985,11 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
           </select>
         </label>
         <div className="vwb-actions">
-          <button type="button" className="vip-secondary-btn" onClick={() => setModal({ type: 'project', isNew: false, item: project })}>{readOnly ? 'Проект и реквизиты' : '✎ Проект и реквизиты'}</button>
-          <button type="button" className="vip-secondary-btn vwb-edit" onClick={() => setModal({ type: 'project', isNew: true, item: { name: '', startDate: today } })}>＋ Новый проект</button>
-          <button type="button" className="vip-secondary-btn vwb-edit" onClick={() => fileRef.current.click()}>⬆ Из файла</button>
-          <button type="button" className="vip-secondary-btn" onClick={exportFile}>⬇ В файл</button>
-          <button type="button" className="vip-secondary-btn vwb-edit" onClick={() => setConfirm({ title: 'Удалить проект?', text: `Проект «${project.name}» со всеми работами, штатом и техникой будет удалён с сервера. Отменить это нельзя — при необходимости сначала сохраните его в файл.`, onYes: removeProject })}>🗑 Удалить</button>
+          <button type="button" className="vip-secondary-btn" onClick={() => setModal({ type: 'project', isNew: false, item: project })}><VipIcon name="edit" />Проект и реквизиты</button>
+          <button type="button" className="vip-secondary-btn vwb-edit" onClick={() => setModal({ type: 'project', isNew: true, item: { name: '', startDate: today } })}><VipIcon name="plus" />Новый проект</button>
+          <button type="button" className="vip-secondary-btn vwb-edit" onClick={() => fileRef.current.click()}><VipIcon name="upload" />Из файла</button>
+          <button type="button" className="vip-secondary-btn" onClick={exportFile}><VipIcon name="download" />В файл</button>
+          <button type="button" className="vip-secondary-btn vwb-edit" onClick={() => setConfirm({ title: 'Удалить проект?', text: `Проект «${project.name}» со всеми работами, штатом и техникой будет удалён с сервера. Отменить это нельзя — при необходимости сначала сохраните его в файл.`, onYes: removeProject })}><VipIcon name="trash" />Удалить</button>
         </div>
         <span className={cls('vwb-save', save.state)} role="status">{saveLabel}</span>
       </div>
@@ -1003,7 +1004,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
 
       <div className="vwb-title">
         <div>
-          <h2>{section === 'team' ? '👷 Штат и техника' : section === 'docs' ? '📄 Документы' : '📅 График работ'} — {project.name}</h2>
+          <h2><VipIcon name={section === 'team' ? 'team' : section === 'docs' ? 'doc' : 'calendar'} tone="gold" badge />{section === 'team' ? 'Штат и техника' : section === 'docs' ? 'Документы' : 'График работ'} — {project.name}</h2>
           <p>
             {[project.object, project.address].filter(Boolean).join(' · ') || 'Объект не указан'}
             {project.contractor && project.contractor.name ? ` · подрядчик ${project.contractor.name}` : ''}
@@ -1012,19 +1013,19 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
         </div>
         {section === 'schedule' && (
           <div className="vwb-title-actions">
-            <button type="button" className="vip-secondary-btn vwb-add" onClick={() => worksFileRef.current && worksFileRef.current.click()} title="Добавить работы из файла в этот проект: то, что уже есть, останется на месте">⬆ Работы из файла</button>
-            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'work', isNew: true, item: { id: nextId('w', project.works), title: '', start: today, end: today, status: 'plan', brigadeId: fBrigade && fBrigade !== '-' ? fBrigade : '', media: [] } })}>＋ Добавить работу</button>
+            <button type="button" className="vip-secondary-btn vwb-add" onClick={() => worksFileRef.current && worksFileRef.current.click()} title="Добавить работы из файла в этот проект: то, что уже есть, останется на месте"><VipIcon name="upload" />Работы из файла</button>
+            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'work', isNew: true, item: { id: nextId('w', project.works), title: '', start: today, end: today, status: 'plan', brigadeId: fBrigade && fBrigade !== '-' ? fBrigade : '', media: [] } })}><VipIcon name="plus" />Добавить работу</button>
           </div>
         )}
       </div>
 
       {section === 'schedule' && <div className="vwb-stats">
-        <div className="vwb-stat"><span>Работ</span><b>{summary.total}</b><small>{summary.first ? `${formatDay(summary.first, true)} — ${formatDay(summary.last, true)}` : 'нет дат'}</small></div>
-        <div className="vwb-stat"><span>В работе</span><b>{summary.progress}</b><small>запланировано {summary.plan}</small></div>
-        <div className="vwb-stat"><span>Выполнено</span><b>{summary.done}</b><small>{summary.donePct}% работ</small></div>
-        <button type="button" className={cls('vwb-stat', 'btn', summary.overdue && 'bad')} onClick={() => { setFStatus(fStatus === 'overdue' ? '' : 'overdue'); }} aria-pressed={fStatus === 'overdue'}><span>Срок вышел</span><b>{summary.overdue}</b><small>нет отметки «выполнена»</small></button>
-        <div className="vwb-stat"><span>Люди и техника</span><b>{(project.staff || []).length} / {(project.equipment || []).length}</b><small>бригад {(project.brigades || []).length}</small></div>
-        <div className="vwb-stat"><span>Фото и видео</span><b>{summary.media}</b><small>{summary.check ? `уточнить: ${summary.check}` : 'вопросов нет'}</small></div>
+        <div className="vwb-stat"><VipIcon name="list" tone="violet" badge /><span>Работ</span><b>{summary.total}</b><small>{summary.first ? `${formatDay(summary.first, true)} — ${formatDay(summary.last, true)}` : 'нет дат'}</small></div>
+        <div className="vwb-stat"><VipIcon name="progress" tone="gold" badge /><span>В работе</span><b>{summary.progress}</b><small>запланировано {summary.plan}</small></div>
+        <div className="vwb-stat"><VipIcon name="done" tone="mint" badge /><span>Выполнено</span><b>{summary.done}</b><small>{summary.donePct}% работ</small></div>
+        <button type="button" className={cls('vwb-stat', 'btn', summary.overdue && 'bad')} onClick={() => { setFStatus(fStatus === 'overdue' ? '' : 'overdue'); }} aria-pressed={fStatus === 'overdue'}><VipIcon name="alert" tone="rose" badge /><span>Срок вышел</span><b>{summary.overdue}</b><small>нет отметки «выполнена»</small></button>
+        <div className="vwb-stat"><VipIcon name="team" tone="cyan" badge /><span>Люди и техника</span><b>{(project.staff || []).length} / {(project.equipment || []).length}</b><small>бригад {(project.brigades || []).length}</small></div>
+        <div className="vwb-stat"><VipIcon name="camera" tone="violet" badge /><span>Фото и видео</span><b>{summary.media}</b><small>{summary.check ? `уточнить: ${summary.check}` : 'вопросов нет'}</small></div>
       </div>}
 
       {section === 'schedule' && (
@@ -1032,12 +1033,12 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
           {worksInput}
           <div className="vwb-toolbar">
             <div className="vwb-seg" role="group" aria-label="Вид">
-              <button type="button" className={view === 'gantt' ? 'active' : ''} aria-pressed={view === 'gantt'} onClick={() => setView('gantt')}>Календарь</button>
-              <button type="button" className={view === 'table' ? 'active' : ''} aria-pressed={view === 'table'} onClick={() => setView('table')}>Таблица</button>
-              <button type="button" className={view === 'stats' ? 'active' : ''} aria-pressed={view === 'stats'} onClick={() => setView('stats')}>Аналитика</button>
+              <button type="button" className={view === 'gantt' ? 'active' : ''} aria-pressed={view === 'gantt'} onClick={() => setView('gantt')}><VipIcon name="calendar" />Календарь</button>
+              <button type="button" className={view === 'table' ? 'active' : ''} aria-pressed={view === 'table'} onClick={() => setView('table')}><VipIcon name="table" />Таблица</button>
+              <button type="button" className={view === 'stats' ? 'active' : ''} aria-pressed={view === 'stats'} onClick={() => setView('stats')}><VipIcon name="chart" />Аналитика</button>
             </div>
             <button type="button" className={cls('vwb-fact-btn', fact && 'active')} aria-pressed={fact} onClick={() => { setFact(!fact); setView('gantt'); }} title="Показать, как работы идут на самом деле: план остаётся бледной полосой">
-              {fact ? '✓ Календарь по факту' : 'Календарь по факту'}
+              <VipIcon name="fact" />Календарь по факту
             </button>
             {twoCompanies && (
               <div className="vwb-co-seg" role="group" aria-label="Компания">
@@ -1241,7 +1242,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
           <div className="vwb-subhead">
             <h3>Бригады <span className="vwb-muted">({(project.brigades || []).length})</span></h3>
             <span className="vwb-hint">В бригаде {BRIGADE_PEOPLE.min}–{BRIGADE_PEOPLE.max} человека и {BRIGADE_MACHINES.min}–{BRIGADE_MACHINES.max} единицы техники</span>
-            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'brigade', isNew: true, item: { id: nextId('b', project.brigades), name: `Бригада ${(project.brigades || []).length + 1}`, members: [], equipment: [] } })}>＋ Новая бригада</button>
+            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'brigade', isNew: true, item: { id: nextId('b', project.brigades), name: `Бригада ${(project.brigades || []).length + 1}`, members: [], equipment: [] } })}><VipIcon name="plus" />Новая бригада</button>
           </div>
           {(report.freePeople.length > 0 || report.freeMachines.length > 0 || report.peopleTwice.length > 0 || report.machinesTwice.length > 0) && (
             <div className="vwb-warn" role="status">
@@ -1280,7 +1281,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
           <div className="vwb-subhead">
             <h3>Штат <span className="vwb-muted">({(project.staff || []).length})</span></h3>
             <label className="vwb-check inline"><input type="checkbox" checked={showIin} onChange={(e) => setShowIin(e.target.checked)} /><span>Показать ИИН</span></label>
-            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'person', isNew: true, item: { id: nextId('p', project.staff), name: '' } })}>＋ Добавить работника</button>
+            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'person', isNew: true, item: { id: nextId('p', project.staff), name: '' } })}><VipIcon name="plus" />Добавить работника</button>
           </div>
           <div className="vwb-table-wrap">
             <table className="vip-table vwb-table vwb-staff">
@@ -1301,7 +1302,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
 
           <div className="vwb-subhead">
             <h3>Техника <span className="vwb-muted">({(project.equipment || []).length})</span></h3>
-            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'machine', isNew: true, item: { id: nextId('m', project.equipment), name: '' } })}>＋ Добавить технику</button>
+            <button type="button" className="vip-primary-btn vwb-add" onClick={() => setModal({ type: 'machine', isNew: true, item: { id: nextId('m', project.equipment), name: '' } })}><VipIcon name="plus" />Добавить технику</button>
           </div>
           {(project.equipment || []).length > 0 && (
             <div className="vwb-toolbar">
@@ -1367,7 +1368,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
           <div className="vwb-subhead">
             <h3>Документы проекта <span className="vwb-muted">({(project.docs || []).length})</span></h3>
             <span className="vwb-hint">Договоры, сметы, акты КС-2 и КС-3, счета, чертежи: PDF, Word, Excel и фото до 30 МБ</span>
-            {(project.docs || []).length > 1 && <button type="button" className="vip-secondary-btn" onClick={downloadAllDocs}>⬇ Скачать все</button>}
+            {(project.docs || []).length > 1 && <button type="button" className="vip-secondary-btn" onClick={downloadAllDocs}><VipIcon name="download" />Скачать все</button>}
             <button type="button" className="vip-primary-btn vwb-add" disabled={!!docBusy} onClick={() => docRef.current && docRef.current.click()}>{docBusy ? 'Загружается…' : '＋ Добавить документы'}</button>
             <input ref={docRef} type="file" accept={DOC_ACCEPT} multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; addDocs(f); }} />
           </div>

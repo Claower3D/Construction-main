@@ -924,3 +924,115 @@ button.vwb-an-row:focus-visible { outline: 2px solid var(--vwb-gold); outline-of
   .vwb-toolbar .vwb-co-seg button { flex: 0 0 auto; }
   .vwb-toolbar select.vip-input { flex: none; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   ЗНАЧКИ И ВЫРАВНИВАНИЕ (ноябрь 2026)
+   На кнопках стоят рисованные значки одного набора (vip/VipIcons.jsx).
+   Текст и цифры выровнены по центру: по вертикали — у всех кнопок,
+   по горизонтали — во вкладках и плашках. Цифры одной ширины (tabular),
+   поэтому столбцы не «пляшут».
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* Значок в строке с текстом кнопки */
+.vip-ic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
+.vip-ic .d, .vip-ico .d { fill: currentColor; fill-opacity: 0.22; }
+
+/* Значок на плитке: мягкий переход своего цвета, тонкий контур, лёгкое свечение */
+.vip-ico {
+  --i: #a78bfa; --ic: #ddd3ff;
+  display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 11px;
+  color: var(--ic);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--i) 38%, transparent), color-mix(in srgb, var(--i) 9%, transparent) 78%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--i) 36%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 16px -10px var(--i);
+}
+.vip-ico svg { width: 20px; height: 20px; }
+.vip-ico.t-gold { --i: #f6c453; --ic: #ffe6a6; }
+.vip-ico.t-violet { --i: #a78bfa; --ic: #ddd3ff; }
+.vip-ico.t-cyan { --i: #5ec8f2; --ic: #c4ecff; }
+.vip-ico.t-mint { --i: #34d399; --ic: #b8f5dc; }
+.vip-ico.t-rose { --i: #fb7185; --ic: #ffd0d7; }
+
+/* ── Все кнопки кабинета: значок и текст по центру, одна высота строки ── */
+.vip-construction-module :is(.vip-primary-btn, .vip-secondary-btn, .vwb-fact-btn),
+.vwb-seg button, .vwb-co-seg button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; line-height: 1; text-align: center;
+}
+.vwb-toolbar .vwb-fact-btn .vip-ic, .vwb-seg button .vip-ic { opacity: 0.85; }
+.vwb-seg button.active .vip-ic, .vwb-fact-btn.active .vip-ic { opacity: 1; }
+.vwb-bar .vip-secondary-btn { height: 38px; padding-top: 0; padding-bottom: 0; }
+
+/* ── Вкладки кабинета: плитки одной ширины, значок над подписью ── */
+.vip-construction-module .vip-flow-tabs-bar {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; padding: 10px;
+}
+.vip-construction-module .vip-flow-tabs-bar .vip-tab-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  padding: 10px 6px 9px; border-radius: 13px; text-align: center; min-height: 78px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.vip-construction-module .vip-flow-tabs-bar .vip-tab-btn:hover { transform: translateY(-1px); }
+.vip-construction-module .vip-tab-btn .tab-info { align-items: center; text-align: center; }
+.vip-construction-module .vip-tab-btn .t-name { font-size: 0.82rem; line-height: 1.2; white-space: normal; text-wrap: balance; }
+/* выбранная вкладка залита золотом — значок на ней тёмный, чтобы читался */
+.vip-construction-module .vip-tab-btn.active .vip-ico {
+  color: #2a1a02; background: linear-gradient(150deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18));
+  box-shadow: inset 0 0 0 1px rgba(42, 26, 2, 0.18), 0 6px 12px -8px rgba(42, 26, 2, 0.6);
+}
+@media (max-width: 1180px) {
+  .vip-construction-module .vip-flow-tabs-bar { display: flex; }
+  .vip-construction-module .vip-flow-tabs-bar .vip-tab-btn { flex: 0 0 104px; min-height: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vip-construction-module .vip-flow-tabs-bar .vip-tab-btn { transition: none; }
+  .vip-construction-module .vip-flow-tabs-bar .vip-tab-btn:hover { transform: none; }
+}
+
+/* ── Заголовок раздела со значком ── */
+.vwb-title h2 { display: flex; align-items: center; gap: 10px; line-height: 1.2; }
+.vwb-title h2 .vip-ico { width: 32px; height: 32px; border-radius: 10px; }
+.vwb-title h2 .vip-ico svg { width: 19px; height: 19px; }
+
+/* ── Плашки: значок, под ним цифра и подпись — всё по центру ── */
+.vwb-stats .vwb-stat {
+  display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; justify-content: center; align-items: center;
+  column-gap: 12px; row-gap: 1px; padding: 12px 10px; text-align: left; font: inherit; color: inherit;
+}
+.vwb-stats .vwb-stat .vip-ico { grid-row: 1 / span 2; grid-column: 1; width: 38px; height: 38px; border-radius: 12px; }
+.vwb-stats .vwb-stat .vip-ico svg { width: 22px; height: 22px; }
+.vwb-stats .vwb-stat b {
+  grid-row: 1; grid-column: 2; font-size: 1.5rem; line-height: 1; align-self: end;
+  font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.01em;
+}
+.vwb-stats .vwb-stat span { grid-row: 2; grid-column: 2; align-self: start; font-size: 0.78rem; line-height: 1.25; }
+.vwb-stats .vwb-stat { grid-template-rows: auto auto auto; }
+.vwb-stats .vwb-stat .vip-ico { grid-row: 1 / span 3; }
+.vwb-stats .vwb-stat small { display: block; grid-row: 3; grid-column: 2; font-size: 0.7rem; line-height: 1.2; color: #8a82a8; max-width: 150px; }
+.vwb-stats .vwb-stat.bad b { color: #fb7185; }
+
+/* ── Цифры в календаре, таблице и аналитике: одной ширины и по центру ── */
+.vwb-g-days, .vwb-table td, .vwb-an, .vwb-g-day { font-variant-numeric: tabular-nums lining-nums; }
+.vwb-an-pct { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.vwb-an-pct b { display: flex; align-items: baseline; justify-content: center; }
+.vwb-an-row > span:not(.n) { text-align: center; }
+.vwb-an-row.head > span { text-align: center; }
+.vwb-an-facts > div { text-align: center; min-width: 96px; }
+.vwb-an-legend { align-items: center; }
+.vwb-an-legend span { display: inline-flex; align-items: center; }
+.vwb-an-week b, .vwb-an-week span { text-align: center; line-height: 1.1; }
+
+@media (max-width: 720px) {
+  .vwb-stats .vwb-stat { justify-content: start; padding: 9px 12px; }
+  .vwb-stats .vwb-stat .vip-ico { width: 32px; height: 32px; }
+  .vwb-title h2 .vip-ico { display: none; }
+}
+
+/* доводка: плитка значка в плашке — не подпись, у неё своё место в сетке */
+.vwb-stats .vwb-stat span.vip-ico { grid-row: 1 / span 3; grid-column: 1; align-self: center; font-size: 0; }
+.vwb-an-legend b { margin-left: 5px; }
+/* панель над графиком со значками должна оставаться одной строкой на обычном экране */
+.vwb-toolbar { gap: 7px; }
+.vwb-toolbar .vwb-seg button, .vwb-toolbar .vwb-co-seg button { padding: 7px 10px; gap: 6px; }
+.vwb-toolbar .vwb-fact-btn { padding: 0 11px; }
+.vwb-toolbar select.vip-input { flex: 0 1 138px; }
+.vwb-stats .vwb-stat span.vip-ico { display: grid; place-items: center; line-height: 0; margin: 0; }
+.vwb-stats .vwb-stat span.vip-ico svg { display: block; width: 22px; height: 22px; }
