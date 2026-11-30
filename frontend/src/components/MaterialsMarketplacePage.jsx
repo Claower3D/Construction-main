@@ -190,25 +190,27 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
     setTimeout(() => setToastMessage(null), 3000);
   };
 
+  const [showAllCats, setShowAllCats] = useState(false);
+
   const categories = [
-    { id: 'all', label: '🪄 Все материалы' },
-    { id: 'zhbi', label: '🏗️ ЖБИ, кольца, люки' },
-    { id: 'cement', label: '🧱 Цемент и смеси' },
-    { id: 'blocks', label: '🧱 Кирпич и блоки' },
-    { id: 'metal', label: '🔩 Арматура и металл' },
-    { id: 'bulk', label: '🏗️ Песок, щебень, бетон' },
-    { id: 'insulation', label: '💡 Тепло- и гидроизоляция' },
-    { id: 'roofing', label: '🏠 Кровля и фасад' },
-    { id: 'drywall', label: '🎨 Гипсокартон и отделка' },
-    { id: 'electric', label: '⚡ Электрика и кабель' },
-    { id: 'plumbing', label: '🚿 Сантехника и трубы' },
-    { id: 'sewer', label: '🔧 Канализация' },
-    { id: 'water', label: '💧 Водоснабжение' },
-    { id: 'heating', label: '🔥 Отопление' },
-    { id: 'tools', label: '🛠 Инструменты' },
-    { id: 'fasteners', label: '🔩 Крепёж и метизы' },
-    { id: 'paint', label: '🎨 ЛКМ и краски' },
-    { id: 'flooring', label: '🪵 Напольные покрытия' },
+    { id: 'all', name: 'Все материалы', icon: '📦', img: null, label: '📦 Все материалы' },
+    { id: 'zhbi', name: 'ЖБИ, кольца, люки', icon: '🏗️', img: '/images/products/zhbi.jpg', label: '🏗️ ЖБИ, кольца, люки' },
+    { id: 'cement', name: 'Цемент и смеси', icon: '🧱', img: '/images/products/cement.jpg', label: '🧱 Цемент и смеси' },
+    { id: 'blocks', name: 'Кирпич и блоки', icon: '🧱', img: '/images/products/blocks.jpg', label: '🧱 Кирпич и блоки' },
+    { id: 'metal', name: 'Арматура и металл', icon: '🔩', img: '/images/products/metal.jpg', label: '🔩 Арматура и металл' },
+    { id: 'bulk', name: 'Песок, щебень, бетон', icon: '⛰️', img: '/images/products/bulk.jpg', label: '⛰️ Песок, щебень, бетон' },
+    { id: 'insulation', name: 'Тепло- и гидроизоляция', icon: '🧊', img: '/images/products/insulation.jpg', label: '🧊 Тепло- и гидроизоляция' },
+    { id: 'roofing', name: 'Кровля и фасад', icon: '🏠', img: '/images/products/roofing.jpg', label: '🏠 Кровля и фасад' },
+    { id: 'drywall', name: 'Гипсокартон и отделка', icon: '📐', img: '/images/products/drywall.jpg', label: '📐 Гипсокартон и отделка' },
+    { id: 'electric', name: 'Электрика и кабель', icon: '⚡', img: '/images/products/electric_cables.jpg', label: '⚡ Электрика и кабель' },
+    { id: 'plumbing', name: 'Сантехника и трубы', icon: '🚿', img: '/images/products/plumbing.jpg', label: '🚿 Сантехника и трубы' },
+    { id: 'sewer', name: 'Канализация', icon: '🔧', img: '/images/products/sewer.jpg', label: '🔧 Канализация' },
+    { id: 'water', name: 'Водоснабжение', icon: '💧', img: '/images/products/water.jpg', label: '💧 Водоснабжение' },
+    { id: 'heating', name: 'Отопление', icon: '🔥', img: '/images/products/heating.jpg', label: '🔥 Отопление' },
+    { id: 'tools', name: 'Инструменты', icon: '🛠️', img: '/images/products/tools.jpg', label: '🛠️ Инструменты' },
+    { id: 'fasteners', name: 'Крепёж и метизы', icon: '🔩', img: '/images/products/fasteners.jpg', label: '🔩 Крепёж и метизы' },
+    { id: 'paint', name: 'ЛКМ и краски', icon: '🎨', img: '/images/products/paint.jpg', label: '🎨 ЛКМ и краски' },
+    { id: 'flooring', name: 'Напольные покрытия', icon: '🪵', img: '/images/products/flooring.jpg', label: '🪵 Напольные покрытия' },
   ];
 
   const products = [
@@ -1566,18 +1568,36 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
             {/* Right Results Column */}
             <div className="mmp-results">
-              {/* Category Chips */}
-              <div className="mmp-category-chips">
-                {categories.map(cat => (
+              {/* Visual Category Cards (без скроллбара) */}
+              <div className="mmp-cat-panel">
+                <div className="mmp-cat-panel-head">
+                  <span>Категории материалов</span>
                   <button
-                    key={cat.id}
-                    className={`mmp-cat-chip ${selectedCategory === cat.id ? 'active' : ''}`}
-                    aria-pressed={selectedCategory === cat.id}
-                    onClick={() => setSelectedCategory(cat.id)}
+                    type="button"
+                    className="mmp-cat-toggle"
+                    onClick={() => setShowAllCats((v) => !v)}
                   >
-                    {cat.label}
+                    {showAllCats ? 'Свернуть ▴' : `Показать все ${categories.length} категорий ▾`}
                   </button>
-                ))}
+                </div>
+                <div className="mmp-cat-grid" role="group" aria-label="Категории материалов">
+                  {(showAllCats ? categories : categories.slice(0, 10)).map(cat => (
+                    <button
+                      type="button"
+                      key={cat.id}
+                      className={`mmp-cat-card ${selectedCategory === cat.id ? 'active' : ''}`}
+                      aria-pressed={selectedCategory === cat.id}
+                      onClick={() => setSelectedCategory(cat.id)}
+                    >
+                      {cat.img ? (
+                        <img src={cat.img} alt="" className="mmp-cat-thumb" loading="lazy" />
+                      ) : (
+                        <span className="mmp-cat-thumb mmp-cat-thumb--all" aria-hidden="true">{cat.icon}</span>
+                      )}
+                      <span className="mmp-cat-name">{cat.name}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Sort selector bar inside results */}
