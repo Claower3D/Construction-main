@@ -8,7 +8,12 @@ import './marketplace-refresh.css';
 import MarketBackdrop from './MarketBackdrop';
 import { SupplierPanel, useMaterialOffers } from './MaterialOffersPanel';
 import MarketplaceSearchPanel from './MarketplaceSearchPanel';
+import { MARKETPLACES, searchUrl, estimateDelivery } from '../data/marketplaces';
 import './marketplace-lux.css';
+
+const CARD_QUICK_STORES = ['kaspi', 'ali', 'temu', 'wb_kz']
+  .map((id) => MARKETPLACES.find((m) => m.id === id))
+  .filter(Boolean);
 
 // ── Каталог цен API: GET /api/v1/prices?type=material (10 000+ позиций) ──
 const PAGE_SIZE = 24;
@@ -61,7 +66,12 @@ export function cartUnitPrice(item) {
 }
 
 export default function MaterialsMarketplacePage({ onBack, hideHeader = false }) {
-  const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'ai_calc' | 'rfq' | 'my_orders' | 'supplier'
+  const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'ai_calc' | 'rfq' | 'my_orders' | 'world' | 'supplier'
+  const [worldQuery, setWorldQuery] = useState('');
+  const openWorldSearch = useCallback((term) => {
+    setWorldQuery(String(term || '').trim());
+    setActiveTab('world');
+  }, []);
   const [offersReload, setOffersReload] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1566,8 +1576,15 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               ) : displayProducts.length === 0 ? (
                 <div className="mkt-empty" role="status">
                   <h3>Ничего не найдено</h3>
-                  <p>{searchQuery ? `По запросу «${searchQuery}» нет материалов` : 'В этой категории нет позиций'}{selectedCity !== 'all' ? ` для региона ${selectedCity}` : ''}. Измените запрос или сбросьте фильтры.</p>
-                  <button type="button" className="mkt-btn-secondary" onClick={resetFilters}>Сбросить фильтры</button>
+                  <p>{searchQuery ? `По запросу «${searchQuery}» нет материалов` : 'В этой категории нет позиций'}{selectedCity !== 'all' ? ` для региона ${selectedCity}` : ''}. Измените запрос или найдите напрямую на мировых площадках.</p>
+                  <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                    {searchQuery && (
+                      <button type="button" className="mmp-btn-add-cart" onClick={() => openWorldSearch(searchQuery)}>
+                        🌍 Найти «{searchQuery}» на Kaspi, AliExpress, Temu и {MARKETPLACES.length} площадках →
+                      </button>
+                    )}
+                    <button type="button" className="mkt-btn-secondary" onClick={resetFilters}>Сбросить фильтры</button>
+                  </div>
                 </div>
               ) : (
               <div className="mmp-products-grid">
@@ -1643,6 +1660,28 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                             <span>В корзину</span>
                           </button>
                         </div>
+
+                        <div className="mmp-ext-links">
+                          <span className="mmp-ext-label">Заказать напрямую на площадках (доставка {selectedCity !== 'all' ? selectedCity : 'РК'}):</span>
+                          {CARD_QUICK_STORES.map((m) => {
+                            const eta = estimateDelivery(m, selectedCity !== 'all' ? selectedCity : 'almaty');
+                            return (
+                              <a
+                                key={m.id}
+                                className="mmp-ext-pill"
+                                href={searchUrl(m, p.title)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={`Заказать «${p.title}» на ${m.name} · Доставка: ${eta.label} (${eta.method})`}
+                              >
+                                {m.flag} {m.name.replace(' KZ', '')} · {eta.label} ↗
+                              </a>
+                            );
+                          })}
+                          <button type="button" className="mmp-ext-pill mmp-ext-pill--all" onClick={() => openWorldSearch(p.title)}>
+                            🌍 Все {MARKETPLACES.length} →
+                          </button>
+                        </div>
                       </div>
                     </article>
                   );
@@ -1663,7 +1702,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       )}
 
       {activeTab === 'world' && (
-        <div className="mmp-content"><MarketplaceSearchPanel /></div>
+        <div className="mmp-content"><MarketplaceSearchPanel initialQuery={worldQuery} initialCity={selectedCity} /></div>
       )}
 
       {activeTab === 'supplier' && (

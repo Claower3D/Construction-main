@@ -1,60 +1,219 @@
-/* Поиск материала по площадкам мира */
+/* Маркетплейс материалов — все площадки мира (карточки, города, сроки доставки, прямые ссылки) */
 .mps { display: flex; flex-direction: column; gap: 14px; color: #f3f1f9; }
-.mps-head h3 { margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; }
-.mps-head p { margin: 0; max-width: 760px; font-size: 0.88rem; line-height: 1.5; color: #a79fc4; }
+.mps-head h3 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 800; }
+.mps-head p { margin: 0; max-width: 860px; font-size: 0.88rem; line-height: 1.5; color: #a79fc4; }
+.mps-head b { color: #f3f1f9; }
 
-.mps-form { display: flex; gap: 10px; flex-wrap: wrap; }
+.mps-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
 .mps-input {
-  flex: 1 1 340px; min-width: 0; height: 46px; padding: 0 16px; border-radius: 12px;
-  border: 1px solid rgba(189, 178, 230, 0.25); background: rgba(12, 9, 30, 0.6); color: #fff; font: inherit; font-size: 1rem;
+  flex: 1 1 300px; min-width: 0; height: 46px; padding: 0 16px; border-radius: 12px;
+  border: 1px solid rgba(189, 178, 230, 0.25); background: rgba(12, 9, 30, 0.65); color: #fff; font: inherit; font-size: 0.98rem;
 }
 .mps-input::placeholder { color: #6f688c; }
-.mps-input:focus-visible { outline: 2px solid #f6c453; outline-offset: 1px; }
+.mps-input:focus-visible, .mps-city-select:focus-visible { outline: 2px solid #f6c453; outline-offset: 1px; }
+
+.mps-city-select {
+  height: 46px; padding: 0 14px; border-radius: 12px; min-width: 205px;
+  border: 1px solid rgba(189, 178, 230, 0.28); background: rgba(12, 9, 30, 0.8); color: #fff;
+  font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer;
+}
+.mps-city-select option, .mps-city-select optgroup { background: #16112c; color: #fff; }
+
 .mps-go {
   height: 46px; padding: 0 24px; border: 0; border-radius: 12px; cursor: pointer;
   background: linear-gradient(180deg, #f8d27a, #e5a03a); color: #2a1a02; font: inherit; font-size: 0.95rem; font-weight: 800;
 }
-.mps-go:disabled { opacity: 0.45; cursor: default; }
+.mps-go:hover { filter: brightness(1.06); }
+.mps-clear {
+  height: 46px; padding: 0 16px; border-radius: 12px; cursor: pointer;
+  border: 1px solid rgba(189, 178, 230, 0.25); background: rgba(255, 255, 255, 0.05); color: #cfc9e6; font: inherit; font-size: 0.88rem; font-weight: 600;
+}
+.mps-clear:hover { color: #fff; border-color: rgba(246, 196, 83, 0.5); }
 
 .mps-chips, .mps-regions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-.mps-chips button, .mps-regions button {
+.mps-chips button, .mps-regions button, .mps-speed-pills button {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; cursor: pointer;
   border: 1px solid rgba(189, 178, 230, 0.22); background: rgba(255, 255, 255, 0.04); color: #cfc9e6; font: inherit; font-size: 0.82rem; font-weight: 600;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
-.mps-chips button:hover, .mps-regions button:hover { color: #fff; border-color: rgba(246, 196, 83, 0.45); }
-.mps-chips button.on, .mps-regions button.on { background: linear-gradient(180deg, #f8d27a, #e5a03a); border-color: transparent; color: #2a1a02; font-weight: 800; }
-.mps-regions { padding-top: 2px; border-top: 1px solid rgba(189, 178, 230, 0.12); }
-.mps-count { margin-left: auto; font-size: 0.78rem; color: #8a82a8; }
+.mps-chips button:hover, .mps-regions button:hover, .mps-speed-pills button:hover { color: #fff; border-color: rgba(246, 196, 83, 0.45); }
+.mps-chips button.on, .mps-regions button.on, .mps-speed-pills button.on {
+  background: linear-gradient(180deg, #f8d27a, #e5a03a); border-color: transparent; color: #2a1a02; font-weight: 800;
+}
+.mps-regions button small { opacity: 0.78; font-weight: 700; }
 
-.mps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
+/* Полоса выбора срока доставки */
+.mps-delivery-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-radius: 12px; background: rgba(246, 196, 83, 0.06); border: 1px solid rgba(246, 196, 83, 0.22);
+}
+.mps-delivery-city { font-size: 0.86rem; color: #dfd8f7; }
+.mps-delivery-city b { color: #f8d27a; }
+.mps-speed-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.mps-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.mps-section-head h4 { margin: 0; font-size: 1.05rem; font-weight: 800; color: #fff; }
+.mps-loading { font-size: 0.8rem; color: #f6c453; }
+
+/* ── КАРТОЧКИ ТОВАРОВ ── */
+.mps-products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+}
+.mps-prod-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px;
+  background: rgba(16, 12, 38, 0.78); border: 1px solid rgba(189, 178, 230, 0.2);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.mps-prod-card:hover { border-color: rgba(246, 196, 83, 0.45); transform: translateY(-2px); }
+
+.mps-prod-top { display: flex; gap: 12px; align-items: flex-start; }
+.mps-prod-img {
+  width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(0, 0, 0, 0.3);
+}
+.mps-prod-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.mps-prod-src { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #a79fc4; }
+.mps-prod-title {
+  margin: 0; font-size: 0.98rem; font-weight: 800; color: #fff; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mps-prod-price-row { margin-top: 2px; }
+.mps-prod-price { font-size: 0.96rem; font-weight: 800; color: #6ee7b7; font-variant-numeric: tabular-nums; }
+.mps-prod-price small { font-size: 0.76rem; font-weight: 600; color: #a79fc4; }
+.mps-prod-price-ask { font-size: 0.78rem; color: #f6c453; font-weight: 600; }
+
+.mps-prod-eta {
+  display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 7px 10px; border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28); font-size: 0.76rem; color: #cfc9e6;
+}
+.mps-prod-eta b { color: #fff; }
+
+.mps-prod-links {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+}
+.mps-store-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 7px 9px; border-radius: 10px; text-decoration: none;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(189, 178, 230, 0.16);
+  color: #f3f1f9; font-size: 0.76rem; min-width: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.mps-store-btn:hover { background: rgba(246, 196, 83, 0.14); border-color: rgba(246, 196, 83, 0.55); color: #fff; }
+.mps-store-btn.is-fast { border-color: rgba(52, 211, 153, 0.3); }
+.mps-store-left { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.mps-store-left b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.mps-store-eta { white-space: nowrap; font-size: 0.7rem; color: #f6c453; font-weight: 700; flex-shrink: 0; }
+.mps-store-btn.is-fast .mps-store-eta { color: #6ee7b7; }
+
+.mps-prod-all-btn {
+  margin-top: auto; width: 100%; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+  border: 1px solid rgba(246, 196, 83, 0.35); background: rgba(246, 196, 83, 0.08);
+  color: #f8d27a; font: inherit; font-size: 0.8rem; font-weight: 700;
+  transition: background 0.15s ease;
+}
+.mps-prod-all-btn:hover { background: rgba(246, 196, 83, 0.18); }
+
+/* ── СЕТКА ВСЕХ ПЛОЩАДОК МИРА ── */
+.mps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; }
 .mps-card {
-  display: flex; flex-direction: column; gap: 3px; padding: 13px 15px; border-radius: 14px; text-decoration: none;
-  border: 1px solid rgba(189, 178, 230, 0.18); background: rgba(12, 9, 30, 0.55); color: #f3f1f9; min-width: 0;
+  display: flex; flex-direction: column; gap: 4px; padding: 13px 15px; border-radius: 14px; text-decoration: none;
+  border: 1px solid rgba(189, 178, 230, 0.18); background: rgba(12, 9, 30, 0.58); color: #f3f1f9; min-width: 0;
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
-.mps-card:hover { transform: translateY(-2px); border-color: rgba(246, 196, 83, 0.5); }
+.mps-card:hover { transform: translateY(-2px); border-color: rgba(246, 196, 83, 0.55); }
 .mps-card:focus-visible { outline: 2px solid #f6c453; outline-offset: 2px; }
-.mps-card.local { border-color: rgba(52, 211, 153, 0.3); }
-.mps-flag { font-size: 1.5rem; line-height: 1; }
-.mps-name { font-size: 1rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mps-note { font-size: 0.76rem; color: #a79fc4; line-height: 1.35; min-height: 2.1em; }
-.mps-open { margin-top: 4px; font-size: 0.8rem; font-weight: 700; color: #f6c453; }
+.mps-card.local { border-color: rgba(52, 211, 153, 0.32); }
+.mps-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mps-flag { font-size: 1.45rem; line-height: 1; }
+.mps-name { font-size: 0.98rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mps-note { font-size: 0.76rem; color: #a79fc4; line-height: 1.35; min-height: 2em; }
+.mps-method { font-size: 0.72rem; color: #c4bce0; }
+.mps-tr { font-size: 0.72rem; color: #93c5fd; }
+.mps-open { margin-top: auto; padding-top: 4px; font-size: 0.8rem; font-weight: 700; color: #f6c453; }
 
-.mps-ours { border: 1px solid rgba(52, 211, 153, 0.3); border-radius: 14px; padding: 13px 15px; background: rgba(16, 185, 129, 0.06); }
+/* Бейджи срока доставки */
+.mps-eta-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 800; white-space: nowrap;
+}
+.mps-eta-badge.is-fast { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
+.mps-eta-badge.is-medium { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+.mps-eta-badge.is-slow { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.4); }
+
+/* Наши поставщики */
+.mps-ours { border: 1px solid rgba(52, 211, 153, 0.35); border-radius: 14px; padding: 13px 15px; background: rgba(16, 185, 129, 0.06); }
 .mps-ours h4 { margin: 0 0 9px; font-size: 0.98rem; font-weight: 800; color: #6ee7b7; }
 .mps-ours-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 9px; }
-.mps-offer { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 11px; background: rgba(12, 9, 30, 0.5); border: 1px solid rgba(189, 178, 230, 0.14); }
+.mps-offer { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 11px; background: rgba(12, 9, 30, 0.55); border: 1px solid rgba(189, 178, 230, 0.14); }
 .mps-offer b { font-size: 0.88rem; font-weight: 700; }
 .mps-offer .price { font-size: 1rem; font-weight: 800; color: #6ee7b7; font-variant-numeric: tabular-nums; }
 .mps-offer .meta { font-size: 0.76rem; color: #a79fc4; }
 
-.mps-empty { padding: 40px 16px; text-align: center; color: #8a82a8; border: 1px dashed rgba(189, 178, 230, 0.2); border-radius: 14px; }
+/* ── МОДАЛЬНОЕ ОКНО ВСЕХ ПЛОЩАДОК ДЛЯ ТОВАРА ── */
+.mps-modal-backdrop {
+  position: fixed; inset: 0; z-index: 1200; background: rgba(5, 3, 15, 0.78); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.mps-modal {
+  width: min(860px, 100%); max-height: 88vh; display: flex; flex-direction: column;
+  background: #140f2c; border: 1px solid rgba(246, 196, 83, 0.35); border-radius: 18px; overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+.mps-modal-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 16px 20px; border-bottom: 1px solid rgba(189, 178, 230, 0.15); background: rgba(0, 0, 0, 0.25);
+}
+.mps-modal-head h4 { margin: 0 0 4px; font-size: 1.12rem; font-weight: 800; color: #fff; }
+.mps-modal-head p { margin: 0; font-size: 0.84rem; color: #a79fc4; }
+.mps-modal-head b { color: #f8d27a; }
+.mps-modal-close {
+  border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: #fff;
+  width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 1rem; flex-shrink: 0;
+}
+.mps-modal-body { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.mps-modal-group h5 { margin: 0 0 8px; font-size: 0.92rem; font-weight: 800; color: #f8d27a; }
+.mps-modal-list { display: flex; flex-direction: column; gap: 6px; }
+.mps-modal-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border-radius: 12px; text-decoration: none;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(189, 178, 230, 0.14); color: #f3f1f9;
+}
+.mps-modal-row:hover { border-color: rgba(246, 196, 83, 0.5); background: rgba(246, 196, 83, 0.1); }
+.mps-modal-store { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mps-modal-store b { font-size: 0.9rem; }
+.mps-modal-store span { font-size: 0.76rem; color: #a79fc4; }
+.mps-modal-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.mps-modal-go { font-size: 0.82rem; font-weight: 800; color: #f6c453; white-space: nowrap; }
+
 .mps-foot { margin: 0; font-size: 0.78rem; line-height: 1.55; color: #8a82a8; border-top: 1px solid rgba(189, 178, 230, 0.12); padding-top: 11px; }
 
-@media (max-width: 640px) {
-  .mps-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  .mps-card { padding: 11px 12px; }
-  .mps-count { margin-left: 0; flex-basis: 100%; }
-  .mps-chips { max-height: 92px; overflow-y: auto; }
+/* Быстрые ссылки на площадки прямо в карточках основного каталога */
+.mmp-ext-links {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  padding-top: 8px; margin-top: 6px; border-top: 1px dashed rgba(189, 178, 230, 0.16);
 }
-@media (prefers-reduced-motion: reduce) { .mps-card { transition: none; } .mps-card:hover { transform: none; } }
+.mmp-ext-label { font-size: 0.7rem; color: #9c94b8; width: 100%; font-weight: 600; }
+.mmp-ext-pill {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px;
+  font-size: 0.71rem; font-weight: 700; text-decoration: none; cursor: pointer;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(189, 178, 230, 0.2); color: #dfd8f7;
+  font-family: inherit;
+}
+.mmp-ext-pill:hover { border-color: rgba(246, 196, 83, 0.6); color: #fff; background: rgba(246, 196, 83, 0.14); }
+.mmp-ext-pill--all { border-color: rgba(246, 196, 83, 0.4); color: #f8d27a; }
+
+@media (max-width: 640px) {
+  .mps-products-grid { grid-template-columns: 1fr; }
+  .mps-prod-links { grid-template-columns: 1fr; }
+  .mps-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; }
+  .mps-card { padding: 11px 12px; }
+  .mps-city-select { flex: 1 1 100%; }
+  .mps-modal-row { flex-direction: column; align-items: flex-start; }
+  .mps-modal-right { width: 100%; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mps-card, .mps-prod-card { transition: none; }
+  .mps-card:hover, .mps-prod-card:hover { transform: none; }
+}
