@@ -106,6 +106,10 @@ func main() {
 	mux.HandleFunc("/api/v1/prices/stats", pricesHnd.GetStats)
 	mux.HandleFunc("/api/v1/prices/regions", pricesHnd.GetRegions)
 
+	// Глобальный поиск товаров по открытым площадкам (живые карточки с фото и прямой ссылкой «Заказать»)
+	globalSearchHnd := handlers.NewGlobalSearchHandler()
+	mux.HandleFunc("/api/v1/marketplace/global-search", middleware.RateLimit(60, time.Minute, globalSearchHnd.Search))
+
 	// Смета по технологическим картам и реальным ценам — публичный расчёт без БД
 	mux.HandleFunc("/api/v1/estimate/techmaps", smetaHnd.TechMaps)
 	mux.HandleFunc("/api/v1/estimate/calc", middleware.RateLimit(envInt("ESTIMATE_RATE_LIMIT", 60), time.Minute, smetaHnd.Calc))
@@ -387,7 +391,7 @@ func main() {
 
 // dbFreePrefixes: endpoints that work without PostgreSQL (price catalog, AI, health)
 var dbFreePrefixes = []string{
-	"/health", "/api/csrf-token", "/api/v1/prices", "/api/v1/estimate/", "/api/v1/ai/", "/api/v1/engineering/",
+	"/health", "/api/csrf-token", "/api/v1/prices", "/api/v1/marketplace/", "/api/v1/estimate/", "/api/v1/ai/", "/api/v1/engineering/",
 	"/api/v1/lidar/", "/api/v1/defect-scan", "/api/v1/analyze", "/api/v1/speech/", "/uploads/",
 }
 

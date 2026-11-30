@@ -47,6 +47,7 @@ function guessImage(cat, name) {
 export default function MarketplaceSearchPanel({ initialQuery = '', initialCity = '' }) {
   const [text, setText] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery.trim());
+  const [showSuggest, setShowSuggest] = useState(false);
   const [regions, setRegions] = useState([]);
   const [cityId, setCityId] = useState(() => {
     if (initialCity && initialCity !== 'all') {
@@ -57,9 +58,11 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
   });
   const [category, setCategory] = useState('all');
   const [speedFilter, setSpeedFilter] = useState('all'); // 'all' | 'fast' | 'medium' | 'slow'
+  const [sourceTab, setSourceTab] = useState('all'); // 'all' | 'live' | 'catalog' | 'stores'
   const [apiCards, setApiCards] = useState([]);
-  const [apiLoading, setApiLoading] = useState(false);
-  const [modalProduct, setModalProduct] = useState(null); // карточка для сравнения всех 49 площадок
+  const [liveItems, setLiveItems] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [modalProduct, setModalProduct] = useState(null);
 
   useEffect(() => {
     if (initialQuery) {
@@ -80,40 +83,61 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
     [cityId]
   );
 
-  // Живой поиск в прайс-базе QazGost (23 864 позиции) с учётом города
+  // Автоподсказки при вводе в глобальную строку поиска
+  const suggestions = useMemo(() => {
+    const qLow = text.trim().toLowerCase();
+    if (!qLow) return MATERIAL_QUERIES.slice(0, 8);
+    return MATERIAL_QUERIES.filter(
+      (m) => m.ru.toLowerCase().includes(qLow) || m.en.toLowerCase().includes(qLow)
+    ).slice(0, 8);
+  }, [text]);
+
+  // Параллельный глобальный поиск:
+  // 1) Прайс-база QazGost (23 864 позиции с ценой в выбранном городе)
+  // 2) Живые товары с внешних открытых каталогов (/api/v1/marketplace/global-search)
   useEffect(() => {
     if (!query || query.length < 2) {
       setApiCards([]);
+      setLiveItems([]);
+      setLoading(false);
       return undefined;
     }
     let cancelled = false;
-    setApiLoading(true);
-    const params = new URLSearchParams({
+    setLoading(true);
+
+    const priceParams = new URLSearchParams({
       type: 'material',
       q: query,
       limit: '12',
       unique: '1',
     });
-    if (activeCity.country === 'kz') params.set('region', activeCity.name);
+    if (activeCity.country === 'kz') priceParams.set('region', activeCity.name);
 
-    fetch(`/api/v1/prices?${params.toString()}`, { headers: authHeaders() })
+    const pPrices = fetch(`/api/v1/prices?${priceParams.toString()}`, { headers: authHeaders() })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (cancelled) return;
-        const items = (data && Array.isArray(data.items) ? data.items : []).map((it) => ({
-          id: `db-${it.code}`,
-          title: it.name,
-          searchTerm: it.name,
-          priceKzt: Math.round(Number(it.price) || 0),
-          unit: it.unit || 'шт',
-          img: guessImage(it.category, it.name),
-          source: 'Прайс-база QazGost',
-          code: it.code,
-        }));
-        setApiCards(items);
-      })
-      .catch(() => { if (!cancelled) setApiCards([]); })
-      .finally(() => { if (!cancelled) setApiLoading(false); });
+      .catch(() => null);
+
+    const pGlobal = fetch(`/api/v1/marketplace/global-search?q=${encodeURIComponent(query)}&limit=12`, { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+
+    Promise.all([pPrices, pGlobal]).then(([priceData, globalData]) => {
+      if (cancelled) return;
+      const dbItems = (priceData && Array.isArray(priceData.items) ? priceData.items : []).map((it) => ({
+        id: `db-${it.code}`,
+        title: it.name,
+        searchTerm: it.name,
+        priceKzt: Math.round(Number(it.price) || 0),
+        unit: it.unit || 'шт',
+        img: guessImage(it.category, it.name),
+        source: `База QazGost · ${activeCity.name}`,
+      }));
+      const extItems = (globalData && Array.isArray(globalData.items) ? globalData.items : []);
+      setApiCards(dbItems);
+      setLiveItems(extItems);
+      setLoading(false);
+    });
+
     return () => { cancelled = true; };
   }, [query, activeCity]);
 
@@ -124,23 +148,26 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
   });
   const ourItems = query ? (ours.items || []).slice(0, 6) : [];
 
-  // Отбор площадок по выбранным странам и скорости доставки
+  // Отбор площадок по странам и сроку доставки
   const filteredMarketplaces = useMemo(() => {
     const base = marketplacesFor(regions);
     if (speedFilter === 'all') return base;
     return base.filter((m) => estimateDelivery(m, cityId).speed === speedFilter);
   }, [regions, speedFilter, cityId]);
 
-  // Топ-6 площадок для кнопок прямо в карточке товара
+  // Главная площадка для кнопки «Заказать» на карточке (первая подходящая из выбранных стран)
+  const primaryStore = filteredMarketplaces[0] || MARKETPLACES[0];
+
+  // Быстрые площадки на карточке (4 топовые для выбранных стран)
   const cardStores = useMemo(() => {
     const quick = quickMarketplaces(regions);
-    if (speedFilter === 'all') return quick;
-    const filtered = quick.filter((m) => estimateDelivery(m, cityId).speed === speedFilter);
-    return filtered.length ? filtered : filteredMarketplaces.slice(0, 6);
+    const list = speedFilter === 'all'
+      ? quick
+      : quick.filter((m) => estimateDelivery(m, cityId).speed === speedFilter);
+    return (list.length ? list : filteredMarketplaces).slice(0, 4);
   }, [regions, speedFilter, cityId, filteredMarketplaces]);
 
-  // Формируем карточки товаров: при поиске — живые из базы + совпадения из каталога (или карточка по запросу),
-  // без поиска — витрина популярных стройматериалов по выбранной категории
+  // Карточки каталога: популярные + результаты базы QazGost
   const productCards = useMemo(() => {
     const qLow = query.toLowerCase();
     const curated = MATERIAL_QUERIES
@@ -153,7 +180,7 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
         priceKzt: m.priceKzt,
         unit: m.unit,
         img: m.img,
-        source: 'Популярный материал',
+        source: 'Популярный товар',
       }));
 
     if (!query) return curated;
@@ -167,150 +194,196 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
         priceKzt: 0,
         unit: 'шт',
         img: guessImage('', query),
-        source: 'Прямой поиск по всем площадкам',
+        source: 'Глобальный запрос',
       }];
     }
     return combined.slice(0, 18);
   }, [query, category, apiCards]);
 
-  // Сводка минимального/максимального срока доставки по текущим площадкам
-  const deliverySummary = useMemo(() => {
-    if (!filteredMarketplaces.length) return null;
-    let fastest = Infinity;
-    let fastestName = '';
-    for (const m of filteredMarketplaces) {
-      const d = estimateDelivery(m, cityId);
-      if (d.min < fastest) {
-        fastest = d.min;
-        fastestName = m.name;
-      }
-    }
-    return { fastest, fastestName };
-  }, [filteredMarketplaces, cityId]);
+  const runSearch = (term) => {
+    const clean = String(term || '').trim();
+    setText(clean);
+    setQuery(clean);
+    setShowSuggest(false);
+  };
 
-  const run = (t) => { setText(t); setQuery(t.trim()); };
   const toggleRegion = (r) => setRegions((cur) => (cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r]));
 
   const kzCities = DELIVERY_CITIES.filter((c) => c.country === 'kz');
   const worldCities = DELIVERY_CITIES.filter((c) => c.country !== 'kz');
-
   const activeSearchTerm = query || (productCards[0] ? productCards[0].searchTerm : 'дверная ручка');
+
+  const showLive = sourceTab === 'all' || sourceTab === 'live';
+  const showCatalog = sourceTab === 'all' || sourceTab === 'catalog';
+  const showStores = sourceTab === 'all' || sourceTab === 'stores';
 
   return (
     <section className="mps">
-      <header className="mps-head">
-        <h3>🌍 Маркетплейс материалов — все площадки мира ({MARKETPLACES.length})</h3>
-        <p>
-          Ищите любой товар — дверную ручку, кран, плитку, цемент, инструмент. В каждой карточке сразу видны
-          <b> ориентировочные сроки доставки в выбранный город</b> и <b>прямые ссылки на заказ</b> в Kaspi,
-          AliExpress, Temu, Wildberries, Ozon, 12 Месяцев, Лемана ПРО, Home Depot, OBI, 1688, Trendyol и др.
-        </p>
-      </header>
+      {/* Глобальная поисковая шапка в стиле QazGost */}
+      <div className="mps-hero-box">
+        <div className="mps-head">
+          <h3>🌍 Глобальный поиск материалов и товаров ({MARKETPLACES.length} площадок)</h3>
+          <p>
+            Единый поиск по базе QazGost, поставщикам и мировым площадкам (Kaspi, AliExpress, Temu, Wildberries,
+            Ozon, Комфорт, Лемана ПРО, Trendyol, OBI, Amazon, Home Depot, 1688). Кнопка <b>«Заказать →»</b> ведёт
+            напрямую на страницу товара или запроса с точным расчётом доставки в <b>{activeCity.name}</b>.
+          </p>
+        </div>
 
-      {/* Поиск + Выбор города доставки + Скорость */}
-      <form className="mps-form" onSubmit={(e) => { e.preventDefault(); setQuery(text.trim()); }}>
-        <input
-          className="mps-input"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Что ищем: дверная ручка, кран, плитка, цемент, перфоратор…"
-          aria-label="Что ищем"
-        />
-        <select
-          className="mps-city-select"
-          value={cityId}
-          onChange={(e) => setCityId(e.target.value)}
-          aria-label="Город доставки"
-          title="Город доставки (влияет на сроки и региональные цены)"
+        <form
+          className="mps-form"
+          onSubmit={(e) => { e.preventDefault(); runSearch(text); }}
         >
-          <optgroup label="🇰🇿 Казахстан (все города)">
-            {kzCities.map((c) => (
-              <option key={c.id} value={c.id}>{c.flag} {c.name}</option>
-            ))}
-          </optgroup>
-          <optgroup label="🌍 Другие страны">
-            {worldCities.map((c) => (
-              <option key={c.id} value={c.id}>{c.flag} {c.name}</option>
-            ))}
-          </optgroup>
-        </select>
-        <button type="submit" className="mps-go">Найти</button>
-        {query && (
-          <button type="button" className="mps-clear" onClick={() => run('')}>Сбросить</button>
-        )}
-      </form>
+          <div className="mps-input-wrap">
+            <span className="mps-input-ico" aria-hidden="true">🔍</span>
+            <input
+              className="mps-input"
+              value={text}
+              onFocus={() => setShowSuggest(true)}
+              onBlur={() => setTimeout(() => setShowSuggest(false), 180)}
+              onChange={(e) => { setText(e.target.value); setShowSuggest(true); }}
+              placeholder="Найти любой товар: дверная ручка, кран, плитка, цемент, перфоратор…"
+              aria-label="Глобальный поиск товара"
+            />
+            {text && (
+              <button
+                type="button"
+                className="mps-input-x"
+                aria-label="Очистить"
+                onClick={() => runSearch('')}
+              >✕</button>
+            )}
+            {showSuggest && suggestions.length > 0 && (
+              <div className="mps-suggest" role="listbox">
+                {suggestions.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="mps-suggest-item"
+                    onMouseDown={() => runSearch(s.ru)}
+                  >
+                    <span>🔍 {s.ru}</span>
+                    <small>~{money(s.priceKzt)}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-      {/* Фильтры: Страны + Срок доставки */}
-      <div className="mps-regions" role="group" aria-label="Страны площадок">
-        <button type="button" className={regions.length === 0 ? 'on' : ''} onClick={() => setRegions([])}>
-          🌍 Все страны ({MARKETPLACES.length})
-        </button>
-        {REGIONS.map(([id, name, flag]) => {
-          const cnt = MARKETPLACES.filter((m) => m.region === id).length;
-          return (
-            <button
-              type="button"
-              key={id}
-              className={regions.includes(id) ? 'on' : ''}
-              aria-pressed={regions.includes(id)}
-              onClick={() => toggleRegion(id)}
-            >
-              <span aria-hidden="true">{flag}</span>{name} <small>({cnt})</small>
-            </button>
-          );
-        })}
-      </div>
+          <select
+            className="mps-city-select"
+            value={cityId}
+            onChange={(e) => setCityId(e.target.value)}
+            aria-label="Город доставки"
+          >
+            <optgroup label="Казахстан (все 20 городов)">
+              {kzCities.map((c) => (
+                <option key={c.id} value={c.id}>{c.name} (KZ)</option>
+              ))}
+            </optgroup>
+            <optgroup label="Другие страны">
+              {worldCities.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </optgroup>
+          </select>
 
-      {/* Быстрый фильтр по сроку доставки в выбранный город */}
-      <div className="mps-delivery-bar">
-        <span className="mps-delivery-city">
-          📍 Доставка в г. <b>{activeCity.name}</b>
-          {deliverySummary ? ` · от ${deliverySummary.fastest} дн. (${deliverySummary.fastestName})` : ''}
-        </span>
-        <div className="mps-speed-pills" role="group" aria-label="Срок доставки">
-          {[
-            ['all', 'Любой срок'],
-            ['fast', '⚡ 1–4 дня'],
-            ['medium', '🚚 4–10 дней'],
-            ['slow', '✈️ 10–30+ дней'],
-          ].map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={speedFilter === id ? 'on' : ''}
-              onClick={() => setSpeedFilter(id)}
-            >
-              {label}
+          <button type="submit" className="mps-go">Найти везде</button>
+        </form>
+
+        {/* Компактная строка фильтров: Страны + Скорость доставки */}
+        <div className="mps-filter-row">
+          <div className="mps-regions" role="group" aria-label="Страны">
+            <button type="button" className={regions.length === 0 ? 'on' : ''} onClick={() => setRegions([])}>
+              Все страны ({MARKETPLACES.length})
             </button>
-          ))}
+            {REGIONS.map(([id, name, flag]) => {
+              const cnt = MARKETPLACES.filter((m) => m.region === id).length;
+              return (
+                <button
+                  type="button"
+                  key={id}
+                  className={regions.includes(id) ? 'on' : ''}
+                  aria-pressed={regions.includes(id)}
+                  onClick={() => toggleRegion(id)}
+                >
+                  <span aria-hidden="true">{flag}</span>{name} <small>{cnt}</small>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mps-speed-pills" role="group" aria-label="Срок доставки">
+            {[
+              ['all', 'Любой срок'],
+              ['fast', '⚡ 1–4 дн.'],
+              ['medium', '🚚 4–10 дн.'],
+              ['slow', '✈️ 10–30+ дн.'],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={speedFilter === id ? 'on' : ''}
+                onClick={() => setSpeedFilter(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Категории товаров */}
-      <div className="mps-chips" role="group" aria-label="Категории материалов">
-        {WORLD_CATEGORIES.map((c) => (
-          <button
-            type="button"
-            key={c.id}
-            className={category === c.id ? 'on' : ''}
-            onClick={() => { setCategory(c.id); if (query) setQuery(''); }}
-          >
-            <span aria-hidden="true">{c.icon}</span>{c.label}
+      {/* Вкладки переключения источников результатов + Категории */}
+      <div className="mps-source-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={sourceTab === 'all'} className={sourceTab === 'all' ? 'on' : ''} onClick={() => setSourceTab('all')}>
+          ✨ Все результаты
+        </button>
+        {query && (
+          <button type="button" role="tab" aria-selected={sourceTab === 'live'} className={sourceTab === 'live' ? 'on' : ''} onClick={() => setSourceTab('live')}>
+            🌐 Живые карточки ({liveItems.length + ourItems.length})
           </button>
-        ))}
+        )}
+        <button type="button" role="tab" aria-selected={sourceTab === 'catalog'} className={sourceTab === 'catalog' ? 'on' : ''} onClick={() => setSourceTab('catalog')}>
+          🛍️ Каталог товаров ({productCards.length})
+        </button>
+        <button type="button" role="tab" aria-selected={sourceTab === 'stores'} className={sourceTab === 'stores' ? 'on' : ''} onClick={() => setSourceTab('stores')}>
+          🌍 Все площадки ({filteredMarketplaces.length})
+        </button>
       </div>
 
-      {/* Локальные поставщики QazGost в этом городе */}
-      {query && ourItems.length > 0 && (
+      {/* Категории (когда нет активного поиска) */}
+      {!query && showCatalog && (
+        <div className="mps-cat-strip" role="group" aria-label="Категории">
+          {WORLD_CATEGORIES.map((c) => (
+            <button
+              type="button"
+              key={c.id}
+              className={category === c.id ? 'on' : ''}
+              onClick={() => setCategory(c.id)}
+            >
+              <span aria-hidden="true">{c.icon}</span>{c.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {loading && (
+        <div className="mps-loading-bar" role="status">
+          ⏳ Ищем «{query}» по базе 23 864 материалов, поставщикам и внешним каталогам…
+        </div>
+      )}
+
+      {/* 1. ЖИВЫЕ ПРЕДЛОЖЕНИЯ НАШИХ ПОСТАВЩИКОВ QAZGOST */}
+      {query && showLive && ourItems.length > 0 && (
         <section className="mps-ours">
-          <h4>🏭 Наши поставщики QazGost ({activeCity.name}) — «{query}»</h4>
+          <h4>🏭 Локальные поставщики QazGost ({activeCity.name}) — «{query}»</h4>
           <div className="mps-ours-grid">
             {ourItems.map((o) => (
               <article key={o.id} className="mps-offer">
                 <b>{o.title || o.name}</b>
                 <span className="price">{money(o.price)} / {o.unit}</span>
                 <span className="meta">
-                  📍 {o.city} · ⚡ 1–2 дня{o.delivery ? ' · есть доставка' : ''}{o.pickup ? ' · самовывоз' : ''}
+                  📍 {o.city} · ⚡ 1–2 дня{o.delivery ? ' · доставка' : ''}{o.pickup ? ' · самовывоз' : ''}
                 </span>
                 <span className="meta">{o.supplier || o.supplierName}</span>
               </article>
@@ -319,116 +392,171 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
         </section>
       )}
 
-      {/* Секция 1: КАРТОЧКИ ТОВАРОВ с прямыми ссылками и сроками доставки */}
-      <div className="mps-section-head">
-        <h4>
-          {query
-            ? `🛍️ Карточки товаров по запросу «${query}» (${productCards.length})`
-            : `🛍️ Каталог товаров — выберите товар и закажите напрямую (${productCards.length})`}
-        </h4>
-        {apiLoading && <span className="mps-loading">Загрузка позиций из базы 23 864 материалов…</span>}
-      </div>
-
-      <div className="mps-products-grid">
-        {productCards.map((prod) => {
-          const fastEst = estimateDelivery(MARKETPLACES[0], cityId);
-          const cnEst = estimateDelivery(MARKETPLACES.find((m) => m.id === 'ali'), cityId);
-          return (
-            <article key={prod.id} className="mps-prod-card">
-              <div className="mps-prod-top">
-                <img src={prod.img} alt={prod.title} className="mps-prod-img" loading="lazy" />
-                <div className="mps-prod-info">
-                  <span className="mps-prod-src">{prod.source}</span>
-                  <h5 className="mps-prod-title" title={prod.title}>{prod.title}</h5>
-                  <div className="mps-prod-price-row">
-                    {prod.priceKzt > 0 ? (
-                      <span className="mps-prod-price">~{money(prod.priceKzt)} <small>/ {prod.unit}</small></span>
-                    ) : (
-                      <span className="mps-prod-price-ask">Актуальная цена на площадке</span>
-                    )}
-                  </div>
+      {/* 2. ЖИВЫЕ ТОВАРЫ С ПРЯМЫМИ ССЫЛКАМИ НА КОНКРЕТНУЮ СТРАНИЦУ ТОВАРА */}
+      {query && showLive && liveItems.length > 0 && (
+        <>
+          <div className="mps-section-head">
+            <h4>🌐 Найденные товары с прямой страницей заказа ({liveItems.length})</h4>
+          </div>
+          <div className="mps-live-grid">
+            {liveItems.map((item) => (
+              <article key={item.id} className="mps-live-card">
+                <div className="mps-live-img-wrap">
+                  {item.image ? (
+                    <img src={item.image} alt={item.title} loading="lazy" />
+                  ) : (
+                    <span className="mps-live-noimg">📦</span>
+                  )}
+                  <span className="mps-live-badge">{item.flag} {item.store}</span>
                 </div>
-              </div>
+                <div className="mps-live-body">
+                  <h5 title={item.title}>{item.title}</h5>
+                  {item.description && <p className="mps-live-desc">{item.description}</p>}
+                  <div className="mps-live-meta">
+                    <span className="mps-live-price">
+                      {item.priceKzt > 0 ? `~${money(item.priceKzt)}` : 'Цена на странице'}
+                    </span>
+                    <span className="mps-eta-badge is-medium">
+                      🚚 {item.deliveryMin}–{item.deliveryMax} дн. → {activeCity.name}
+                    </span>
+                  </div>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mps-order-btn"
+                  >
+                    Заказать на {item.store} →
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
 
-              <div className="mps-prod-eta">
-                <span>⚡ Локально ({activeCity.name}): <b>{fastEst.label}</b></span>
-                <span>✈️ Китай (Ali / Temu): <b>{cnEst.label}</b></span>
-              </div>
+      {/* 3. КАРТОЧКИ ТОВАРОВ ИЗ КАТАЛОГА + БАЗЫ QAZGOST (с главной кнопкой «Заказать») */}
+      {showCatalog && (
+        <>
+          <div className="mps-section-head">
+            <h4>
+              {query
+                ? `🛍️ Карточки по запросу «${query}» (${productCards.length})`
+                : `🛍️ Популярные материалы — выберите и закажите напрямую (${productCards.length})`}
+            </h4>
+          </div>
 
-              <div className="mps-prod-links">
-                {cardStores.map((m) => {
-                  const href = searchUrl(m, prod.searchTerm);
-                  const d = estimateDelivery(m, cityId);
-                  return (
+          <div className="mps-products-grid">
+            {productCards.map((prod) => {
+              const primaryEta = estimateDelivery(primaryStore, cityId);
+              const primaryHref = searchUrl(primaryStore, prod.searchTerm);
+              return (
+                <article key={prod.id} className="mps-prod-card">
+                  <div className="mps-prod-top">
+                    <img src={prod.img} alt={prod.title} className="mps-prod-img" loading="lazy" />
+                    <div className="mps-prod-info">
+                      <span className="mps-prod-src">{prod.source}</span>
+                      <h5 className="mps-prod-title" title={prod.title}>{prod.title}</h5>
+                      <div className="mps-prod-price-row">
+                        {prod.priceKzt > 0 ? (
+                          <span className="mps-prod-price">~{money(prod.priceKzt)} <small>/ {prod.unit}</small></span>
+                        ) : (
+                          <span className="mps-prod-price-ask">Цена на странице площадки</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mps-prod-links">
+                    {cardStores.map((m) => {
+                      const href = searchUrl(m, prod.searchTerm);
+                      const d = estimateDelivery(m, cityId);
+                      return (
+                        <a
+                          key={m.id}
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`mps-store-btn is-${d.speed}`}
+                          title={`Заказать «${prod.title}» на ${m.name} · Доставка в ${activeCity.name}: ${d.label}`}
+                        >
+                          <span className="mps-store-left">
+                            <span aria-hidden="true">{m.flag}</span>
+                            <b>{m.name}</b>
+                          </span>
+                          <span className="mps-store-eta">{d.icon} {d.label} ↗</span>
+                        </a>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mps-prod-footer">
                     <a
-                      key={m.id}
-                      href={href}
+                      href={primaryHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`mps-store-btn is-${d.speed}`}
-                      title={`Заказать «${prod.title}» на ${m.name} · Доставка в ${activeCity.name}: ${d.label} (${d.method})`}
+                      className="mps-order-btn"
                     >
-                      <span className="mps-store-left">
-                        <span aria-hidden="true">{m.flag}</span>
-                        <b>{m.name}</b>
-                      </span>
-                      <span className="mps-store-eta">{d.icon} {d.label} ↗</span>
+                      Заказать на {primaryStore.name} ({primaryEta.label}) →
                     </a>
-                  );
-                })}
-              </div>
+                    <button
+                      type="button"
+                      className="mps-prod-all-btn"
+                      onClick={() => setModalProduct(prod)}
+                    >
+                      Все {filteredMarketplaces.length} площадок
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
 
-              <button
-                type="button"
-                className="mps-prod-all-btn"
-                onClick={() => setModalProduct(prod)}
-              >
-                Все {filteredMarketplaces.length} площадок и сроки доставки в {activeCity.name} →
-              </button>
-            </article>
-          );
-        })}
-      </div>
+      {/* 4. ВСЕ ПЛОЩАДКИ МИРА ДЛЯ ТЕКУЩЕГО ЗАПРОСА */}
+      {showStores && (
+        <>
+          <div className="mps-section-head">
+            <h4>
+              🌍 Все площадки ({filteredMarketplaces.length}) для «{activeSearchTerm}» · доставка в г. {activeCity.name}
+            </h4>
+          </div>
 
-      {/* Секция 2: ПОЛНЫЙ СПИСОК ВСЕХ ПЛОЩАДОК МИРА */}
-      <div className="mps-section-head">
-        <h4>
-          🌐 Все площадки ({filteredMarketplaces.length}) для заказа «{activeSearchTerm}» с доставкой в г. {activeCity.name}
-        </h4>
-      </div>
+          <div className="mps-grid">
+            {filteredMarketplaces.map((m) => {
+              const href = searchUrl(m, activeSearchTerm);
+              const translated = queryFor(m, activeSearchTerm);
+              const d = estimateDelivery(m, cityId);
+              return (
+                <article key={m.id} className={`mps-card${m.local ? ' local' : ''}`}>
+                  <div className="mps-card-head">
+                    <span className="mps-name">{m.flag} {m.name}</span>
+                    <span className={`mps-eta-badge is-${d.speed}`}>
+                      {d.icon} {d.label}
+                    </span>
+                  </div>
+                  <span className="mps-note">{m.note}</span>
+                  <span className="mps-method">📦 {d.method}</span>
+                  {translated !== activeSearchTerm && (
+                    <span className="mps-tr">Перевод запроса: «{translated}»</span>
+                  )}
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mps-order-btn mps-order-btn--sm"
+                  >
+                    Заказать →
+                  </a>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
 
-      <div className="mps-grid">
-        {filteredMarketplaces.map((m) => {
-          const href = searchUrl(m, activeSearchTerm);
-          const translated = queryFor(m, activeSearchTerm);
-          const d = estimateDelivery(m, cityId);
-          return (
-            <a
-              key={m.id}
-              className={`mps-card${m.local ? ' local' : ''}`}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <div className="mps-card-head">
-                <span className="mps-flag" aria-hidden="true">{m.flag}</span>
-                <span className={`mps-eta-badge is-${d.speed}`}>
-                  {d.icon} {d.label}
-                </span>
-              </div>
-              <span className="mps-name">{m.name}</span>
-              <span className="mps-note">{m.note}</span>
-              <span className="mps-method">📦 {d.method}</span>
-              {translated !== activeSearchTerm && (
-                <span className="mps-tr">Запрос: «{translated}»</span>
-              )}
-              <span className="mps-open">Заказать на {m.name} →</span>
-            </a>
-          );
-        })}
-      </div>
-
-      {/* Модальное окно сравнения всех 49 площадок для выбранной карточки товара */}
+      {/* Модальное окно сравнения всех площадок для выбранного товара */}
       {modalProduct && (
         <div className="mps-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setModalProduct(null)}>
           <div className="mps-modal" onClick={(e) => e.stopPropagation()}>
@@ -436,7 +564,7 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
               <div>
                 <h4>{modalProduct.title}</h4>
                 <p>
-                  Прямые ссылки на заказ · Город доставки: <b>{activeCity.flag} {activeCity.name}</b>
+                  Прямые ссылки на заказ · Доставка в г. <b>{activeCity.name}</b>
                   {modalProduct.priceKzt > 0 ? ` · Ориентир рынка: ~${money(modalProduct.priceKzt)} / ${modalProduct.unit}` : ''}
                 </p>
               </div>
@@ -458,7 +586,7 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
                           <a key={m.id} href={href} target="_blank" rel="noopener noreferrer" className="mps-modal-row">
                             <div className="mps-modal-store">
                               <b>{m.flag} {m.name}</b>
-                              <span>{d.method}{tr !== modalProduct.searchTerm ? ` · поиск: «${tr}»` : ''}</span>
+                              <span>{d.method}{tr !== modalProduct.searchTerm ? ` · запрос: «${tr}»` : ''}</span>
                             </div>
                             <div className="mps-modal-right">
                               <span className={`mps-eta-badge is-${d.speed}`}>{d.icon} {d.label}</span>
@@ -477,9 +605,8 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
       )}
 
       <p className="mps-foot">
-        Прямые ссылки открывают официальную страницу поиска на выбранной площадке — заказ и оплату клиент оформляет
-        напрямую по актуальным ценам. Сроки доставки указаны ориентировочно для г. {activeCity.name} (точный срок и
-        стоимость доставки подтверждаются на странице оформления заказа площадки).
+        Кнопка «Заказать →» открывает официальную страницу товара или поиска на выбранной площадке — заказ и оплата
+        оформляются напрямую по актуальным ценам. Сроки доставки рассчитаны для г. {activeCity.name}.
       </p>
     </section>
   );

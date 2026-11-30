@@ -57,12 +57,10 @@ export const DELIVERY_CITIES = [
 // deliveryBase — [мин, макс] дней доставки в базовый город РК (для локальных) или из-за рубежа в РК
 // deliveryMethod — способ доставки
 export const MARKETPLACES = [
-  // ── Казахстан (12 площадок) ──
+  // ── Казахстан (10 площадок) ──
   { id: 'kaspi', name: 'Kaspi.kz', region: 'kz', flag: '🇰🇿', lang: 'ru', local: true, popular: true, deliveryBase: [1, 3], deliveryMethod: 'Kaspi Доставка / Postomat', note: 'Доставка по всему РК, рассрочка 0-0-12', url: (q) => `https://kaspi.kz/shop/search/?text=${enc(q)}` },
   { id: 'satu', name: 'Satu.kz', region: 'kz', flag: '🇰🇿', lang: 'ru', local: true, popular: true, deliveryBase: [1, 4], deliveryMethod: 'Курьер / ТК по РК', note: 'Поставщики и стройбазы по всем городам РК', url: (q) => `https://satu.kz/search?search_term=${enc(q)}` },
-  { id: 'm12', name: '12 Месяцев', region: 'kz', flag: '🇰🇿', lang: 'ru', local: true, popular: true, deliveryBase: [1, 3], deliveryMethod: 'Доставка со склада / самовывоз', note: 'Строительный гипермаркет РК: плитка, цемент, двери', url: (q) => `https://12m.kz/search/?q=${enc(q)}` },
-  { id: 'komfort', name: 'Комфорт', region: 'kz', flag: '🇰🇿', lang: 'ru', local: true, deliveryBase: [1, 3], deliveryMethod: 'Курьер / самовывоз в городах РК', note: 'Стройматериалы, сантехника, краски, декор', url: (q) => `https://komfort.kz/search/?q=${enc(q)}` },
-  { id: 'leroy_kz', name: 'Леруа Мерлен KZ', region: 'kz', flag: '🇰🇿', lang: 'ru', local: true, deliveryBase: [1, 3], deliveryMethod: 'Доставка / самовывоз', note: 'Всё для ремонта, стройки и дома в РК', url: (q) => `https://leroymerlin.kz/search/?q=${enc(q)}` },
+  { id: 'komfort', name: 'Комфорт', region: 'kz', flag: '🇰🇿', lang: 'ru', local: true, popular: true, deliveryBase: [1, 3], deliveryMethod: 'Курьер / самовывоз в городах РК', note: 'Стройматериалы, плитка, сантехника, краски, декор', url: (q) => `https://komfort.kz/search/?q=${enc(q)}` },
   { id: 'wb_kz', name: 'Wildberries KZ', region: 'kz', flag: '🇰🇿', lang: 'ru', local: true, popular: true, deliveryBase: [2, 5], deliveryMethod: 'Пункты выдачи WB по всему РК', note: 'Фурнитура, инструмент, сантехника, декор', url: (q) => `https://www.wildberries.kz/catalog/0/search.aspx?search=${enc(q)}` },
   { id: 'ozon_kz', name: 'Ozon KZ', region: 'kz', flag: '🇰🇿', lang: 'ru', local: true, popular: true, deliveryBase: [3, 7], deliveryMethod: 'ПВЗ Ozon / курьер в РК', note: 'Большой выбор стройтоваров и фурнитуры', url: (q) => `https://www.ozon.kz/search/?text=${enc(q)}` },
   { id: 'technodom', name: 'Технодом', region: 'kz', flag: '🇰🇿', lang: 'ru', local: true, deliveryBase: [1, 3], deliveryMethod: 'Курьер / самовывоз', note: 'Электроинструмент, техника, сантехника', url: (q) => `https://www.technodom.kz/search?text=${enc(q)}` },

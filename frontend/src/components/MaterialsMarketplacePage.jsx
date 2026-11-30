@@ -1338,7 +1338,17 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               onChange={e => setSearchQuery(e.target.value)}
             />
             {searchQuery && (
-              <button className="mmp-search-clear" onClick={() => setSearchQuery('')}>✕</button>
+              <button type="button" className="mmp-search-clear" onClick={() => setSearchQuery('')}>✕</button>
+            )}
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                className="mps-order-btn mps-order-btn--sm"
+                style={{ marginTop: 0, whiteSpace: 'nowrap' }}
+                onClick={() => openWorldSearch(searchQuery)}
+              >
+                🌍 Искать на {MARKETPLACES.length} площадках →
+              </button>
             )}
             <span className="search-results-count" aria-live="polite">
               {catalog.status === 'loading' && apiMode ? 'Поиск…' : `Найдено: ${foundCount.toLocaleString('ru-RU')}`}
