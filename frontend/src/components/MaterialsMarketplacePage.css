@@ -179,6 +179,172 @@
   font-weight: 900;
 }
 
+/* ── Навигационные карточки разделов (без горизонтального скролла) ── */
+.mmp-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.mmp-mode-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(189, 178, 230, 0.2);
+  background: linear-gradient(160deg, rgba(26, 21, 56, 0.88), rgba(14, 11, 34, 0.9));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #e7e2f8;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.mmp-mode-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 2.5px;
+  border-radius: 0 0 4px 4px;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.mmp-mode-card.is-gold::before { background: linear-gradient(90deg, #f8d27a, #e5a03a); }
+.mmp-mode-card.is-cyan::before { background: linear-gradient(90deg, #38bdf8, #00e5ff); }
+.mmp-mode-card.is-violet::before { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+.mmp-mode-card.is-amber::before { background: linear-gradient(90deg, #fbbf24, #f97316); }
+.mmp-mode-card.is-rose::before { background: linear-gradient(90deg, #fb7185, #ec4899); }
+.mmp-mode-card.is-emerald::before { background: linear-gradient(90deg, #34d399, #10b981); }
+
+.mmp-mode-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(246, 196, 83, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.mmp-mode-card:hover::before { opacity: 1; }
+
+.mmp-mode-card.active {
+  background: linear-gradient(150deg, rgba(248, 210, 122, 0.2), rgba(229, 160, 58, 0.08) 55%, rgba(20, 15, 44, 0.95));
+  border-color: #f6c453;
+  box-shadow: 0 10px 28px rgba(245, 185, 66, 0.24), inset 0 0 0 1px rgba(248, 210, 122, 0.25);
+}
+.mmp-mode-card.active::before {
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 1;
+  background: linear-gradient(90deg, #fde68a, #f59e0b);
+}
+
+.mmp-mode-card.is-emerald {
+  border-color: rgba(16, 185, 129, 0.38);
+  background: linear-gradient(160deg, rgba(16, 185, 129, 0.14), rgba(14, 18, 36, 0.9));
+}
+.mmp-mode-card.is-emerald:hover {
+  border-color: rgba(52, 211, 153, 0.8);
+  box-shadow: 0 12px 28px rgba(16, 185, 129, 0.22);
+}
+
+.mmp-mode-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.mmp-mode-card.active .mmp-mode-icon {
+  background: linear-gradient(180deg, #f8d27a, #e5a03a);
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(245, 185, 66, 0.4);
+}
+.mmp-mode-card.is-emerald .mmp-mode-icon {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.mmp-mode-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mmp-mode-body strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mmp-mode-card.active .mmp-mode-body strong {
+  color: #fde68a;
+}
+.mmp-mode-body small {
+  font-size: 0.72rem;
+  color: #a79fc4;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mmp-mode-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+.mmp-mode-pill.is-emerald {
+  background: #10b981;
+  color: #032217;
+  border-color: transparent;
+}
+
+@media (max-width: 1220px) {
+  .mmp-mode-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .mmp-mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mmp-mode-card {
+    padding: 10px;
+    gap: 9px;
+  }
+  .mmp-mode-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 1.1rem;
+  }
+  .mmp-mode-body strong { font-size: 0.8rem; }
+  .mmp-mode-body small { font-size: 0.68rem; }
+}
+
 /* Content Container */
 .mmp-content {
   display: flex;

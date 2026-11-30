@@ -1233,50 +1233,90 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="mmp-nav-tabs">
-        <button 
-          className={`mmp-tab-btn ${activeTab === 'catalog' ? 'active' : ''}`}
+      {/* Navigation Cards (без горизонтального скролла) */}
+      <div className="mmp-mode-grid" role="tablist" aria-label="Разделы маркетплейса">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'catalog'}
+          className={`mmp-mode-card is-gold ${activeTab === 'catalog' ? 'active' : ''}`}
           onClick={() => setActiveTab('catalog')}
         >
-          <span>🏪 Каталог материалов</span>
-        </button>
-
-        <button 
-          className={`mmp-tab-btn ${activeTab === 'ai_calc' ? 'active' : ''}`}
-          onClick={() => setActiveTab('ai_calc')}
-        >
-          <span>🤖 AI-Калькулятор потребности (BOM)</span>
-        </button>
-
-        <button 
-          className={`mmp-tab-btn ${activeTab === 'rfq' ? 'active' : ''}`}
-          onClick={() => setActiveTab('rfq')}
-        >
-          <span>📋 Оптовый тендер (Запрос цен)</span>
-        </button>
-
-        <button 
-          className={`mmp-tab-btn ${activeTab === 'supplier' ? 'active' : ''}`}
-          onClick={() => setActiveTab('supplier')}
-        >
-          <span>🏭 Я поставщик</span>
+          <span className="mmp-mode-icon" aria-hidden="true">🏪</span>
+          <span className="mmp-mode-body">
+            <strong>Каталог материалов</strong>
+            <small>10 000+ позиций РК</small>
+          </span>
         </button>
 
         <button
-          className={`mmp-tab-btn ${activeTab === 'world' ? 'active' : ''}`}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'world'}
+          className={`mmp-mode-card is-cyan ${activeTab === 'world' ? 'active' : ''}`}
           onClick={() => setActiveTab('world')}
         >
-          <span>🌍 Площадки мира</span>
+          <span className="mmp-mode-icon" aria-hidden="true">🌍</span>
+          <span className="mmp-mode-body">
+            <strong>Площадки мира</strong>
+            <small>Kaspi, Ali, Temu · {MARKETPLACES.length}</small>
+          </span>
+          <span className="mmp-mode-pill">{MARKETPLACES.length}</span>
         </button>
 
-        <button 
-          className="mmp-tab-btn"
-          onClick={() => setIsCartOpen(true)}
-          style={{ marginLeft: 'auto', background: 'rgba(16, 185, 129, 0.2)', borderColor: '#10b981', color: '#fff' }}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'ai_calc'}
+          className={`mmp-mode-card is-violet ${activeTab === 'ai_calc' ? 'active' : ''}`}
+          onClick={() => setActiveTab('ai_calc')}
         >
-          <span>🛒 Корзина</span>
-          {cart.length > 0 && <span className="mmp-badge-cart-count">{cart.length}</span>}
+          <span className="mmp-mode-icon" aria-hidden="true">🤖</span>
+          <span className="mmp-mode-body">
+            <strong>AI-Калькулятор BOM</strong>
+            <small>Расчёт расхода с ИИ</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'rfq'}
+          className={`mmp-mode-card is-amber ${activeTab === 'rfq' ? 'active' : ''}`}
+          onClick={() => setActiveTab('rfq')}
+        >
+          <span className="mmp-mode-icon" aria-hidden="true">📋</span>
+          <span className="mmp-mode-body">
+            <strong>Оптовый тендер</strong>
+            <small>Запрос цен у баз</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'supplier'}
+          className={`mmp-mode-card is-rose ${activeTab === 'supplier' ? 'active' : ''}`}
+          onClick={() => setActiveTab('supplier')}
+        >
+          <span className="mmp-mode-icon" aria-hidden="true">🏭</span>
+          <span className="mmp-mode-body">
+            <strong>Я поставщик</strong>
+            <small>Добавить свои товары</small>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`mmp-mode-card is-emerald ${cart.length > 0 ? 'has-items' : ''}`}
+          onClick={() => setIsCartOpen(true)}
+        >
+          <span className="mmp-mode-icon" aria-hidden="true">🛒</span>
+          <span className="mmp-mode-body">
+            <strong>Корзина</strong>
+            <small>{cart.length > 0 ? `${cart.length} поз. к заказу` : 'Оформление заказа'}</small>
+          </span>
+          {cart.length > 0 && <span className="mmp-mode-pill is-emerald">{cart.length}</span>}
         </button>
       </div>
 
