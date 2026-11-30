@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Check, Pencil, Trash2, Eye, MapPin, Building2, Clock, ChevronDown, CalendarDays, Rows3, ListChecks } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Check, Pencil, Trash2, Eye, MapPin, Building2, Clock, ChevronDown, CalendarDays, Rows3, ListChecks, GanttChart, CalendarClock } from 'lucide-react';
+import CalendarViews from './CalendarViews';
 import './TaskCalendar.css';
 
 // Календарь работ в духе Asana: месяц, неделя и список задач по срокам,
@@ -21,6 +22,7 @@ const KINDS = {
   done: { label: 'Выполнено', tone: 'mint' },
 };
 const KIND_ORDER = ['project', 'stage', 'review', 'deadline', 'lead', 'done'];
+const CV_LEGEND = KIND_ORDER.map((k) => ({ tone: k, label: KINDS[k].label }));
 
 const pad = (n) => String(n).padStart(2, '0');
 const isoOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
@@ -200,6 +202,25 @@ export default function TaskCalendar({
     : `${MONTHS[month]} ${year}`;
 
   const openTask = (e, dt) => { go(dt); onOpen(e); };
+
+  // Все задачи одним списком для «Таймлайна» и «По дням». В events задачи лежат и под числом
+  // текущего месяца, и под полной датой — приводим к дате и убираем повторы.
+  const flatItems = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    Object.entries(events || {}).forEach(([key, list]) => {
+      const iso = /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : /^\d{1,2}$/.test(key) ? isoOf(year, month, Number(key)) : '';
+      if (!iso) return;
+      (list || []).forEach((e) => {
+        if (!e || seen.has(String(e.id)) || !match(e)) return;
+        seen.add(String(e.id));
+        const k = kindOf(e);
+        const end = /^\d{4}-\d{2}-\d{2}/.test(String(e.dateEnd || '')) ? String(e.dateEnd).slice(0, 10) : iso;
+        out.push({ id: e.id, raw: e, title: e.title || 'Задача', start: iso, end, tone: k, group: e.location || e.contractor || '', sub: [whoOf(e).name, e.status].filter(Boolean).join(' · '), time: startTime(e), done: k === 'done' });
+      });
+    });
+    return out;
+  }, [events, year, month, filter]); // eslint-disable-line react-hooks/exhaustive-deps
   const selectedEvents = eventsOn(events, year, month, day).filter(match);
   const isToday = (dt) => +startOfDay(dt) === +today;
 
@@ -207,7 +228,10 @@ export default function TaskCalendar({
     { id: 'month', label: 'Месяц', icon: CalendarDays },
     { id: 'week', label: 'Неделя', icon: Rows3 },
     { id: 'list', label: 'Список', icon: ListChecks },
+    { id: 'timeline', label: 'Таймлайн', icon: GanttChart },
+    { id: 'agenda', label: 'По дням', icon: CalendarClock },
   ];
+  const ownNav = view === 'list' || view === 'timeline' || view === 'agenda'; // у этих видов свои стрелки или они не нужны
 
   // ── элементы ───────────────────────────────────────────────
   // обычные функции, а не компоненты: иначе при каждой перерисовке элементы пересоздаются и теряют фокус
@@ -285,14 +309,14 @@ export default function TaskCalendar({
               </button>
             ))}
           </div>
-          {view !== 'list' && (
+          {!ownNav && (
             <div className="tc-nav">
               <button type="button" className="tc-icon-btn" onClick={() => shift(-1)} aria-label={view === 'week' ? 'Предыдущая неделя' : 'Предыдущий месяц'}><ChevronLeft size={18} aria-hidden="true" /></button>
               <span className="tc-nav-label" aria-live="polite">{navLabel}</span>
               <button type="button" className="tc-icon-btn" onClick={() => shift(1)} aria-label={view === 'week' ? 'Следующая неделя' : 'Следующий месяц'}><ChevronRight size={18} aria-hidden="true" /></button>
             </div>
           )}
-          {view !== 'list' && <button type="button" className="tc-btn tc-btn--ghost" onClick={() => go(new Date())}>Сегодня</button>}
+          {!ownNav && <button type="button" className="tc-btn tc-btn--ghost" onClick={() => go(new Date())}>Сегодня</button>}
           {canAddOn(selected) && (
             <button type="button" className="tc-btn tc-btn--gold" onClick={() => onCreate(year, month, day)}>
               <Plus size={17} aria-hidden="true" />Задача
@@ -311,10 +335,17 @@ export default function TaskCalendar({
             <i aria-hidden="true" />{KINDS[k].label} <b>{counts[k] || 0}</b>
           </button>
         ))}
-        {view !== 'list' && <span className="tc-filters-note">за {MONTHS[month].toLowerCase()}</span>}
+        {!ownNav && <span className="tc-filters-note">за {MONTHS[month].toLowerCase()}</span>}
       </div>
 
-      <div className={`tc-body${view === 'list' ? ' tc-body--list' : ''}`}>
+      <div className={`tc-body${ownNav ? ' tc-body--list' : ''}`}>
+        {/* ТАЙМЛАЙН и ПО ДНЯМ — общие виды всех календарей сайта */}
+        {(view === 'timeline' || view === 'agenda') && (
+          <div className="tc-panel tc-cv">
+            <CalendarViews mode={view === 'agenda' ? 'list' : 'timeline'} items={flatItems} today={isoOf(today.getFullYear(), today.getMonth(), today.getDate())}
+              groupTitle="Объект" legend={CV_LEGEND} onOpen={(it) => onOpen(it.raw)} />
+          </div>
+        )}
         {/* МЕСЯЦ */}
         {view === 'month' && (
           <div className="tc-panel tc-month">

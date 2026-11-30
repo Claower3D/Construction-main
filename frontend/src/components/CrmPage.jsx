@@ -10,6 +10,8 @@ import { listProjects, getProject } from '../services/vipApi';
 import { buildFactDays, budgetSummary, money, WEEKDAY_NAMES, workKind, formatRange, todayIso } from './vip/vipSchedule';
 import { WorkArt } from './vip/VipVisuals';
 import { loadTeam } from './TeamPicker';
+import CalendarViews from './calendar/CalendarViews';
+import { isoDay, workPeriods } from './calendarMarks';
 
 /* ═══════════════════════════════════════════════════════════════
    QAZGOST AI — CRM КАЛЕНДАРЬ (v2.5)
@@ -99,6 +101,13 @@ function isToday(dateStr) { return dateStr === fmtDate(new Date()); }
 function parseBudget(s) { return parseMoney(s, 'min'); }
 
 // scope="team" — календарь исполнителя: только его задачи или задачи его фирмы, без создания заявок.
+// Цвета событий CRM в «Таймлайне» и «Списке»
+const CRM_VIEW_TONES = { lead: 'lead', engineer: 'review', executor: 'stage', machinery: 'project', deadline: 'deadline' };
+const CRM_VIEW_LEGEND = [
+  { tone: 'lead', label: 'Заявка' }, { tone: 'review', label: 'Выезд инженера' }, { tone: 'stage', label: 'Работы подрядчика' },
+  { tone: 'project', label: 'Техника' }, { tone: 'deadline', label: 'Сдача' },
+];
+
 export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, scope = '' }) {
   const teamMode = scope === 'team';
   const [teamScope, setTeamScope] = useState('mine'); // 'mine' | 'firm'
@@ -361,6 +370,32 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
       pushEvent({ ...cardWithoutDate, date: targetDate });
     } catch (err) { console.error(err); }
   }, [events, saveEvents, pushEvent]);
+
+  // Заявки в общем виде для «Таймлайна» и «Списка»: срок — от дня заявки до последней
+  // из её дат (период «по», этапы работ, сдача); строка таймлайна — объект.
+  const viewItems = useMemo(() => {
+    const out = [];
+    Object.entries(events || {}).forEach(([home, cards]) => {
+      (cards || []).forEach((card) => {
+        if (!card || card.id == null || !isEventVisible(card)) return;
+        const ends = [isoDay(card.dateEnd), isoDay(card.handoverDate), ...workPeriods(card).map((p) => p.to)].filter(Boolean);
+        const starts = [home, ...workPeriods(card).map((p) => p.from)].filter(Boolean);
+        const typeKey = getCardTypeKey(card);
+        out.push({
+          id: `${home}-${card.id}`, home, raw: card,
+          title: card.title || card.contractor || 'Заявка',
+          start: starts.reduce((a, b) => (a < b ? a : b)),
+          end: ends.length ? ends.reduce((a, b) => (a > b ? a : b)) : home,
+          tone: CRM_VIEW_TONES[typeKey] || 'lead',
+          group: card.objectName || card.location || card.contractor || '',
+          sub: [card.contractor, card.status].filter(Boolean).join(' · '),
+          time: card.time || '',
+          done: crmStatusBucket(card.status) === 'Закрыто',
+        });
+      });
+    });
+    return out;
+  }, [events, isEventVisible, getCardTypeKey]);
 
   const navigate = (dir) => {
     const d = new Date(currentDate);
@@ -943,7 +978,7 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
 
         {/* Навигация по датам и Переключатель вида */}
         <div className="crm-top-group-2">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', visibility: view === 'timeline' || view === 'list' ? 'hidden' : 'visible' }}>
             <button type="button" className="crm-nav-btn" onClick={() => navigate(-1)} aria-label="Предыдущий период">‹</button>
             <span className="crm-period" aria-live="polite">{headerLabel}</span>
             <button type="button" className="crm-nav-btn" onClick={() => navigate(1)} aria-label="Следующий период">›</button>
@@ -954,6 +989,8 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
               { key: 'day', label: 'День' },
               { key: 'week', label: 'Неделя' },
               { key: 'month', label: 'Месяц' },
+              { key: 'timeline', label: 'Таймлайн' },
+              { key: 'list', label: 'Список' },
             ].map(v => (
               <button
                 key={v.key}
@@ -1194,6 +1231,12 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
           {view === 'month' && renderMonthView()}
           {view === 'week' && renderWeekView()}
           {view === 'day' && renderDayView()}
+          {(view === 'timeline' || view === 'list') && (
+            <div className="crm-cv-wrap">
+              <CalendarViews mode={view} items={viewItems} today={todayIso()} restDay={restDay} groupTitle="Объект"
+                legend={CRM_VIEW_LEGEND} onOpen={(it) => setSelectedCard({ ...it.raw, date: it.home, day: it.home })} />
+            </div>
+          )}
         </div>
       </div>
 

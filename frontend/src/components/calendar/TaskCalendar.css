@@ -432,3 +432,6 @@
 @media (prefers-reduced-motion: reduce) {
   .tc * { transition: none !important; }
 }
+
+/* Общие виды календаря («Таймлайн», «По дням») */
+.tc-cv { padding: 16px; }

@@ -1,0 +1,100 @@
+/* Общие виды календаря: «Таймлайн» и «Список». Цвета заданы своими переменными
+   с запасными значениями, поэтому блок одинаково выглядит в любом кабинете. */
+.cv {
+  --cv-line: rgba(189, 178, 230, 0.16); --cv-text: #f3f1f9; --cv-mut: #a79fc4; --cv-gold: #f6c453;
+  --cv-project: #4fc3ff; --cv-stage: #a78bfa; --cv-review: #ffc34d; --cv-deadline: #ff5c8a; --cv-lead: #ff8a3d; --cv-done: #2ee6c5;
+  color: var(--cv-text); display: flex; flex-direction: column; gap: 12px; min-width: 0; font-variant-numeric: tabular-nums lining-nums;
+}
+.cv-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.cv-nav { display: inline-flex; align-items: center; gap: 4px; }
+.cv-nav b { min-width: 190px; text-align: center; font-size: 0.98rem; }
+.cv-nav button {
+  display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px;
+  border: 1px solid var(--cv-line); background: rgba(255, 255, 255, 0.04); color: var(--cv-text); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.cv-nav button:hover { background: rgba(255, 255, 255, 0.09); }
+.cv-nav button.now { font-size: 0.8rem; font-weight: 700; color: var(--cv-gold); border-color: rgba(246, 196, 83, 0.4); margin-left: 4px; }
+.cv button:focus-visible { outline: 2px solid var(--cv-gold); outline-offset: 1px; }
+.cv-count { font-size: 0.8rem; color: var(--cv-mut); }
+.cv-empty { padding: 34px 16px; text-align: center; color: var(--cv-mut); font-size: 0.92rem; }
+.cv-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.78rem; color: var(--cv-mut); }
+.cv-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cv-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.cv .t-project { background: var(--cv-project); } .cv .t-stage { background: var(--cv-stage); } .cv .t-review { background: var(--cv-review); }
+.cv .t-deadline { background: var(--cv-deadline); } .cv .t-lead { background: var(--cv-lead); } .cv .t-done { background: var(--cv-done); }
+
+/* ── Таймлайн ── */
+.cv-tl-scroll { overflow-x: auto; border: 1px solid var(--cv-line); border-radius: 14px; background: rgba(12, 9, 30, 0.55); }
+.cv-tl-grid { min-width: 860px; }
+.cv-tl-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); border-top: 1px solid var(--cv-line); }
+.cv-tl-row.head { border-top: 0; }
+.cv-tl-name { padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cv-tl-row.head .cv-tl-name { justify-content: center; font-size: 0.74rem; font-weight: 700; color: var(--cv-mut); }
+.cv-tl-name b { font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-tl-name small { font-size: 0.74rem; color: var(--cv-mut); }
+.cv-tl-days { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.cv-tl-days span { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 0; border-left: 1px solid var(--cv-line); }
+.cv-tl-days b { font-size: 0.92rem; line-height: 1.1; }
+.cv-tl-days small { font-size: 0.68rem; color: var(--cv-mut); }
+.cv-tl-days .rest small, .cv-tl-days .rest b { color: #f9a8d4; }
+.cv-tl-days .today { background: rgba(246, 196, 83, 0.16); border-radius: 8px 8px 0 0; }
+.cv-tl-days .today b { color: var(--cv-gold); }
+.cv-tl-lanes {
+  position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: repeat(var(--lanes), 36px);
+  row-gap: 6px; padding: 12px 0; min-height: 84px; align-content: start;
+}
+.cv-tl-cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); pointer-events: none; }
+.cv-tl-cols i { border-left: 1px solid rgba(189, 178, 230, 0.08); }
+.cv-tl-cols i.rest { background: rgba(244, 114, 182, 0.05); }
+.cv-tl-cols i.today { background: rgba(246, 196, 83, 0.09); }
+.cv-tl-bar {
+  position: relative; z-index: 1; margin: 0 2px; padding: 0 10px; border: 0; border-radius: 9px; min-width: 0;
+  display: flex; align-items: center; color: #1b1032; font: inherit; font-size: 0.78rem; font-weight: 700; text-align: left; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.cv-tl-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-tl-bar:hover { filter: brightness(1.1); }
+.cv-tl-bar.cut-l { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 0; }
+.cv-tl-bar.cut-r { border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: 0; }
+.cv-tl-bar.done { opacity: 0.6; }
+.cv-tl-bar.done span { text-decoration: line-through; }
+
+/* ── Список ── */
+.cv-list .cv-day { border: 1px solid var(--cv-line); border-radius: 14px; background: rgba(12, 9, 30, 0.55); padding: 4px 14px 8px; }
+.cv-list .cv-day.today { border-color: rgba(246, 196, 83, 0.55); }
+.cv-list h4 { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 10px 0 8px; font-size: 0.9rem; font-weight: 800; color: var(--cv-gold); border-bottom: 1px solid var(--cv-line); }
+.cv-list h4::first-letter { text-transform: uppercase; }
+.cv-list h4 span { font-size: 0.72rem; font-weight: 700; color: var(--cv-mut); background: rgba(255, 255, 255, 0.07); border-radius: 999px; padding: 1px 8px; }
+.cv-list ul { list-style: none; margin: 0; padding: 0; }
+.cv-list li button {
+  display: grid; grid-template-columns: 52px 4px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%;
+  padding: 9px 4px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.cv-list li button:hover { background: rgba(255, 255, 255, 0.05); }
+.cv-list li + li button { border-top: 1px solid rgba(189, 178, 230, 0.08); border-radius: 0 0 9px 9px; }
+.cv-time { font-size: 0.82rem; font-weight: 700; color: var(--cv-mut); text-align: center; }
+.cv-rail { width: 4px; height: 38px; border-radius: 4px; }
+.cv-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cv-body b { font-size: 0.9rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-body small { font-size: 0.76rem; color: var(--cv-mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-list em { font-style: normal; font-size: 0.72rem; font-weight: 700; color: var(--cv-mut); border: 1px solid var(--cv-line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.cv-list button.done .cv-body b { text-decoration: line-through; opacity: 0.6; }
+
+/* Переключатель видов, общий для календарей */
+.cv-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; border: 1px solid rgba(189, 178, 230, 0.2); background: rgba(255, 255, 255, 0.04); }
+.cv-switch button { padding: 6px 12px; border: 0; border-radius: 7px; background: none; color: #a79fc4; font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.cv-switch button:hover { color: #fff; }
+.cv-switch button.active { background: linear-gradient(180deg, #f8d27a, #e5a03a); color: #2a1a02; }
+
+@media (max-width: 640px) {
+  .cv-nav { flex: 1 1 100%; justify-content: center; }
+  .cv-nav b { min-width: 0; flex: 1; font-size: 0.9rem; }
+  .cv-tl-row { grid-template-columns: 112px minmax(0, 1fr); }
+  .cv-tl-grid { min-width: 720px; }
+  .cv-tl-name { padding: 10px 8px; position: sticky; left: 0; z-index: 2; background: #151130; }
+  .cv-list li button { grid-template-columns: 42px 4px minmax(0, 1fr); gap: 9px; }
+  .cv-list em { display: none; }
+}
+/* однодневное событие: полоса-метка, подпись справа от неё */
+.cv-tl-bar.short { padding: 0; overflow: visible; }
+.cv-tl-bar.short span { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); color: var(--cv-text); font-weight: 600; max-width: 190%; pointer-events: none; }

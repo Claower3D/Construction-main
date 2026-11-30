@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { createPlatformOrder, upsertCrmEvent } from '../services/orderSyncService';
 import { authHeaders, localDateKey, genId } from '../services/platformUtils';
+import CalendarViews from './calendar/CalendarViews';
+
+const SCHEDULE_TONES = { inspection: 'review', machinery: 'project', concrete: 'stage', handover: 'deadline' };
+const SCHEDULE_LEGEND = [{ tone: 'review', label: 'Выезд и проверка' }, { tone: 'project', label: 'Техника' }, { tone: 'stage', label: 'Работы' }, { tone: 'deadline', label: 'Сдача этапа' }];
 
 export default function CalendarSchedulePage({ onBack, hideHeader = false, role = 'executor' }) {
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [calView, setCalView] = useState('timeline'); // общий вид сверху: 'timeline' | 'list'
 
   // New event form state
   const [newEventTitle, setNewEventTitle] = useState('');
@@ -194,6 +199,20 @@ export default function CalendarSchedulePage({ onBack, hideHeader = false, role 
           </div>
         </div>
       )}
+
+      {/* Общие виды календаря: таймлайн по объектам и список по дням */}
+      <div style={{ background: 'rgba(21, 18, 42, 0.85)', border: '1px solid rgba(185, 164, 255, 0.25)', borderRadius: '20px', padding: '1.2rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.8rem', marginBottom: '0.9rem' }}>
+          <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#b9a4ff' }}>Календарь</h3>
+          <div className="cv-switch" role="group" aria-label="Вид календаря">
+            <button type="button" className={calView === 'timeline' ? 'active' : ''} aria-pressed={calView === 'timeline'} onClick={() => setCalView('timeline')}>Таймлайн</button>
+            <button type="button" className={calView === 'list' ? 'active' : ''} aria-pressed={calView === 'list'} onClick={() => setCalView('list')}>Список</button>
+          </div>
+        </div>
+        <CalendarViews mode={calView} today={localDateKey()} groupTitle="Объект" legend={SCHEDULE_LEGEND}
+          items={events.map((ev) => ({ id: ev.id, raw: ev, title: String(ev.title || '').replace(/^[^\p{L}\p{N}]+/u, ''), start: ev.date, end: ev.dateEnd || ev.date, tone: SCHEDULE_TONES[ev.type] || 'stage', group: ev.location, sub: ev.specialist, time: String(ev.time || '').slice(0, 5), badge: ev.status }))}
+          onOpen={(it) => setSelectedEvent(it.raw)} />
+      </div>
 
       {/* Grid: Events Timeline & Quick Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>

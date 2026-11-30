@@ -240,3 +240,7 @@
   .crm-fact-legend { margin-left: 0; }
   .crm-fact-row { flex-wrap: wrap; }
 }
+
+/* Общие виды календаря («Таймлайн», «Список») внутри CRM */
+.crm-cv-wrap { padding: 14px; }
+.crm-view-switch { flex-wrap: wrap; }
