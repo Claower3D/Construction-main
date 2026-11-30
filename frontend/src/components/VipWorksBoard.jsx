@@ -6,6 +6,7 @@ import {
   todayIso, isIso, addDays, durationDays, formatDay, formatRange, isOverdue, buildTimeline, barPosition,
   brigadeConflicts, brigadeIssues, assignmentReport, projectSummary, shortName, nextId, emptyProject, importProblem,
   projectCompanies, workCompany, companySummary, COMPANY_COLORS, mergeWorks, worksImportProblem, projectAnalytics,
+  monthGrid, monthTitle, shiftMonth, worksOnDay, loadMatrix,
   WEEKDAY_NAMES, restDayOf, factRange, budgetSummary, money, MACHINE_GROUPS, machineGroup, guessMachineGroup,
   WORK_KINDS, workKind, guessWorkKind, workPicture, WORK_SHAPES, projectPlaces, hangarPlan, HANGAR,
 } from './vip/vipSchedule';
@@ -540,6 +541,109 @@ function ProjectCard({ data, isNew, onSave, onClose }) {
 }
 
 // ── Основной экран ──
+/* ── Виды календаря ──
+   «Лента» — полосы работ по дням (основной вид). «Месяц» — привычная сетка месяца.
+   «Загрузка» — кто в какой день занят: строки — бригады или компании. */
+const CAL_MODES = [['line', 'Лента', 'Полосы работ по дням — основной вид'], ['month', 'Месяц', 'Сетка месяца: что идёт в каждый день'], ['load', 'Загрузка', 'Кто в какой день занят: бригады или компании']];
+const WEEK_HEAD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+
+function MonthView({ project, works, today, ym, multi, onOpenWork }) {
+  const weeks = useMemo(() => monthGrid(ym, project, today), [ym, project, today]);
+  const [openDay, setOpenDay] = useState('');
+  const LIMIT = 3;
+  return (
+    <div className="vwb-month" role="grid" aria-label={monthTitle(ym)}>
+      <div className="vwb-month-head" role="row">{WEEK_HEAD.map((d) => <span key={d} role="columnheader">{d}</span>)}</div>
+      {weeks.map((week) => (
+        <div className="vwb-month-week" role="row" key={week[0].iso}>
+          {week.map((d) => {
+            const list = worksOnDay(works, d.iso);
+            const open = openDay === d.iso;
+            const shown = open ? list : list.slice(0, LIMIT);
+            return (
+              <div key={d.iso} role="gridcell" className={cls('vwb-month-day', d.out && 'out', d.rest && 'rest', d.today && 'today', open && 'open')}>
+                <button type="button" className="vwb-month-num" disabled={!list.length} aria-expanded={open} onClick={() => setOpenDay(open ? '' : d.iso)} title={list.length ? `${formatDay(d.iso)}: работ ${list.length}. Нажмите, чтобы ${open ? 'свернуть' : 'показать все'}` : undefined}><b>{d.day}</b>{d.rest && <small>вых</small>}{list.length > 0 && <i>{list.length}</i>}</button>
+                {shown.map((w) => (
+                  <button type="button" key={w.id} className={cls('vwb-month-chip', `s-${w.status}`, isOverdue(w, today) && 'over')}
+                    style={multi ? { '--co': workCompany(project, w).color } : undefined}
+                    onClick={() => onOpenWork(w)} title={`${w.title} · ${formatRange(w.start, w.end)}${multi ? ` · ${workCompany(project, w).name}` : ''}`}>
+                    {w.title}
+                  </button>
+                ))}
+                {list.length > LIMIT && (
+                  <button type="button" className="vwb-month-more" aria-expanded={open} onClick={() => setOpenDay(open ? '' : d.iso)}>
+                    {open ? 'свернуть' : `ещё ${list.length - LIMIT}`}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LoadView({ project, works, today, ym, by, onOpenWork }) {
+  const days = useMemo(() => monthGrid(ym, project, today).flat().filter((d) => !d.out), [ym, project, today]);
+  const rows = useMemo(() => loadMatrix(project, works, days.map((d) => d.iso), by), [project, works, days, by]);
+  const [sel, setSel] = useState(null); // { key, iso }
+  const byId = useMemo(() => new Map(works.map((w) => [w.id, w])), [works]);
+  const selRow = sel && rows.find((r) => r.key === sel.key);
+  const selIdx = sel ? days.findIndex((d) => d.iso === sel.iso) : -1;
+  const selWorks = selRow && selIdx >= 0 ? selRow.cells[selIdx].map((id) => byId.get(id)).filter(Boolean) : [];
+  if (!rows.length) return <div className="vwb-empty">В этом месяце работ нет. Перейдите к другому месяцу стрелками.</div>;
+  return (
+    <div className="vwb-load-wrap">
+      <div className="vwb-load" style={{ '--n': days.length }}>
+        <div className="vwb-load-row head">
+          <span className="who">{by === 'company' ? 'Компания' : 'Бригада'}</span>
+          {days.map((d) => <span key={d.iso} className={cls('d', d.rest && 'rest', d.today && 'today')}><b>{d.day}</b></span>)}
+        </div>
+        {rows.map((r) => (
+          <div className="vwb-load-row" key={r.key}>
+            <span className="who" title={r.name}>{r.color && <i className="vwb-co-dot" style={{ background: r.color }} aria-hidden="true" />}<b>{r.name}</b><small>работ: {r.total}{r.peak > 1 ? ` · до ${r.peak} в день` : ''}</small></span>
+            {r.cells.map((c, i) => {
+              const d = days[i];
+              const n = c.length;
+              const on = sel && sel.key === r.key && sel.iso === d.iso;
+              return (
+                <button type="button" key={d.iso} disabled={!n}
+                  className={cls('c', n && `l${Math.min(n, 3)}`, by === 'brigade' && r.key !== '-' && n > 1 && 'clash', d.rest && 'rest', d.today && 'today', on && 'on')}
+                  onClick={() => setSel(on ? null : { key: r.key, iso: d.iso })}
+                  title={n ? `${r.name}, ${formatDay(d.iso)}: работ ${n}` : undefined}>
+                  {n || ''}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="vwb-load-legend">
+        <span><i className="l1" />1 работа</span><span><i className="l2" />2 работы</span><span><i className="l3" />3 и больше</span>
+        {by === 'brigade' && <span><i className="clash" />бригада сразу на двух работах</span>}
+        <span className="mut">нажмите на ячейку, чтобы увидеть работы</span>
+      </div>
+      {selRow && selWorks.length > 0 && (
+        <section className="vwb-an-block">
+          <header><h4>{selRow.name} — {formatDay(sel.iso)}</h4><span>работ: {selWorks.length}</span></header>
+          <ul className="vwb-an-works flat">
+            {selWorks.map((w) => (
+              <li key={w.id}>
+                <button type="button" onClick={() => onOpenWork(w)}>
+                  <i className={cls('vwb-an-st', `s-${w.status}`, isOverdue(w, today) && 'over')} aria-hidden="true" />
+                  <b>{w.title}</b><span>{formatRange(w.start, w.end)}</span>
+                  <em>{isOverdue(w, today) ? 'срок вышел' : (STATUS[w.status] || STATUS.plan).label}</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 /* ── Аналитика проекта ──
    Общий итог, затем те же цифры по компаниям, бригадам и разделам.
    Любую строку можно раскрыть и увидеть её работы. */
@@ -676,6 +780,10 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
   const [cur, setCur] = useState(null); // { id, version, data, updatedAt }
   const [save, setSave] = useState({ state: 'idle', error: '', at: '' });
   const [view, setView] = useState('gantt');
+  const [calMode, setCalModeRaw] = useState(() => { try { const v = localStorage.getItem('vwb_cal_mode'); return ['line', 'month', 'load'].includes(v) ? v : 'line'; } catch { return 'line'; } });
+  const setCalMode = (v) => { setCalModeRaw(v); try { localStorage.setItem('vwb_cal_mode', v); } catch { /* вид просто не запомнится */ } };
+  const [calMonth, setCalMonth] = useState(() => todayIso().slice(0, 7));
+  const [loadBy, setLoadBy] = useState('brigade');
   const [fact, setFact] = useState(false); // календарь по факту: как работы идут на самом деле
   const [mView, setMView] = useState(() => { try { return localStorage.getItem('qazgost_vip_machine_view') === 'list' ? 'list' : 'tiles'; } catch { return 'tiles'; } });
   const [mGroup, setMGroup] = useState('');
@@ -1037,7 +1145,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
               <button type="button" className={view === 'table' ? 'active' : ''} aria-pressed={view === 'table'} onClick={() => setView('table')}><VipPic name="table" size={22} />Таблица</button>
               <button type="button" className={view === 'stats' ? 'active' : ''} aria-pressed={view === 'stats'} onClick={() => setView('stats')}><VipPic name="chart" size={22} />Аналитика</button>
             </div>
-            <button type="button" className={cls('vwb-fact-btn', fact && 'active')} aria-pressed={fact} onClick={() => { setFact(!fact); setView('gantt'); }} title="Показать, как работы идут на самом деле: план остаётся бледной полосой">
+            <button type="button" className={cls('vwb-fact-btn', fact && 'active')} aria-pressed={fact} onClick={() => { setFact(!fact); setView('gantt'); setCalMode('line'); }} title="Показать, как работы идут на самом деле: план остаётся бледной полосой">
               <VipIcon name="fact" />Календарь по факту
             </button>
             {twoCompanies && (
@@ -1064,10 +1172,39 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
             </select>
           </div>
 
+          {view === 'gantt' && (
+            <div className="vwb-calbar">
+              <span className="vwb-calbar-t">Вид календаря</span>
+              <div className="vwb-seg" role="group" aria-label="Вид календаря">
+                {CAL_MODES.map(([k, label, hint]) => (
+                  <button type="button" key={k} className={calMode === k ? 'active' : ''} aria-pressed={calMode === k} title={hint} onClick={() => { setCalMode(k); if (k !== 'line') setFact(false); }}>{label}</button>
+                ))}
+              </div>
+              {calMode !== 'line' && (
+                <div className="vwb-calnav">
+                  <button type="button" aria-label="Предыдущий месяц" onClick={() => setCalMonth(shiftMonth(calMonth, -1))}>‹</button>
+                  <b aria-live="polite">{monthTitle(calMonth)}</b>
+                  <button type="button" aria-label="Следующий месяц" onClick={() => setCalMonth(shiftMonth(calMonth, 1))}>›</button>
+                  {calMonth !== today.slice(0, 7) && <button type="button" className="now" onClick={() => setCalMonth(today.slice(0, 7))}>Сегодня</button>}
+                </div>
+              )}
+              {calMode === 'load' && (
+                <div className="vwb-seg" role="group" aria-label="Строки таблицы загрузки">
+                  <button type="button" className={loadBy === 'brigade' ? 'active' : ''} aria-pressed={loadBy === 'brigade'} onClick={() => setLoadBy('brigade')}>По бригадам</button>
+                  <button type="button" className={loadBy === 'company' ? 'active' : ''} aria-pressed={loadBy === 'company'} onClick={() => setLoadBy('company')}>По компаниям</button>
+                </div>
+              )}
+            </div>
+          )}
+
           {works.length === 0 ? (
             <div className="vwb-empty small">{(project.works || []).length ? 'Под выбранные условия работ нет. Сбросьте отбор по компании, бригаде и состоянию.' : 'В проекте пока нет работ. Нажмите «Добавить работу».'}</div>
           ) : view === 'stats' ? (
             <Analytics project={{ ...project, works }} today={today} onOpenWork={(w) => setModal({ type: 'work', isNew: false, item: w })} />
+          ) : view === 'gantt' && calMode === 'month' ? (
+            <MonthView project={project} works={works} today={today} ym={calMonth} multi={twoCompanies} onOpenWork={(w) => setModal({ type: 'work', isNew: false, item: w })} />
+          ) : view === 'gantt' && calMode === 'load' ? (
+            <LoadView project={project} works={works} today={today} ym={calMonth} by={loadBy} onOpenWork={(w) => setModal({ type: 'work', isNew: false, item: w })} />
           ) : view === 'gantt' ? (
             <div className="vwb-gantt" style={{ '--cell': `${CELL}px`, '--days': timeline.days.length }}>
               <div className="vwb-g-left">

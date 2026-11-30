@@ -1049,3 +1049,96 @@ button.vwb-an-row:focus-visible { outline: 2px solid var(--vwb-gold); outline-of
 @media (max-width: 1180px) { .vip-construction-module .vip-flow-tabs-bar .vip-tab-btn { min-height: 84px; } }
 @media (max-width: 720px) { .vwb-stats .vwb-stat .vip-pic { width: 36px; height: 36px; } .vwb-title h2 .vip-pic { display: none; } }
 @media (prefers-reduced-motion: reduce) { .vip-construction-module .vip-tab-btn .vip-pic { transition: none; transform: none !important; } }
+
+/* ══════════════════════════════════════════════════════════════════════
+   ВИДЫ КАЛЕНДАРЯ: «Лента», «Месяц», «Загрузка»
+   ══════════════════════════════════════════════════════════════════════ */
+.vwb-calbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.vwb-calbar-t { font-size: 0.78rem; color: #8a82a8; font-weight: 600; }
+.vwb-calbar .vwb-seg { padding: 3px; border-radius: 10px; border: 1px solid var(--vwb-line); background: rgba(255, 255, 255, 0.04); }
+.vwb-calbar .vwb-seg button { font-size: 0.84rem; font-weight: 700; padding: 6px 12px; border-radius: 7px; }
+.vwb-calnav { display: inline-flex; align-items: center; gap: 4px; }
+.vwb-calnav b { min-width: 132px; text-align: center; font-size: 0.98rem; color: #fff; }
+.vwb-calnav button {
+  display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px;
+  border: 1px solid var(--vwb-line); background: rgba(255, 255, 255, 0.04); color: #e9e5f7; font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.vwb-calnav button:hover { background: rgba(255, 255, 255, 0.09); }
+.vwb-calnav button.now { font-size: 0.8rem; font-weight: 700; color: var(--vwb-gold); border-color: rgba(252, 211, 77, 0.35); margin-left: 4px; }
+.vwb-calnav button:focus-visible, .vwb-month button:focus-visible, .vwb-load button:focus-visible { outline: 2px solid var(--vwb-gold); outline-offset: 1px; }
+
+/* ── Месяц сеткой ── */
+.vwb-month { border: 1px solid var(--vwb-line); border-radius: 14px; overflow: hidden; background: rgba(11, 18, 32, 0.5); }
+.vwb-month-head, .vwb-month-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.vwb-month-head span { padding: 8px 0; text-align: center; font-size: 0.74rem; font-weight: 700; color: #8a82a8; text-transform: lowercase; background: rgba(255, 255, 255, 0.03); }
+.vwb-month-day {
+  min-height: 116px; padding: 6px 6px 7px; display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  border-top: 1px solid var(--vwb-line); border-left: 1px solid var(--vwb-line);
+}
+.vwb-month-day:first-child { border-left: 0; }
+.vwb-month-day.out { opacity: 0.38; }
+.vwb-month-day.rest { background: repeating-linear-gradient(135deg, rgba(244, 114, 182, 0.07) 0 6px, transparent 6px 12px); }
+.vwb-month-day.today { box-shadow: inset 0 0 0 2px var(--vwb-gold); }
+.vwb-month-num { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-variant-numeric: tabular-nums lining-nums; }
+.vwb-month-num b { font-size: 0.92rem; color: #e9e5f7; line-height: 1; }
+.vwb-month-day.today .vwb-month-num b { color: var(--vwb-gold); }
+.vwb-month-num small { font-size: 0.62rem; font-weight: 700; color: #f9a8d4; }
+.vwb-month-num i { margin-left: auto; font-style: normal; font-size: 0.68rem; font-weight: 700; color: #a39cc2; background: rgba(255, 255, 255, 0.07); border-radius: 999px; padding: 1px 7px; }
+.vwb-month-chip {
+  display: block; width: 100%; padding: 3px 7px; border: 0; border-left: 3px solid var(--co, transparent); border-radius: 6px;
+  font: inherit; font-size: 0.74rem; font-weight: 600; line-height: 1.3; text-align: left; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #efeaff; background: rgba(139, 124, 246, 0.26);
+}
+.vwb-month-chip.s-progress { background: rgba(246, 196, 83, 0.3); color: #ffeec2; }
+.vwb-month-chip.s-done { background: rgba(52, 211, 153, 0.24); color: #c9f7e3; }
+.vwb-month-chip.s-hold { background: rgba(107, 114, 128, 0.35); color: #d1d5db; }
+.vwb-month-chip.over { box-shadow: inset 0 0 0 1px #fb7185; }
+.vwb-month-chip:hover { filter: brightness(1.25); }
+.vwb-month-more { align-self: flex-start; padding: 1px 4px; border: 0; background: none; color: var(--vwb-gold); font: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+.vwb-month-more:hover { text-decoration: underline; }
+
+/* ── Загрузка бригад ── */
+.vwb-load-wrap { display: flex; flex-direction: column; gap: 10px; }
+.vwb-load { border: 1px solid var(--vwb-line); border-radius: 14px; background: rgba(11, 18, 32, 0.5); overflow-x: auto; }
+.vwb-load-row { display: grid; grid-template-columns: minmax(170px, 220px) repeat(var(--n), minmax(26px, 1fr)); align-items: stretch; min-width: max-content; width: 100%; border-top: 1px solid var(--vwb-line); }
+.vwb-load-row.head { border-top: 0; background: rgba(255, 255, 255, 0.03); }
+.vwb-load-row .who { position: sticky; left: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; column-gap: 2px; padding: 8px 12px; background: #17132f; border-right: 1px solid var(--vwb-line); min-width: 0; }
+.vwb-load-row.head .who { font-size: 0.72rem; font-weight: 700; color: #8a82a8; }
+.vwb-load-row .who b { font-size: 0.88rem; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.vwb-load-row .who small { flex-basis: 100%; font-size: 0.7rem; color: #8a82a8; }
+.vwb-load-row .d { display: grid; place-items: center; padding: 7px 0; font-size: 0.74rem; color: #a39cc2; font-variant-numeric: tabular-nums lining-nums; }
+.vwb-load-row .d.rest { color: #f9a8d4; }
+.vwb-load-row .d.today b { color: #1b1330; background: var(--vwb-gold); border-radius: 6px; padding: 1px 5px; }
+.vwb-load-row .c {
+  display: grid; place-items: center; min-height: 40px; margin: 3px 1px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.025);
+  color: #fff; font: inherit; font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums lining-nums; cursor: pointer;
+}
+.vwb-load-row .c:disabled { cursor: default; }
+.vwb-load-row .c.rest:disabled { background: rgba(244, 114, 182, 0.06); }
+.vwb-load-row .c.l1, .vwb-load-legend .l1 { background: rgba(139, 124, 246, 0.42); }
+.vwb-load-row .c.l2, .vwb-load-legend .l2 { background: rgba(246, 196, 83, 0.62); color: #1b1330; }
+.vwb-load-row .c.l3, .vwb-load-legend .l3 { background: #f6c453; color: #1b1330; }
+.vwb-load-row .c.clash, .vwb-load-legend .clash { background: rgba(251, 113, 133, 0.75); color: #fff; }
+.vwb-load-row .c.today { box-shadow: inset 0 0 0 1.5px var(--vwb-gold); }
+.vwb-load-row .c.on { outline: 2px solid #fff; outline-offset: 1px; }
+.vwb-load-row .c:not(:disabled):hover { filter: brightness(1.2); }
+.vwb-load-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.76rem; color: #a39cc2; align-items: center; }
+.vwb-load-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.vwb-load-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.vwb-load-legend .mut { color: #6f688c; }
+
+@media (max-width: 720px) {
+  .vwb-calbar-t { display: none; }
+  .vwb-calbar .vwb-seg { display: flex; flex: 1 1 100%; }
+  .vwb-calbar .vwb-seg button { flex: 1 1 0; }
+  .vwb-calnav { flex: 1 1 100%; justify-content: center; }
+  /* на телефоне в клетке месяца вместо подписей — цветные полоски, список открывается по «ещё» */
+  .vwb-month-day { min-height: 64px; padding: 4px 3px; }
+  .vwb-month-chip { font-size: 0; padding: 0; height: 6px; border-left-width: 0; border-radius: 3px; }
+  .vwb-month-day.open .vwb-month-chip { font-size: 0.68rem; height: auto; padding: 2px 4px; white-space: normal; }
+  .vwb-month-num i { display: none; }
+  .vwb-month-more { font-size: 0.64rem; padding: 0; }
+  .vwb-load-row { grid-template-columns: 120px repeat(var(--n), 28px); }
+}
+button.vwb-month-num { width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.vwb-month-num:disabled { cursor: default; }

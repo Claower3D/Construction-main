@@ -5,6 +5,7 @@ import {
   dayNumber, isIso, addDays, todayIso, durationDays, formatDay, formatRange, isOverdue, suggestedStatus,
   buildTimeline, barPosition, brigadeConflicts, brigadeIssues, assignmentReport, projectSummary, shortName, nextId, importProblem, emptyProject,
   projectCompanies, workCompany, companySummary, mergeWorks, worksImportProblem, projectAnalytics,
+  monthGrid, monthTitle, shiftMonth, worksOnDay, loadMatrix,
 } from './vipSchedule.js';
 
 const project = () => ({
@@ -491,4 +492,41 @@ test('аналитика пустого проекта не падает', () =>
   assert.equal(a.total.donePct, 0);
   assert.deepEqual(a.brigades, []);
   assert.deepEqual(a.weeks, []);
+});
+
+// ── Виды календаря ──
+
+test('сетка месяца начинается с понедельника и закрывает месяц целыми неделями', () => {
+  const weeks = monthGrid('2026-11', { restDay: 0 }, '2026-11-30');
+  assert.equal(weeks.length, 6); // 1 ноября 2026 — воскресенье
+  assert.equal(weeks[0][0].iso, '2026-10-26');
+  assert.equal(weeks[0][6].iso, '2026-11-01');
+  assert.equal(weeks[0][0].out, true);
+  assert.equal(weeks[0][6].out, false);
+  assert.equal(weeks[0][6].rest, true); // выходной проекта — воскресенье
+  assert.equal(weeks[5][0].today, true);
+  assert.equal(weeks[5][6].iso, '2026-12-06');
+  assert.equal(monthTitle('2026-11'), 'Ноябрь 2026');
+  assert.equal(shiftMonth('2026-12', 1), '2027-01');
+  assert.equal(shiftMonth('2026-01', -1), '2025-12');
+});
+
+test('работы дня и загрузка бригад по дням', () => {
+  const p = {
+    companies: [{ id: 'own', name: 'QazGost' }, { id: 'cn', name: 'Китайцы' }],
+    brigades: [{ id: 'b1', name: 'Бригада 1' }, { id: 'b2', name: 'Пустая' }],
+    works: [
+      { id: 'w1', title: 'A', start: '2026-11-02', end: '2026-11-04', brigadeId: 'b1' },
+      { id: 'w2', title: 'B', start: '2026-11-03', end: '2026-11-03', brigadeId: 'b1' },
+      { id: 'w3', title: 'C', start: '2026-11-03', end: '2026-11-05', company: 'cn' },
+    ],
+  };
+  assert.deepEqual(worksOnDay(p.works, '2026-11-03').map((w) => w.id), ['w1', 'w2', 'w3']);
+  assert.deepEqual(worksOnDay(p.works, '2026-11-05').map((w) => w.id), ['w3']);
+  const days = ['2026-11-02', '2026-11-03', '2026-11-04'];
+  const rows = loadMatrix(p, p.works, days, 'brigade');
+  assert.deepEqual(rows.map((r) => [r.name, r.total, r.peak]), [['Бригада 1', 2, 2], ['Без бригады', 1, 1]]);
+  assert.deepEqual(rows[0].cells.map((c) => c.length), [1, 2, 1]);
+  const byCo = loadMatrix(p, p.works, days, 'company');
+  assert.deepEqual(byCo.map((r) => [r.name, r.total]), [['QazGost', 2], ['Китайцы', 1]]);
 });

@@ -249,6 +249,81 @@ export function projectSummary(project, today) {
   };
 }
 
+// ── Виды календаря: месяц сеткой и загрузка бригад ──
+
+/** «Ноябрь 2026» по строке «2026-11» */
+export function monthTitle(ym) {
+  const [y, m] = String(ym).split('-').map(Number);
+  const name = MONTHS[(m || 1) - 1] || '';
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${y}`;
+}
+
+/** Соседний месяц: shiftMonth('2026-12', 1) → '2027-01' */
+export function shiftMonth(ym, delta) {
+  const [y, m] = String(ym).split('-').map(Number);
+  const n = y * 12 + (m - 1) + delta;
+  return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Сетка месяца: недели с понедельника по воскресенье. День чужого месяца помечен out,
+ * выходной проекта — rest. Работы в сетку кладёт worksOnDay.
+ */
+export function monthGrid(ym, project, today) {
+  const first = `${ym}-01`;
+  const restDay = restDayOf(project);
+  const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const next = `${shiftMonth(ym, 1)}-01`;
+  let cur = addDays(first, -lead);
+  const weeks = [];
+  while (cur < next) {
+    const week = [];
+    for (let i = 0; i < 7; i += 1) {
+      const wd = new Date(`${cur}T00:00:00Z`).getUTCDay();
+      week.push({ iso: cur, day: Number(cur.slice(8)), out: cur.slice(0, 7) !== ym, rest: wd === restDay, today: cur === today });
+      cur = addDays(cur, 1);
+    }
+    weeks.push(week);
+  }
+  return weeks;
+}
+
+/** Работы, которые идут в этот день (по плановым датам), в порядке начала */
+export function worksOnDay(works, iso) {
+  return (works || [])
+    .filter((w) => isIso(w.start) && isIso(w.end) && w.start <= iso && iso <= w.end)
+    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+}
+
+/**
+ * Загрузка по дням: строки — бригады (by = 'brigade') или компании (by = 'company'),
+ * в ячейке — работы этой строки в этот день. Пустые строки не показываются,
+ * работы без бригады собраны в строку «Без бригады».
+ */
+export function loadMatrix(project, works, days, by = 'brigade') {
+  const rows = new Map();
+  const row = (key, name, color) => {
+    if (!rows.has(key)) rows.set(key, { key, name, color: color || '', total: 0, peak: 0, cells: days.map(() => []) });
+    return rows.get(key);
+  };
+  if (by === 'company') projectCompanies(project).forEach((c) => row(c.id, c.name, c.color));
+  else ((project && project.brigades) || []).forEach((b) => row(b.id, b.name || 'Бригада'));
+  const known = new Set(rows.keys());
+  for (const w of works || []) {
+    if (!isIso(w.start) || !isIso(w.end)) continue;
+    let r;
+    if (by === 'company') r = rows.get(workCompany(project, w).id);
+    else r = known.has(w.brigadeId) ? rows.get(w.brigadeId) : row('-', 'Без бригады');
+    if (!r) continue;
+    let hit = false;
+    days.forEach((d, i) => { if (w.start <= d && d <= w.end) { r.cells[i].push(w.id); hit = true; } });
+    if (hit) r.total += 1;
+  }
+  const out = [...rows.values()].filter((r) => r.total);
+  out.forEach((r) => { r.peak = Math.max(0, ...r.cells.map((c) => c.length)); });
+  return out;
+}
+
 // ── Аналитика ──
 // Один и тот же набор цифр считается по любому разрезу: по компании, по бригаде,
 // по разделу (месту работ). Так владелец видит и общую картину, и каждую бригаду отдельно.
