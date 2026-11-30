@@ -14,7 +14,8 @@ const ROLES = [
   { key: 'manager', label: 'Менеджер' },
   { key: 'customer', label: 'Заказчик' },
 ];
-const ROLE_RU = { ...Object.fromEntries(ROLES.map((r) => [r.key, r.label])), admin: 'Администратор' };
+const ALL_ROLES = [...ROLES, { key: 'admin', label: 'Администратор' }];
+const ROLE_RU = Object.fromEntries(ALL_ROLES.map((r) => [r.key, r.label]));
 const COMPANY_TYPES = ['Подрядчик', 'Субподрядчик', 'Поставщик', 'Проектная организация', 'Заказчик'];
 const EMPTY_USER = { name: '', email: '', role: 'executor', phone: '', city: '', companyId: '' };
 const EMPTY_COMPANY = { name: '', bin: '', city: '', phone: '', director: '', type: 'Подрядчик' };
@@ -102,6 +103,18 @@ export default function AdminTeamPanel({ readOnly = false }) {
     } catch (err) { setError(err.message); }
   };
 
+  const changeRole = async (u, nextRole) => {
+    if (!nextRole || nextRole === u.role) return;
+    try {
+      await api('PATCH', `/api/v1/admin/users/${encodeURIComponent(u.id)}`, { role: nextRole });
+      setNote({
+        title: 'Роль изменена',
+        text: `${u.name || u.email}: теперь «${ROLE_RU[nextRole] || nextRole}». Текущие сессии пользователя сброшены — при следующем входе он попадёт в новый кабинет.`,
+      });
+      await load();
+    } catch (err) { setError(err.message); }
+  };
+
   const field = (form, set, name, label, props = {}) => (
     <label className="atp-field">
       <span>{label}</span>
@@ -163,7 +176,7 @@ export default function AdminTeamPanel({ readOnly = false }) {
             <input className="atp-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск: ФИО, логин, телефон, фирма" aria-label="Поиск пользователя" />
             <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Роль">
               <option value="">Все роли</option>
-              {[...ROLES, { key: 'admin', label: 'Администратор' }].map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+              {ALL_ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
             </select>
             {!readOnly && <button type="button" className="atp-btn atp-btn--gold" onClick={() => { setUserForm({ ...EMPTY_USER }); setCompanyForm(null); }}>+ Добавить работника</button>}
           </div>
@@ -205,7 +218,12 @@ export default function AdminTeamPanel({ readOnly = false }) {
                 <tr key={u.id}>
                   <td><strong>{u.name || '—'}</strong>{u.phone ? <div className="atp-sub">{u.phone}</div> : null}</td>
                   <td>{u.email}</td>
-                  <td>{ROLE_RU[u.role] || u.role}</td>
+                  <td>
+                    <select value={u.role || ''} onChange={(e) => changeRole(u, e.target.value)} aria-label={`Роль: ${u.name || u.email}`} disabled={readOnly}>
+                      {ALL_ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                      {u.role && !ROLE_RU[u.role] && <option value={u.role}>{u.role}</option>}
+                    </select>
+                  </td>
                   <td>
                     <select value={u.companyId || ''} onChange={(e) => moveUser(u, e.target.value)} aria-label={`Фирма: ${u.name || u.email}`} disabled={readOnly}>
                       <option value="">Без фирмы</option>
