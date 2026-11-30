@@ -7,6 +7,7 @@ import './MaterialsMarketplacePage.css';
 import './marketplace-refresh.css';
 import MarketBackdrop from './MarketBackdrop';
 import { SupplierPanel, useMaterialOffers } from './MaterialOffersPanel';
+import MarketplaceSearchPanel from './MarketplaceSearchPanel';
 import './marketplace-lux.css';
 
 // ── Каталог цен API: GET /api/v1/prices?type=material (10 000+ позиций) ──
@@ -1252,6 +1253,13 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           <span>🏭 Я поставщик</span>
         </button>
 
+        <button
+          className={`mmp-tab-btn ${activeTab === 'world' ? 'active' : ''}`}
+          onClick={() => setActiveTab('world')}
+        >
+          <span>🌍 Площадки мира</span>
+        </button>
+
         <button 
           className="mmp-tab-btn"
           onClick={() => setIsCartOpen(true)}
@@ -1652,6 +1660,10 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
             </div>
           </div>
         </div>
+      )}
+
+      {activeTab === 'world' && (
+        <div className="mmp-content"><MarketplaceSearchPanel /></div>
       )}
 
       {activeTab === 'supplier' && (

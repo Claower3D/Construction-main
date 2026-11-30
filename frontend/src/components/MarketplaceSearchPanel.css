@@ -1,0 +1,60 @@
+/* Поиск материала по площадкам мира */
+.mps { display: flex; flex-direction: column; gap: 14px; color: #f3f1f9; }
+.mps-head h3 { margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; }
+.mps-head p { margin: 0; max-width: 760px; font-size: 0.88rem; line-height: 1.5; color: #a79fc4; }
+
+.mps-form { display: flex; gap: 10px; flex-wrap: wrap; }
+.mps-input {
+  flex: 1 1 340px; min-width: 0; height: 46px; padding: 0 16px; border-radius: 12px;
+  border: 1px solid rgba(189, 178, 230, 0.25); background: rgba(12, 9, 30, 0.6); color: #fff; font: inherit; font-size: 1rem;
+}
+.mps-input::placeholder { color: #6f688c; }
+.mps-input:focus-visible { outline: 2px solid #f6c453; outline-offset: 1px; }
+.mps-go {
+  height: 46px; padding: 0 24px; border: 0; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(180deg, #f8d27a, #e5a03a); color: #2a1a02; font: inherit; font-size: 0.95rem; font-weight: 800;
+}
+.mps-go:disabled { opacity: 0.45; cursor: default; }
+
+.mps-chips, .mps-regions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.mps-chips button, .mps-regions button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(189, 178, 230, 0.22); background: rgba(255, 255, 255, 0.04); color: #cfc9e6; font: inherit; font-size: 0.82rem; font-weight: 600;
+}
+.mps-chips button:hover, .mps-regions button:hover { color: #fff; border-color: rgba(246, 196, 83, 0.45); }
+.mps-chips button.on, .mps-regions button.on { background: linear-gradient(180deg, #f8d27a, #e5a03a); border-color: transparent; color: #2a1a02; font-weight: 800; }
+.mps-regions { padding-top: 2px; border-top: 1px solid rgba(189, 178, 230, 0.12); }
+.mps-count { margin-left: auto; font-size: 0.78rem; color: #8a82a8; }
+
+.mps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
+.mps-card {
+  display: flex; flex-direction: column; gap: 3px; padding: 13px 15px; border-radius: 14px; text-decoration: none;
+  border: 1px solid rgba(189, 178, 230, 0.18); background: rgba(12, 9, 30, 0.55); color: #f3f1f9; min-width: 0;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.mps-card:hover { transform: translateY(-2px); border-color: rgba(246, 196, 83, 0.5); }
+.mps-card:focus-visible { outline: 2px solid #f6c453; outline-offset: 2px; }
+.mps-card.local { border-color: rgba(52, 211, 153, 0.3); }
+.mps-flag { font-size: 1.5rem; line-height: 1; }
+.mps-name { font-size: 1rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mps-note { font-size: 0.76rem; color: #a79fc4; line-height: 1.35; min-height: 2.1em; }
+.mps-open { margin-top: 4px; font-size: 0.8rem; font-weight: 700; color: #f6c453; }
+
+.mps-ours { border: 1px solid rgba(52, 211, 153, 0.3); border-radius: 14px; padding: 13px 15px; background: rgba(16, 185, 129, 0.06); }
+.mps-ours h4 { margin: 0 0 9px; font-size: 0.98rem; font-weight: 800; color: #6ee7b7; }
+.mps-ours-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 9px; }
+.mps-offer { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 11px; background: rgba(12, 9, 30, 0.5); border: 1px solid rgba(189, 178, 230, 0.14); }
+.mps-offer b { font-size: 0.88rem; font-weight: 700; }
+.mps-offer .price { font-size: 1rem; font-weight: 800; color: #6ee7b7; font-variant-numeric: tabular-nums; }
+.mps-offer .meta { font-size: 0.76rem; color: #a79fc4; }
+
+.mps-empty { padding: 40px 16px; text-align: center; color: #8a82a8; border: 1px dashed rgba(189, 178, 230, 0.2); border-radius: 14px; }
+.mps-foot { margin: 0; font-size: 0.78rem; line-height: 1.55; color: #8a82a8; border-top: 1px solid rgba(189, 178, 230, 0.12); padding-top: 11px; }
+
+@media (max-width: 640px) {
+  .mps-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .mps-card { padding: 11px 12px; }
+  .mps-count { margin-left: 0; flex-basis: 100%; }
+  .mps-chips { max-height: 92px; overflow-y: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .mps-card { transition: none; } .mps-card:hover { transform: none; } }
