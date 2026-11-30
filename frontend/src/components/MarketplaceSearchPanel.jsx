@@ -17,6 +17,16 @@ import './MarketplaceSearchPanel.css';
 
 const money = (n) => `${Math.round(Number(n) || 0).toLocaleString('ru-RU')} ₸`;
 
+function storesWord(n) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'площадка';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'площадки';
+  return 'площадок';
+}
+
+const CAT_LABEL = Object.fromEntries(WORLD_CATEGORIES.map((c) => [c.id, `${c.icon} ${c.label}`]));
+
 const CATEGORY_IMG_MAP = [
   [/jbi/, '/images/products/zhbi.jpg'],
   [/mix|plaster|screed|putty|cement/, '/images/products/cement.jpg'],
@@ -158,13 +168,13 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
   // Главная площадка для кнопки «Заказать» на карточке (первая подходящая из выбранных стран)
   const primaryStore = filteredMarketplaces[0] || MARKETPLACES[0];
 
-  // Быстрые площадки на карточке (4 топовые для выбранных стран)
+  // Быстрые площадки на карточке (3 читаемые строки без обрезки названий)
   const cardStores = useMemo(() => {
     const quick = quickMarketplaces(regions);
     const list = speedFilter === 'all'
       ? quick
       : quick.filter((m) => estimateDelivery(m, cityId).speed === speedFilter);
-    return (list.length ? list : filteredMarketplaces).slice(0, 4);
+    return (list.length ? list : filteredMarketplaces).slice(0, 3);
   }, [regions, speedFilter, cityId, filteredMarketplaces]);
 
   // Карточки каталога: популярные + результаты базы QazGost
@@ -180,7 +190,7 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
         priceKzt: m.priceKzt,
         unit: m.unit,
         img: m.img,
-        source: 'Популярный товар',
+        badge: CAT_LABEL[m.cat] || '📦 Материал',
       }));
 
     if (!query) return curated;
@@ -194,7 +204,7 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
         priceKzt: 0,
         unit: 'шт',
         img: guessImage('', query),
-        source: 'Глобальный запрос',
+        badge: '🔍 Глобальный поиск',
       }];
     }
     return combined.slice(0, 18);
@@ -452,60 +462,69 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
               const primaryHref = searchUrl(primaryStore, prod.searchTerm);
               return (
                 <article key={prod.id} className="mps-prod-card">
-                  <div className="mps-prod-top">
-                    <img src={prod.img} alt={prod.title} className="mps-prod-img" loading="lazy" />
-                    <div className="mps-prod-info">
-                      <span className="mps-prod-src">{prod.source}</span>
-                      <h5 className="mps-prod-title" title={prod.title}>{prod.title}</h5>
-                      <div className="mps-prod-price-row">
-                        {prod.priceKzt > 0 ? (
-                          <span className="mps-prod-price">~{money(prod.priceKzt)} <small>/ {prod.unit}</small></span>
-                        ) : (
-                          <span className="mps-prod-price-ask">Цена на странице площадки</span>
-                        )}
-                      </div>
+                  <div className="mps-prod-hero">
+                    <img src={prod.img} alt={prod.title} className="mps-prod-hero-img" loading="lazy" />
+                    <div className="mps-prod-hero-fade" aria-hidden="true" />
+                    <span className="mps-prod-cat-pill">{prod.badge || prod.source || '📦 Материал'}</span>
+                    <span className={`mps-prod-eta-pill is-${primaryEta.speed}`}>
+                      {primaryEta.icon} от {primaryEta.label}
+                    </span>
+                  </div>
+
+                  <div className="mps-prod-body">
+                    <h5 className="mps-prod-title" title={prod.title}>{prod.title}</h5>
+
+                    <div className="mps-prod-price-row">
+                      {prod.priceKzt > 0 ? (
+                        <span className="mps-prod-price">~{money(prod.priceKzt)} <small>/ {prod.unit}</small></span>
+                      ) : (
+                        <span className="mps-prod-price-ask">Цена на странице площадки</span>
+                      )}
+                      <span className="mps-prod-city-tag">📍 {activeCity.name}</span>
                     </div>
-                  </div>
 
-                  <div className="mps-prod-links">
-                    {cardStores.map((m) => {
-                      const href = searchUrl(m, prod.searchTerm);
-                      const d = estimateDelivery(m, cityId);
-                      return (
-                        <a
-                          key={m.id}
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`mps-store-btn is-${d.speed}`}
-                          title={`Заказать «${prod.title}» на ${m.name} · Доставка в ${activeCity.name}: ${d.label}`}
+                    <div className="mps-prod-links">
+                      {cardStores.map((m) => {
+                        const href = searchUrl(m, prod.searchTerm);
+                        const d = estimateDelivery(m, cityId);
+                        return (
+                          <a
+                            key={m.id}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`mps-store-row is-${d.speed}`}
+                            title={`Заказать «${prod.title}» на ${m.name} · Доставка в ${activeCity.name}: ${d.label}`}
+                          >
+                            <span className="mps-store-name">
+                              <span aria-hidden="true">{m.flag}</span>
+                              <b>{m.name}</b>
+                            </span>
+                            <span className="mps-store-eta">{d.icon} {d.label} ↗</span>
+                          </a>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mps-prod-footer">
+                      <a
+                        href={primaryHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mps-order-btn"
+                      >
+                        Заказать на {primaryStore.name} →
+                      </a>
+                      {filteredMarketplaces.length > cardStores.length && (
+                        <button
+                          type="button"
+                          className="mps-prod-all-btn"
+                          onClick={() => setModalProduct(prod)}
                         >
-                          <span className="mps-store-left">
-                            <span aria-hidden="true">{m.flag}</span>
-                            <b>{m.name}</b>
-                          </span>
-                          <span className="mps-store-eta">{d.icon} {d.label} ↗</span>
-                        </a>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mps-prod-footer">
-                    <a
-                      href={primaryHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mps-order-btn"
-                    >
-                      Заказать на {primaryStore.name} ({primaryEta.label}) →
-                    </a>
-                    <button
-                      type="button"
-                      className="mps-prod-all-btn"
-                      onClick={() => setModalProduct(prod)}
-                    >
-                      Все {filteredMarketplaces.length} площадок
-                    </button>
+                          Ещё {filteredMarketplaces.length - cardStores.length} {storesWord(filteredMarketplaces.length - cardStores.length)} · все сроки
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </article>
               );
