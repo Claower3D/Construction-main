@@ -18,13 +18,15 @@ export const ASSISTANT_NAME = 'LinkVeAI';
 const OLD_GREETING = 'Сәлем! Я ИИ-ассистент QazGost. Подскажу цены на работы и материалы, посчитаю смету по фото, найду бригаду или спецтехнику. С чего начнём?';
 const GREETING = {
   role: 'assistant',
-  content: 'Сәлем! Я LinkVeAI — ИИ-ассистент QazGost. Подскажу цены на работы и материалы, посчитаю смету по фото, найду бригаду или спецтехнику. С чего начнём?',
+  content: 'Сәлем! Я LinkVeAI — ИИ-ассистент QazGost. Отвечу на любой вопрос по сайту, сделаю просчёт ремонта или сметы, найду нужный товар на 47 маркетплейсах мира (Kaspi, AliExpress, Temu, WB, Ozon и др.) со сроками доставки, подберу бригаду или спецтехнику. С чего начнём?',
 };
 const QUICK = [
-  'Сколько стоит стяжка пола?',
+  'Посчитай ремонт квартиры 60 м² в Алматы',
+  'Где купить дверную ручку (Kaspi / Ali / Temu)?',
+  'Сроки доставки с AliExpress и Temu в Караганду',
+  'Сколько стоит стяжка пола 50 м²?',
   'Смета по фото — как это работает?',
-  'Нужна бригада на ремонт',
-  'На стене трещина, что делать?',
+  'Какие роли и приложения есть на сайте?',
 ];
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,9 +84,9 @@ function CraneIcon(props) {
 
 // Панель-кольцо, которую ассистент вращает рукой. Каждая плитка — раздел платформы.
 const TILES = [
-  { Icon: Calculator, label: 'Калькулятор', ask: 'Как посчитать сечение кабеля и отопление?' },
+  { Icon: Calculator, label: 'Калькулятор', ask: 'Посчитай ремонт квартиры 60 м² в Алматы' },
   { Icon: HardHat, label: 'Бригады', ask: 'Нужна бригада на ремонт' },
-  { Icon: Layers, label: 'Материалы', ask: 'Сколько стоит цемент М500?' },
+  { Icon: Layers, label: 'Маркетплейсы', ask: 'Где купить дверную ручку и какие сроки доставки?' },
   { Icon: CraneIcon, label: 'Спецтехника', ask: 'Сколько стоит экскаватор на смену?' },
   { Icon: ClipboardList, label: 'Смета по фото', ask: 'Смета по фото — как это работает?' },
   { Icon: TrendingUp, label: 'Цены', ask: 'Сколько стоит штукатурка стен 60 м²?' },
@@ -465,7 +467,7 @@ export default function AiAssistantWidget() {
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={listening ? 'Говорите…' : 'Спросите про цены, смету, бригаду…'}
+              placeholder={listening ? 'Говорите…' : 'Спросите про сайт, смету, маркетплейсы, цены…'}
               aria-label="Сообщение для LinkVeAI"
               maxLength={1000}
             />

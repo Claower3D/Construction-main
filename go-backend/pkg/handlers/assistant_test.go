@@ -78,3 +78,26 @@ func TestAssistantLangHint(t *testing.T) {
 		t.Fatal("en: нет просьбы отвечать по-английски")
 	}
 }
+
+func TestAssistantDetectCityAndEstimate(t *testing.T) {
+	if got := detectCity("посчитай ремонт 60 м2 в Астане", "Алматы"); got != "Астана" {
+		t.Fatalf("ожидали Астана, получили %q", got)
+	}
+	if got := detectCity("доставка в Караганду", ""); got != "Караганда" {
+		t.Fatalf("ожидали Караганда, получили %q", got)
+	}
+	est := buildQuickEstimateContext("Посчитай ремонт квартиры 60 м² в Алматы", "Алматы")
+	if !strings.Contains(est, "Эконом") || !strings.Contains(est, "Стандарт") || !strings.Contains(est, "Премиум") {
+		t.Fatalf("ожидали 3 варианта сметы, получили: %s", est)
+	}
+}
+
+func TestAssistantMarketplaceLinksAndDelivery(t *testing.T) {
+	mkt := buildMarketplaceContext("Где купить дверную ручку в Караганде?", "Караганда")
+	if !strings.Contains(mkt, "kaspi.kz") || !strings.Contains(mkt, "aliexpress.com") || !strings.Contains(mkt, "temu.com") {
+		t.Fatalf("ожидали прямые ссылки на Kaspi/AliExpress/Temu, получили: %s", mkt)
+	}
+	if !strings.Contains(mkt, "Караганда") || !strings.Contains(mkt, "дн.") {
+		t.Fatalf("ожидали город и сроки доставки, получили: %s", mkt)
+	}
+}
