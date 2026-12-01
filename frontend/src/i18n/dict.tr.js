@@ -247,7 +247,7 @@ export const T = {"сметы и дефектоскопия по нормам Р
 "Трещины, сколы, протечки":"Çatlaklar, kopmalar, sızıntılar",
 "Трещины на фото отмечаются рамкой, к акту добавляются норматив, описание и цена ремонта.":"Fotoğraftaki çatlaklar çerçeveyle işaretlenir; rapora standart, açıklama ve onarım fiyatı eklenir.",
 "Трещины на фото отмечаются рамкой, к акту добавляются норматив, описание и цена ремонта":"Fotoğraftaki çatlaklar çerçeveyle işaretlenir; rapora standart, açıklama ve onarım fiyatı eklenir",
-"Нейросеть YOLO26":"YOLO26 yapay sinir ağı",
+"Нейросеть QazGost":"QazGost yapay sinir ağı",
 "Нейросеть YOLO{n}":"YOLO{n} yapay sinir ağı",
 "Нейросеть считает работы и находит дефекты":"Yapay sinir ağı işleri hesaplar ve kusurları bulur",
 "Прозрачные расчёты":"Şeffaf hesaplar",

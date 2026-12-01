@@ -7,7 +7,7 @@ const SIZE = 512;
 // отделки, 8 плесень, 9 сучок, 10 царапина, 11 вмятина.
 // Порог 0,25 для трещин: на отложенных фото бетона точность 0,97, полнота 0,81; по всем материалам — 0,95 и 0,57.
 export const DEFAULT_CONF = 0.25;
-export const MODEL_INFO = { name: 'QazGost YOLO26n', precision: 0.95, recall: 0.57, classes: 'трещины' };
+export const MODEL_INFO = { name: 'QazGost AI', precision: 0.95, recall: 0.57, classes: 'трещины' };
 // Прежняя модель (только трещины, порог 0,4) — второе мнение при разборе фото
 export const LEGACY_CONF = 0.4;
 

@@ -247,7 +247,7 @@ export const T = {"сметы и дефектоскопия по нормам Р
 "Трещины, сколы, протечки":"Risse, Abplatzungen, Leckagen",
 "Трещины на фото отмечаются рамкой, к акту добавляются норматив, описание и цена ремонта.":"Risse werden auf dem Foto eingerahmt; das Protokoll enthält Norm, Beschreibung und Reparaturpreis.",
 "Трещины на фото отмечаются рамкой, к акту добавляются норматив, описание и цена ремонта":"Risse werden auf dem Foto eingerahmt; das Protokoll enthält Norm, Beschreibung und Reparaturpreis",
-"Нейросеть YOLO26":"Neuronales Netz YOLO26",
+"Нейросеть QazGost":"Neuronales Netz QazGost",
 "Нейросеть YOLO{n}":"Neuronales Netz YOLO{n}",
 "Нейросеть считает работы и находит дефекты":"Das neuronale Netz berechnet Arbeiten und findet Mängel",
 "Прозрачные расчёты":"Transparente Berechnungen",

@@ -1713,7 +1713,7 @@ export default function DefectInspectorPage({ onBack, hideHeader = false, onOpen
                             <span className={`di-sev-chip ${sv.cls}`}>{sv.label} риск</span>
                             <span className="qg-chip">{pct !== null ? `уверенность ${pct}%` : marker.model === 'manual' ? 'отмечена вручную' : marker.model === 'vision' ? 'распознано ИИ-моделью зрения' : marker.model === 'description' ? 'по описанию, не по фото' : 'оценка, требует проверки'}</span>
                             {marker.model && (
-                              <span className="qg-chip">модель: {marker.model === 'yolo-browser' ? 'QazGost YOLO26n на устройстве' : marker.model === 'manual' ? 'измерение по отметке' : marker.model === 'vision' ? `${report.detectorName || 'OpenAI'} + измерение по фото` : marker.model === 'description' ? 'нет' : marker.model}{marker.model === 'yolo' && report.detectorName ? ` (${report.detectorName})` : ''}</span>
+                              <span className="qg-chip">модель: {marker.model === 'yolo-browser' ? 'QazGost AI на устройстве' : marker.model === 'manual' ? 'измерение по отметке' : marker.model === 'vision' ? `${report.detectorName || 'QazGost AI'} + измерение по фото` : marker.model === 'description' ? 'нет' : marker.model}{marker.model === 'yolo' && report.detectorName ? ` (${report.detectorName})` : ''}</span>
                             )}
                             {marker.photoIndex !== undefined && <span className="qg-chip">фото {marker.photoIndex + 1}</span>}
                             {marker.length_mm ? <span className="qg-chip qg-chip--info">длина ≈ {marker.length_mm} мм</span> : marker.length_rel ? <span className="qg-chip qg-chip--info">длина ≈ {Math.round(marker.length_rel * 100)}% кадра</span> : null}

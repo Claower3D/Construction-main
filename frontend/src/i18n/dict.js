@@ -219,7 +219,7 @@ export const DICT = {
   'Трещины по фото': ['Фото бойынша жарықшақтар', 'Cracks from photos'],
   'Трещины, сколы, протечки': ['Жарықшақтар, сынықтар, ағып кетулер', 'Cracks, chips, leaks'],
   'Трещины на фото отмечаются рамкой, к акту добавляются норматив, описание и цена ремонта.': ['Фотодағы жарықшақтар жақтаумен белгіленеді, актіге норматив, сипаттама және жөндеу бағасы қосылады.', 'Cracks are outlined on the photo; the report adds the standard, a description and the repair price.'],
-  'Нейросеть YOLO26': ['YOLO26 нейрожелісі', 'YOLO26 neural network'],
+  'Нейросеть QazGost': ['QazGost нейрожелісі', 'QazGost neural network'],
   'Нейросеть считает работы и находит дефекты': ['Нейрожелі жұмыстарды есептеп, ақауларды табады', 'The neural network counts work and finds defects'],
   'Прозрачные расчёты': ['Ашық есептеулер', 'Transparent calculations'],
   'Прозрачные цены 2026': ['2026 жылғы ашық бағалар', 'Transparent 2026 prices'],
