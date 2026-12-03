@@ -381,6 +381,22 @@ test('работы на полу не лежат на краю выступа: �
   assert.equal(floorRise(p.get('r').x, p.get('r').z), HANGAR.step.height); // рельсы — на плите
 });
 
+test('много однотипных внутренних работ (короба, пины, лестницы) не вылетают за стены ангара', () => {
+  const works = [
+    ...Array.from({ length: 10 }, (_, i) => ({ id: `b${i}`, title: `Короб №${i + 1}`, shape: 'box' })),
+    ...Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, title: `Работа №${i + 1}`, shape: 'pin' })),
+    ...Array.from({ length: 4 }, (_, i) => ({ id: `s${i}`, title: `Лестничный марш №${i + 1}`, shape: 'stairs' })),
+  ];
+  const places = projectPlaces(works);
+  for (const [id, pl] of places) {
+    assert.ok(pl.x > 0 && pl.x < HANGAR.length, `${id} вылетел по x: ${pl.x}`);
+    assert.ok(pl.z > 0 && pl.z < HANGAR.width, `${id} вылетел по z: ${pl.z}`);
+    if (pl.shape === 'stairs') {
+      assert.ok(pl.x <= HANGAR.length - 16, `${id} лестница вылазит за восточный торец: x=${pl.x}`);
+    }
+  }
+});
+
 // ── Компании на объекте ──
 
 test('без списка компаний вся работа считается своей: одна компания', () => {

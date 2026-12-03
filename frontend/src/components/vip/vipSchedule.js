@@ -800,12 +800,49 @@ export function projectPlaces(works) {
       const n = taken.get(key) || 0;
       taken.set(key, n + 1);
       if (n && !['storm', 'sewer', 'heating', 'sheet_roof', 'frame'].includes(shape)) {
-        const [dx, dz] = floor === 2 ? [4, 0] : SHAPE_NEXT[shape] || [13, 0];
-        x += dx * n; z += dz * n;
+        if (floor === 2) {
+          x += 4 * n;
+        } else if (shape === 'box') {
+          // раскладываем короба аккуратной сеткой внутри цеха (3 ряда поперёк, затем шаг вдоль)
+          const row = n % 3;
+          const col = Math.floor(n / 3);
+          x = SHAPE_SPOT.box[0] + col * 10;
+          z = SHAPE_SPOT.box[1] - row * 8;
+        } else if (shape === 'stairs') {
+          // у маршей длина ~15 м — сдвигаем внутри цеха, не выходя за восточную стену
+          const col = n % 2;
+          const row = Math.floor(n / 2);
+          x = SHAPE_SPOT.stairs[0] + col * 14;
+          z = SHAPE_SPOT.stairs[1] - row * 5;
+        } else if (shape === 'pin') {
+          // отметки мест раскладываем по рядам внутри ангара (не улетают за Восток)
+          const col = n % 5;
+          const row = Math.floor(n / 5);
+          x = 12 + col * 13;
+          z = 12.5 + ((row % 2 === 0 ? -1 : 1) * Math.ceil(row / 2) * 4.5);
+        } else {
+          const [dx, dz] = SHAPE_NEXT[shape] || [13, 0];
+          x += dx * n; z += dz * n;
+        }
       }
       if (floor === 2) { // второй этаж есть только на этажерке
         x = Math.max(HANGAR_INNER.mezzFrom + 1.5, Math.min(HANGAR_INNER.mezzTo - 1.5, x));
         z = Math.max(HANGAR_INNER.mezzZ + 1.5, Math.min(HANGAR_INNER.mezzZ + HANGAR_INNER.mezzW - 1.5, z));
+      } else if (floor === 1 && !OUTSIDE.has(shape)) {
+        // жёсткие границы внутри стен ангара, чтобы ни одна фигура не вылетала наружу
+        const maxX = shape === 'stairs' ? HANGAR.length - 18 : shape === 'rails' ? HANGAR.length - 16 : HANGAR.length - 3.5;
+        const minX = shape === 'rails' ? 16 : 2.2;
+        const maxZ = shape === 'stairs' ? HANGAR.width - 4.5 : HANGAR.width - 2.5;
+        const minZ = 2.5;
+        // если шаг вдоль увёл за край — переносим в следующий ряд поперёк
+        if (x > maxX && shape !== 'box' && shape !== 'stairs' && shape !== 'pin') {
+          const span = Math.max(10, maxX - minX);
+          const wrap = Math.floor((x - minX) / span);
+          x = minX + ((x - minX) % span);
+          z = Math.max(minZ, Math.min(maxZ, z - wrap * 4.5));
+        }
+        x = Math.max(minX, Math.min(maxX, x));
+        z = Math.max(minZ, Math.min(maxZ, z));
       }
     }
     const where = shape === 'stairs' ? 'внутри здания' : floor ? `${floor} этаж` : OUTSIDE.has(shape) ? 'снаружи здания' : shape === 'sheet_roof' ? 'верх здания' : shape === 'sheet_wall' ? 'снаружи здания' : shape === 'heating' ? 'вдоль стен' : 'здание';

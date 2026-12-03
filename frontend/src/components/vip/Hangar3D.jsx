@@ -34,7 +34,7 @@ function label(source, color = '#e9e5f7') {
   const tex = new THREE.CanvasTexture(c);
   // sizeAttenuation: false — подпись одного размера на экране, где бы ни стояла камера
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
-  s.scale.set(0.115 * (c.width / 256), 0.043, 1);
+  s.scale.set(0.088 * (c.width / 256), 0.033, 1);
   s.renderOrder = 10;
   return s;
 }
@@ -519,17 +519,22 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     sky.rotation.x = -Math.PI / 2; sky.position.set(0, ridge + 0.62, 0);
     scene.add(sky); skins.push(sky);
 
-    // размеры и стороны света
+    // размеры и стороны света (разнесены, чтобы подписи не наезжали друг на друга)
     const dm = new THREE.LineBasicMaterial({ color: 0xfcd34d });
-    scene.add(dimLine(V(-hl, 0.3, hw + 6), V(hl, 0.3, hw + 6), dm), dimLine(V(hl + 6, 0.3, -hw), V(hl + 6, 0.3, hw), dm), dimLine(V(hl + 6, 0, hw), V(hl + 6, eave, hw), dm), dimLine(V(hl + 6, 0, 0), V(hl + 6, ridge, 0), dm));
-    put(label(`${L} м`, '#fcd34d'), 0, 2.4, hw + 8);
-    put(label(`${Wd} м`, '#fcd34d'), hl + 8, 2.4, 0);
-    put(label(`${eave} м`, '#fcd34d'), hl + 8, eave * 0.5, hw + 1);
-    put(label(`${ridge} м`, '#fcd34d'), hl + 8, ridge + 2.4, 0);
-    put(label('Север'), 0, 1.5, -hw - 14);
-    put(label('Юг'), 0, 1.5, hw + 15);
-    put(label('Запад'), -hl - 14, 1.5, 0);
-    put(label('Восток'), hl + 16, 1.5, 0);
+    scene.add(
+      dimLine(V(-hl, 0.3, hw + 5), V(hl, 0.3, hw + 5), dm),
+      dimLine(V(hl + 5, 0.3, -hw), V(hl + 5, 0.3, hw), dm),
+      dimLine(V(hl + 5, 0, hw), V(hl + 5, eave, hw), dm),
+      dimLine(V(-hl - 5, 0, 0), V(-hl - 5, ridge, 0), dm),
+    );
+    put(label(`${L} м`, '#fcd34d'), 0, 1.8, hw + 7.5);
+    put(label(`${Wd} м`, '#fcd34d'), hl + 7.5, 1.8, 0);
+    put(label(`${eave} м`, '#fcd34d'), hl + 7.5, eave * 0.55, hw + 1.5);
+    put(label(`${ridge} м`, '#fcd34d'), -hl - 7.5, ridge + 1.5, 0);
+    put(label('Север'), 0, 1.5, -hw - 13);
+    put(label('Юг'), 0, 1.5, hw + 17);
+    put(label('Запад'), -hl - 16, 1.5, 0);
+    put(label('Восток'), hl + 17, 1.5, 0);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     const home = V(0, 9, 0);
