@@ -1,0 +1,17 @@
+8252|Somente leitura: as alterações são feitas pelo administrador
+8253|Você tem acesso somente leitura: as alterações são feitas pelo administrador
+8254|Somente leitura.
+8255|Visualiza o projeto completo; as alterações são feitas pelo administrador e pelo gerente.
+8256|Visualiza o painel administrativo; os usuários, perfis e empresas são alterados pelo administrador.
+8257|Quando o administrador adicionar um projeto, ele aparecerá aqui. Você tem acesso somente leitura.
+4424|Projeto e dados
+8258|abrir a equipe
+8259|Ver tudo
+8260|vê tudo
+8261|ativado
+8262|Acesso de leitura concedido
+8263|Acesso de leitura revogado
+8264|A pessoa visualiza o módulo Incorporadora e o painel administrativo, mas não pode alterar nada. A atualização chega em um minuto.
+8265|O acesso é revogado imediatamente, mesmo que a pessoa esteja no painel agora.
+8266|Acesso para o administrador, o gerente e quem possui acesso de leitura. A conta é a mesma de qazgost.kz.
+8267|Visualiza o módulo Incorporadora e o painel administrativo, mas não pode alterar nada

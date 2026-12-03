@@ -1,0 +1,270 @@
+260|Bloco de concreto celular autoclavado D500 600×300×200
+261|Argamassa colante para concreto celular, 25 kg
+262|Tela de basalto para reforço
+263|Alvenaria de blocos com reforço
+264|Telhado de duas águas em telha metálica 0,5 mm
+265|Telha metálica «Monterrey» 0,5 mm
+266|Madeira de pinho 50×150 mm para caibros do telhado
+267|Membrana de alta permeabilidade ao vapor
+268|Montagem da estrutura do telhado e ripamento
+269|Contrapiso
+270|Contrapiso semisseco com fibra, 60 mm
+271|Cimento PC-500 D0 e areia lavada
+272|Fibra de polipropileno 12 mm
+273|Plastificante para piso aquecido
+274|Execução mecanizada com desempeno mecânico
+275|Alvenaria
+276|Cobertura
+277|Fundação
+278|Fachada
+279|Apartamento, Syganak 18
+280|Banheiro, Kenesary 4
+281|Calcule seu orçamento em um minuto
+282|Informe os parâmetros e obtenha uma referência com preços de 2026. O serviço monta o orçamento exato a partir de fotos.
+283|Calculadora de orçamento
+284|Tipo de imóvel
+285|Apartamento
+286|Casa
+287|Escritório
+288|Instalação industrial
+289|Tipo de serviço e área
+290|Área, m²
+291|Área, metros quadrados
+292|Orçamento aproximado
+293|Prazo de execução
+294|Volume de obra
+295|Faixa:
+296|Catálogo de serviços e preços
+297|Buscar por categoria de serviços
+298|Todo o catálogo
+299|Grupos de serviços
+300|serviços
+301|categorias
+302|Todas as opções
+303|Obra geral
+304|Movimentação de terra
+305|Concreto e estruturas monolíticas
+306|Estruturas metálicas
+307|Portas e janelas
+308|Acabamentos
+309|Redes de instalações
+310|Instalações
+311|Projeto e serviços especiais
+312|Água e esgoto
+313|Aquecimento e piso aquecido
+314|Bitola do cabo
+315|Geodesia e levantamento topográfico
+316|Um só serviço para todos na obra
+317|Ferramentas práticas para cada participante do processo de construção.
+318|Para clientes
+319|Para empreiteiros
+320|Para projetistas
+321|Para supervisão técnica
+322|Orçamento por foto
+323|Orçamento por foto e medidas, com a fonte do preço em cada linha
+324|Catálogo de empreiteiros
+325|Controle de qualidade da obra
+326|Feed de pedidos
+327|Feed de pedidos em todo o Cazaquistão
+328|Responda com preço e prazo diretamente na ficha do pedido
+329|Seu maquinário no marketplace: quem precisa alugar encontra você sozinho
+330|Cálculos conforme SNiP e documentação do projeto
+331|Revisão de volumes e orçamentos
+332|Registro de defeitos
+333|Laudo de defeitos
+334|Laudo de defeitos automático
+335|Laudos de defeitos por foto
+336|Laudo com recomendações
+337|Laudos
+338|Relatório de inspeção de defeitos
+339|Relatório fotográfico com recomendações
+340|Inspeção de defeitos conforme as normas SNiP e GOST RK
+341|Verificar um defeito
+342|Cálculo de volumes por foto
+343|Cálculo conforme SNiP
+344|Cálculos por foto
+345|Cálculo preciso da lista de materiais (BOM)
+346|Três cenários de preço
+347|Custo do reparo
+348|Comparação de ofertas
+349|Comparação de fornecedores
+350|Contato direto
+351|Reserva para as datas que você precisar
+352|Entrega da obra
+353|Aprovações
+354|Etapas da obra
+355|Pacote de documentos
+356|Documentos
+357|Histórico e relatórios
+358|Supervisão técnica
+359|Anteprojeto e projeto executivo
+360|Engenharia e documentação de projeto
+361|Engenharia e projeto
+362|Calculadora de engenharia
+363|Calculadora
+364|Sincronização com o CRM e os orçamentos
+365|Preços atualizados
+366|Base ESN RK
+367|Orçamentos
+368|Todos os serviços da plataforma
+369|Categorias de serviços
+370|Um conjunto completo de ferramentas para estimar os serviços com rapidez e precisão.
+371|Empreiteiros, materiais de construção e maquinário em um só lugar
+372|Empreiteiros
+373|Materiais de construção
+374|Máquinas pesadas
+375|Materiais
+376|Materiais e maquinário com preços por região do Cazaquistão
+377|Serviços e materiais
+378|Equipes
+379|Equipes e pedidos
+380|Equipes por tipo de serviço
+381|Pedidos para equipes
+382|Solicitações na cidade
+383|Marketplace
+384|Marketplace de máquinas pesadas
+385|Marketplace de materiais de construção
+386|Catálogo de materiais
+387|Locação de máquinas pesadas
+388|Pedido e entrega
+389|Entrega na obra
+390|Estudos e geotecnia
+391|Estudos geotécnicos
+392|Ensaios de campo e de laboratório com parecer oficial conforme SNiP RK e SP RK — para o projeto, a vistoria e o banco.
+393|Solicitar estudos
+394|Laboratório de solos
+395|Provas de carga em estacas
+396|Ensaios de placa de carga
+397|Sondagem estática (CPT)
+398|Perfuratriz
+399|perfuração até 35 m
+400|bancadas de ensaio acreditadas
+401|módulo de deformação E
+402|carga de até 500 t
+403|força de 200 kN
+404|escala 1:500
+405|Demo do app móvel QazGost
+406|Na obra, direto do celular
+407|Crie orçamentos e laudos de defeitos diretamente no canteiro. Rápido, prático e sem notebook.
+408|Funciona no navegador de qualquer celular
+409|App para Android
+410|Apps para Android para gerente, engenheiro e equipe
+411|O app para iPhone está em preparação
+412|iOS em breve
+413|Baixar o app
+414|Ficar no site
+415|QazGost — app para Android
+416|Tudo em um só app: cliente, empreiteiro, engenheiro, gerente e administrador. Orçamentos por foto, pedidos e inspeção de defeitos pelo celular.
+417|Arquivo APK, {n} MB, versão {n}. O Android pedirá permissão para instalar pelo navegador.
+418|Baixar o app para Android, arquivo APK de {n} MB
+419|App para Android: todos os papéis em um só
+420|Comece pelo celular
+421|Tirar uma foto
+422|Orçamento pronto
+423|Pronto
+424|Meus imóveis
+425|Bom dia
+426|O que fazemos hoje?
+427|Toque: a interface é interativa
+428|Seções do app
+429|Orçamentos e laudos de defeitos salvos
+430|Preciso de uma equipe para uma reforma
+431|Velocidade
+432|Olá! Quero instalar o app QazGost para Android.
+433|Perguntas frequentes
+434|Como funciona a estimativa de custos por foto?
+435|Você envia uma foto de um cômodo, parede ou fachada e informa a área. O serviço identifica o tipo de serviço, calcula volumes e materiais e estima o custo com a base de preços ESN RK (23 864 itens) ajustada à região. Você recebe três faixas de preço: econômico, padrão e premium.
+436|Qual é a precisão da inspeção de defeitos?
+437|A rede neural foi treinada com fotos de trincas rotuladas: ela marca as trincas com uma moldura e mostra a confiança de cada região. Corrosão, lascamentos, eflorescência e umidade ainda não são confirmados pelo modelo: são avaliados por um engenheiro na vistoria. O parecer fica marcado como preliminar até a confirmação de um especialista.
+438|Como encontro um empreiteiro?
+439|Abra o catálogo de empreiteiros e ligue diretamente para uma equipe, ou publique um pedido no feed: os empreiteiros da sua cidade enviarão propostas de preço e prazo. A solicitação é enviada sem adiantamento: o preço e o pagamento são combinados diretamente com o empreiteiro.
+440|Quais formas de pagamento são aceitas?
+441|O pagamento on-line pela plataforma está sendo habilitado. Por enquanto, os pedidos, a reserva de maquinário e os materiais são pagos diretamente ao empreiteiro ou fornecedor — Kaspi, transferência ou fatura para empresas.
+442|A plataforma é gratuita?
+443|A estimativa de custos, a inspeção de defeitos e os catálogos são gratuitos. Os recursos pagos — módulos para incorporadoras e análises avançadas — são ativados sob solicitação: fale conosco.
+444|Existe um app móvel?
+445|O site funciona integralmente no navegador do celular. Há apps dedicados para engenheiro e gerente de CRM no Android; o app para clientes está em preparação.
+446|Não encontrou a resposta? Escreva para o assistente no chat no canto inferior direito ou pelo WhatsApp.
+447|Fale conosco no WhatsApp
+448|Escrever no WhatsApp
+449|Olá! Estou entrando em contato pelo site da QazGost AI. Tenho uma dúvida sobre a plataforma.
+450|© 2026 QazGost AI. Feito no Cazaquistão.
+451|Criador
+452|Termos de uso
+453|Política de privacidade
+454|Consentimento para tratamento de dados
+455|Consentimento para coleta e tratamento de dados pessoais
+456|Regras de uso do serviço QazGost AI: quem pode usar, o que o serviço faz e pelo que cada parte responde.
+457|Quais dados pessoais a QazGost AI coleta, para que finalidade, a quem transfere e como você pode gerenciá-los.
+458|Texto do consentimento que você concede ao marcar a caixa correspondente ao se cadastrar na QazGost AI.
+459|Dados do Operador
+460|Razão social
+461|BIN / IIN
+462|Endereço
+463|Dúvidas sobre o documento:
+464|Entrar na QazGost AI
+465|Cadastro na QazGost AI
+466|Orçamentos, pedidos e maquinário — de onde você parou.
+467|Orçamentos por foto, inspeção de defeitos e pedidos para equipes — em um só lugar.
+468|Uma única conta para cliente, equipe e engenheiro.
+469|O cadastro leva um minuto e você já pode fazer sua primeira estimativa imediatamente.
+470|Grátis, leva um minuto
+471|Nova conta
+472|Criar conta
+473|Criando a conta…
+474|Já tem conta?
+475|Não tem conta?
+476|Você já está conectado
+477|Conta:
+478|Senha
+479|Sua senha
+480|Mostrar senha
+481|Ocultar senha
+482|Esqueceu sua senha?
+483|Entrando…
+484|Erro de autenticação
+485|Mínimo de 6 caracteres
+486|Verifique o e-mail
+487|Verifique os campos destacados
+488|São necessários 10 dígitos após +7
+489|Informe um nome ou a razão social
+490|Você deve aceitar os termos
+491|É necessário o consentimento para o tratamento de dados
+492|Para criar uma conta, aceite os termos e dê seu consentimento para o tratamento de dados pessoais
+493|Não foi possível criar a conta
+494|Quem é você?
+495|Calculo orçamentos, procuro mestres de obras
+496|Pego pedidos, alugo maquinário
+497|Nome ou razão social
+498|Nome da equipe / empresa
+499|Equipe «Master» ou Aidos Kim
+500|Telefone
+501|Telefone de contato
+502|Tenho maquinário próprio: adicioná-lo ao marketplace
+503|Tipo de maquinário
+504|Marca e modelo
+505|Placa
+506|Locação, ₸ por turno
+507|Consentimentos
+508|Receber novidades e ofertas por e-mail, SMS e WhatsApp (opcional)
+509|Pedidos, propostas e cronograma da obra
+510|Todos os planos
+511|coeficiente regional
+512|Ficha, catálogos e feed de pedidos
+513|Orçamento pronto
+514|Escavadeira / movimentação de terra
+515|Guindaste / guindaste articulado
+516|Basculante / prancha
+517|Carregadeira / Bobcat
+518|Bomba de concreto / betoneira
+519|Perfuratriz
+520|Outro maquinário
+521|Equipamento para concreto
+522|Basculantes e caminhões-trator
+523|Carregadeiras
+524|CAT 320D, KamAZ 6520
+525|LinkVeAI
+526|Assistente
+527|Engenheiro de IA QazGost
+528|On-line · responde em segundos
+529|Sälem! Sou o LinkVeAI, o assistente de IA da QazGost. Informo preços de serviços e materiais, calculo um orçamento por foto e encontro uma equipe ou maquinário. Por onde começamos?

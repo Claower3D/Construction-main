@@ -1,0 +1,240 @@
+2460|Tipo de forro
+2461|Tensionado
+2462|Drywall para pintura
+2463|Pintura sobre laje
+2464|Spots
+2465|Sem eles
+2466|{n} para cada {n} m²
+2467|Estrutura e revestimento
+2468|Forro tensionado
+2469|Luminárias
+2470|tensionado fosco
+2471|tensionado acetinado
+2472|tensionado brilhante
+2473|drywall, massa corrida em {n} demão, Gaudi «Blancanieves»
+2474|drywall, massa corrida em {n} demãos, Gaudi Standart
+2475|drywall, acabamento Glatt Plus, tinta Remalux
+2476|sobre laje: massa corrida em {n} demão, Gaudi «Blancanieves»
+2477|sobre laje: massa corrida em {n} demãos, Gaudi Standart
+2478|sobre laje: acabamento Glatt Plus, tinta Remalux
+2479|Contorno do ambiente / apartamento
+2480|{n} — conforme a norma: {n} tomada para cada {n} m de perímetro
+2481|{n} — conforme o número de portas
+2482|Luminárias de teto
+2483|{n} — {n} para cada {n} m²
+2484|Quadro elétrico novo
+2485|Rasgos
+2486|Passagem de cabos
+2487|Acessórios elétricos
+2488|troca total da fiação com cabo VVGng-LS {n}×{n}
+2489|troca da fiação + disjuntores DR em áreas molhadas
+2490|× ≈{n} m de rasgo por ponto
+2491|× {n} m
+2492|× ≈{n} m de cabo por ponto
+2493|× {n} m + {n}% de reserva
+2494|um quadro
+2495|quadro com {n} disjuntores e DR
+2496|{n} circuitos: iluminação, tomadas por cômodo, cozinha, banheiro, fogão, máquina de lavar
+2497|disjuntor DR geral
+2498|disjuntores DR para banheiro e cozinha
+2499|Elétrica: ≈{n} m de cabo e ≈{n} m de rasgo por ponto; luminárias e lustres são fornecidos pelo cliente (o orçamento inclui apenas a instalação)
+2500|chuveiro
+2501|máquina de lavar
+2502|aquecedor de água
+2503|toalheiro térmico
+2504|pontos
+2505|um misturador para lavatório, banheira e chuveiro
+2506|Hidráulica e água potável
+2507|Contorno do banheiro / apartamento
+2508|Vaso sanitário
+2509|Monobloco
+2510|Estrutura de embutir
+2511|Lavatório com gabinete
+2512|Banheira
+2513|Cabine de duche
+2514|Máquina de lavar
+2515|Aquecedor de água
+2516|Toalheiro térmico
+2517|Ligação à prumada
+2518|Pontos hidráulicos
+2519|{n} — conforme os aparelhos escolhidos
+2520|Distribuição de tubulação
+2521|teste de estanqueidade do sistema
+2522|vaso sanitário monobloco econômico
+2523|vaso sanitário monobloco intermediário
+2524|vaso sanitário de alto padrão
+2525|ligação à coluna de água fria/quente
+2526|; ≈{n} m de tubo por ponto + {n}%
+2527|vaso sanitário monobloco
+2528|estrutura de embutir
+2529|estrutura de embutir com vaso sanitário
+2530|cabine de duche
+2531|máquina de lavar (a máquina é fornecida pelo cliente)
+2532|aquecedor de água {n} L
+2533|Hidráulica: o serviço «por ponto» inclui a passagem da tubulação; ≈{n} m de tubo PPR por ponto
+2534|Área com aquecimento
+2535|{n} — conforme perdas térmicas e número de janelas
+2536|Tubulação de aquecimento
+2537|teste de pressão
+2538|radiadores bimetálicos de {n} seções
+2539|Ar-condicionado e ventilação
+2540|Contorno dos ambientes
+2541|Aparelhos split
+2542|{n} — um de {n} BTU para cada {n} m²
+2543|Exaustores
+2544|Aparelhos de ar-condicionado
+2545|definido
+2546|banheiros e cozinha
+2547|Contorno da casa
+2548|Comprimento da tubulação de gás na casa
+2549|Aparelhos a gás
+2550|É necessário projeto
+2551|aprovação do projeto pela concessionária de gás
+2552|Instalação de tubulação de gás
+2553|Ligação de aparelhos
+2554|projeto e aprovação
+2555|comprimento conforme projeto
+2556|fogão e caldeira
+2557|Gás: os serviços são executados apenas por empresa autorizada; o preço é confirmado após as condições técnicas
+2558|Contorno do ambiente
+2559|Remoção de papel de parede
+2560|Remoção de reboco
+2561|Remoção de azulejo das paredes
+2562|Remoção de piso
+2563|Laminado, linóleo
+2564|Demolição de contrapiso
+2565|Demolição de paredes divisórias de meio tijolo
+2566|Retirada de portas com batente
+2567|Demolição de construção (volume construído)
+2568|o volume de demolição é igual em todos os cenários
+2569|área de paredes divisórias
+2570|portas com batente
+2571|volume construído da edificação
+2572|Contorno da escavação / terreno
+2573|Profundidade da escavação
+2574|Método
+2575|Miniescavadeira
+2576|Manual
+2577|Retirada de terra excedente
+2578|Escavação
+2579|o volume de trabalho é igual em todos os cenários
+2580|Contorno pelo eixo das paredes externas
+2581|Largura da sapata corrida
+2582|Altura da sapata corrida
+2583|Acima do terreno
+2584|Paredes estruturais internas
+2585|kg/m³
+2586|Normalmente {n}–{n} kg para cada {n} m³ de sapata
+2587|Marcação de eixos
+2588|Fôrma e armadura
+2589|cura a {n}% da resistência do concreto
+2590|concreto M{n}, vergalhão A{n}S
+2591|marcação de eixos no terreno
+2592|vãos da vala
+2593|Fundação: o concreto é lançado direto do caminhão-betoneira (sem bomba); a impermeabilização e o isolamento da sapata não estão incluídos
+2594|Laje de fundação
+2595|Contorno da laje
+2596|Laje sobre o terreno
+2597|Laje de entrepiso
+2598|Paredes de bloco de concreto celular
+2599|Contorno das paredes externas
+2600|Espessura da parede
+2601|Paredes divisórias {n} mm
+2602|Execução das paredes
+2603|bloco celular D{n} assentado com argamassa colante
+2604|+ {n}% para perdas e recortes
+2605|Alvenaria: a cinta de amarração e as vergas são calculadas na seção «Laje de fundação»
+2606|Estruturas metálicas, cobertura
+2607|Contorno da cobertura / estrutura
+2608|Fabricação e montagem
+2609|Cobertura: o preço dos anúncios inclui aço, pintura e montagem; as bases dos pilares não estão incluídas
+2610|Contorno do deck
+2611|Barrotes e deck
+2612|Contorno da casa em planta
+2613|Inclinação das águas
+2614|Beiral do telhado
+2615|Formato
+2616|Duas águas
+2617|Quatro águas
+2618|Estrutura de telhado nova
+2619|Isolado (sótão habitável)
+2620|Retirada do telhado antigo
+2621|Estrutura do telhado
+2622|Membrana e isolamento
+2623|Cobertura
+2624|Sistema de águas pluviais
+2625|telha metálica «Venecia»
+2626|telha metálica «SuperMonterrey» {n} mm
+2627|telha metálica «SuperMonterrey» (Rússia)
+2628|quatro águas: beiral em todo o perímetro
+2629|duas águas: beiral nos dois lados longos ≈ metade do perímetro
+2630|Altura da fachada
+2631|Andaimes
+2632|secagem do reboco de cimento
+2633|Acabamento final
+2634|pintura da fachada existente sem reboco novo
+2635|reboco sobre tela e tinta para fachada em {n} demãos
+2636|reboco sobre tela e textura decorativa «grafiato»
+2637|secagem da camada de reforço
+2638|lã mineral {n} mm, «fachada úmida»
+2639|Isolamento: os andaimes são contabilizados na seção «Serviços de fachada»
+2640|janelas no contorno: {n}
+2641|{n} — conforme o número de janelas no contorno
+2642|Requadros em painel sanduíche
+2643|Requadros e peitoris
+2644|Janela de PVC com instalação
+2645|Janela de PVC perfil premium
+2646|Janelas: o preço de tabela é por janela de {n}×{n} m; janelas maiores custam mais proporcionalmente à área
+2647|portas no contorno: {n}
+2648|Contorno do apartamento
+2649|Portas internas
+2650|{n} — conforme o número de portas no contorno
+2651|Porta de entrada
+2652|Cozinha planejada
+2653|Montagem de móveis
+2654|un.
+2655|porta de entrada
+2656|comprimento da cozinha
+2657|móveis
+2658|Revestimento de escada
+2659|Contorno da caixa de escada
+2660|Degraus
+2661|Revestimento dos degraus
+2662|porcelanato {n}×{n}
+2663|porcelanato {n}×{n} tipo mármore
+2664|porcelanato {n}×{n} série premium
+2665|número de degraus
+2666|Contorno do imóvel
+2667|projeto de design sem visualização
+2668|projeto de design e visualização {n}D
+2669|{n} — conforme a área
+2670|Instalação de alarme
+2671|uma central
+2672|zona + {n}% de reserva
+2673|O alarme de incêndio em imóveis comerciais exige projeto conforme as normas do Cazaquistão; aqui é uma estimativa da instalação
+2674|Câmeras
+2675|Instalação do sistema
+2676|gravador para até {n} câmeras
+2677|Serviços externos
+2678|Traçado (comprimento pelo perímetro ou como parâmetro)
+2679|Comprimento do traçado
+2680|{n} — conforme o perímetro do contorno
+2681|Profundidade da vala
+2682|abaixo da profundidade de congelamento
+2683|Vala
+2684|Assentamento do tubo
+2685|Reaterro
+2686|berço de {n} cm e envoltório de {n} cm em uma largura de {n} m
+2687|comprimento do traçado
+2688|comprimento + {n}%
+2689|vala descontando a camada de areia
+2690|Pavimentação com piso intertravado
+2691|Contorno da área
+2692|Meio-fio perimetral
+2693|Caixa e base
+2694|Assentamento
+2695|Meio-fio
+2696|terra da caixa × {n}
+2697|brita {n} cm compactada ×{n}
+2698|colchão de areia {n} cm × {n}
+2699|no perímetro da área

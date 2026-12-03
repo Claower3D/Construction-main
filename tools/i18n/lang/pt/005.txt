@@ -1,0 +1,240 @@
+1250|Contrapiso semisseco com fibra
+1251|Cálculo segundo as normas SN RK {n}-{n}
+1252|Edifício iluminado (SNiP RK ×{n})
+1253|Baixar a ata KS-{n} (Excel .xlsx)
+1254|Fibra de polipropileno {n} mm
+1255|Cimento PC-{n} D{n} + areia lavada
+1256|PLANTA DO USUÁRIO (DWG/PDF)
+1257|Shymkent (SNiP RK ×{n})
+1258|Estruturas monolíticas ({a})
+1259|Planta: {a}
+1260|Entrar — QazGost AI
+1261|acima
+1262|saco
+1263|em
+1264|abaixo
+1265|Depósito
+1266|Preço de referência
+1267|, atacado
+1268|, preço de referência
+1269|. Altere a busca ou redefina os filtros
+1270|. Refine a busca ou a categoria para ordenar toda a seleção
+1271|). São exibidos produtos de demonstração: preços e estoques fictícios
+1272|{n} km
+1273|Calculadora de necessidade de materiais com IA (BOM)
+1274|Especificação de materiais com IA calculada com sucesso
+1275|AlinEX / TOO «Alina Group»
+1276|Kaspi ou transferência ao fornecedor após a confirmação
+1277|TRÁFEGO DE VEÍCULOS
+1278|Endereço de entrega na obra
+1279|PROMOÇÃO
+1280|Vergalhão A{n}S Ø{n} mm
+1281|Vergalhão de aço nervurado A{n}S Ø{n} mm (comprimento {n} m)
+1282|Tela de reforço para alvenaria {n}×{n}
+1283|Concreteira TOO «StroyMonolit KZ»
+1284|ENTREGA RÁPIDA
+1285|Adicionar ao carrinho
+1286|EM ESTOQUE
+1287|Não há produtos nesta categoria
+1288|Valdai / MAN {n} t (tonelagem média)
+1289|Seu carrinho está vazio
+1290|Informe as medidas básicas do imóvel: a rede neural calculará a especificação exata de materiais segundo os índices da SNiP RK
+1291|Poste vibrado para linhas de {n}–{n} kV
+1292|RESISTENTE À UMIDADE
+1293|Levantamento de paredes (bloco celular + argamassa colante)
+1294|Todos os itens calculados foram adicionados ao carrinho
+1295|Todo o Cazaquistão
+1296|Escolha produtos do catálogo e adicione-os ao carrinho
+1297|Nivelamento da tampa de poço de visita
+1298|Tampa composta de alta resistência para tráfego pesado
+1299|Arame recozido {n} mm
+1300|Almaty, bairro Samal-{n}, ed. {n}
+1301|Gazelle {n} t (entrega na cidade)
+1302|Bloco de concreto celular {n}×{n}×{n} D{n}
+1303|Bloco de concreto celular autoclavado «Ekoton» D{n} ({n}×{n}×{n} mm)
+1304|Chapa de drywall Knauf resistente à umidade GKLV ({n}×{n}×{n} mm)
+1305|Pescoço de poço de visita KS {n} (d={n} m, h={n} m)
+1306|Cidade de entrega
+1307|GOST
+1308|GOST RK
+1309|GOST RK {n}
+1310|Para poços de água e de cabos
+1311|Fundo de poço de visita PN-{n} (d={n} mm)
+1312|Adicionar toda a especificação ao pedido
+1313|Anel de prolongamento de poço de visita
+1314|Bloco de fundação complementar
+1315|Entrega / retirada
+1316|Entrega com caminhão Munck
+1317|Entrega com caminhão Munck em Karaganda e região
+1318|Entrega com caminhão Munck. Inclui aro de assentamento
+1319|Entrega com caminhão Munck. Concreto hidráulico
+1320|Entrega com caminhão Munck. Atacado a partir de {n} pçs: {n} ₸
+1321|Carreta {n}-{n} t (intermunicipal / atacado)
+1322|un.)
+1323|Há descontos para atacado
+1324|itens carregados de
+1325|Concretagem de fundação monolítica
+1326|Solicitação de preço de atacado para todas as fábricas e fornecedores do Cazaquistão
+1327|Ivan Ivanov / TOO «StroyGroup»
+1328|Nome do destinatário / da empresa
+1329|PF «Medina» (Manarbek)
+1330|PF MEDINA
+1331|Total a pagar
+1332|Total a pagar com entrega
+1333|KamAZ / basculante {n} t
+1334|BANCO DE MATERIAIS
+1335|O catálogo de preços está indisponível (
+1336|kg / un.
+1337|Tijolo maciço cerâmico M-{n} ({n}×{n}×{n} mm)
+1338|Argamassa colante para bloco celular (saco de {n} kg)
+1339|Argamassa colante para cerâmica e porcelanato AlinEX «Set {n}» ({n} kg)
+1340|Quantidade
+1341|A quantidade deve ser maior que {n}
+1342|Anel KS {n} ({n}×{n} mm)
+1343|Anel de apoio KO-{n}
+1344|Telefone de contato
+1345|Carrinho do pedido
+1346|Carrinho esvaziado
+1347|Tampa de poço de visita {n}PP-{n}-{n} (d={n} mm)
+1348|Tampa de poço de visita {n}PP-{n}-{n} reforçada (d={n} mm)
+1349|Tampa de poço de visita {n}PP-{n}-{n} reforçada para tráfego de veículos (d={n} mm)
+1350|Tampa de poço de visita {n}PP-{n}-{n}U reforçada (d={n} mm)
+1351|Tampa de poço de visita com abertura
+1352|chapa ({n} m²)
+1353|POSTE DE REDE
+1354|TAMPA DE CONCRETO
+1355|Tampa de concreto armado ({n}×{n} mm)
+1356|TAMPA KPR-{n}
+1357|Tampa de polímero para tráfego pesado (carga {n} t)
+1358|Tampa de ferro-concreto KPR-{n} ({n}×{n} mm)
+1359|caminhão de {n} t
+1360|sacos
+1361|Por exemplo: Vergalhão A{n}S Ø{n} mm — {n} toneladas, Concreto M{n} — {n} m³, Tijolo cerâmico — {n} pçs
+1362|Resposta incorreta do catálogo
+1363|Nada encontrado
+1364|Peso total da carga
+1365|Atacado
+1366|Atacado a partir de {n} chapas: {n} ₸
+1367|Atacado a partir de {n} m³: {n} ₸
+1368|Atacado a partir de {n} sacos: {n} ₸
+1369|Atacado a partir de {n} paletes ({n} pçs): {n} ₸
+1370|Atacado a partir de {n} toneladas: {n} ₸
+1371|Atacado a partir de {n} pacotes: {n} ₸
+1372|Atacado a partir de {n} barras: {n} ₸
+1373|Atacado a partir de {n} pçs: {n} ₸
+1374|A cotação de atacado foi enviada aos fornecedores do Cazaquistão
+1375|Referência de mercado da base de preços QazGost; a compra é realizada pelo gerente da plataforma
+1376|A partir de {n} caminhões: {n} ₸
+1377|Fazer pedido e entrega
+1378|Pedido de materiais de construção
+1379|Areia lavada para construção
+1380|Areia de rio lavada {n}-{n} mm (basculante de {n} t)
+1381|Laje de tampa {n} PP {n}-{n} (d={n} m com abertura)
+1382|Laje de tampa PP {n}-{n} (d={n} m)
+1383|Área / volume da estrutura (m²)
+1384|Para tampa de poço de inspeção
+1385|Confirmar e enviar a solicitação
+1386|itens)
+1387|POLÍMERO {n} T
+1388|Cimento Portland M{n} D{n} «Kazcement» (saco de {n} kg)
+1389|PREMIUM
+1390|Raio de fornecimento
+1391|Raio de fornecimento, km
+1392|Enviar a cotação aos fornecedores
+1393|Calcular a especificação de materiais
+1394|Margem para cortes e perdas: +{n}%
+1395|Lista de materiais recomendada para
+1396|Varejo: {n} ₸ / com nota fiscal: {n} ₸
+1397|rolos
+1398|do mercado em
+1399|Com abertura para tampa padrão
+1400|Certificado GOST / ST RK
+1401|Certificação e estoque
+1402|CERTIFICADO
+1403|Quantidade grande demais para um único item
+1404|A ordenação por preço foi aplicada a
+1405|Lista ou descrição de materiais
+1406|Preço de referência QazGost (mercado do Cazaquistão, {n})
+1407|Como referência
+1408|ST RK GOST {n}
+1409|ST RK GOST {n}-{n}
+1410|Custo dos produtos (
+1411|Contrapiso e nivelamento de piso
+1412|TABYS-ASM
+1413|Tipo de estrutura
+1414|Concreto usinado M-{n} (B{n})
+1415|Concreto usinado M-{n} (B{n}) entregue em caminhão betoneira
+1416|Somente em estoque
+1417|toneladas
+1418|tonelada
+1419|TOO «Olaria de Almaty nº {n}»
+1420|TOO «ArcelorMittal Temirtau Sbyt»
+1421|TOO «KazMetService»
+1422|TOO «KazCement Industry»
+1423|TOO «Karier NerudTrans»
+1424|TOO «Knauf Gips Kazakhstan»
+1425|TOO «Knauf Gips»
+1426|TOO «Penoplex RK»
+1427|TOO «TABYS-ASM» (Natalia)
+1428|TOO «TechnoNICOL Kazakhstan»
+1429|TOO «Ekoton-Batys»
+1430|MELHOR OPÇÃO
+1431|Perfil tubular {n}×{n}×{n} mm (barra de {n} m)
+1432|Concreto pesado para fundações e subsolos
+1433|O item não tem preço — solicite o preço ao fornecedor
+1434|Aumentar quantidade
+1435|Informe nome, telefone e endereço de entrega
+1436|Informe a lista de materiais de que precisa. O sistema notificará automaticamente os depósitos e fábricas credenciados e você receberá cotações com até {n}% de desconto
+1437|Diminuir quantidade
+1438|pacote ({n} m²)
+1439|REFORÇADO
+1440|Poste de concreto armado reforçado para rede elétrica de {n} m
+1441|Isolante de lã mineral TechnoNICOL Rocklight ({n}×{n}×{n} mm)
+1442|Fibra de reforço
+1443|Filtros redefinidos
+1444|Sem foto ·
+1445|FUNDAÇÃO FBS
+1446|MAIS VENDIDO
+1447|O mais vendido para fossas sépticas e poços de visita
+1448|TOP FOSSA SÉPTICA
+1449|barra ({n} m)
+1450|Cimento M{n} D{n} ({n} kg)
+1451|Gesso Knauf Rotband ({n} kg)
+1452|Poliestireno extrudado PENOPLEX Confort {n} mm
+1453|EFICIÊNCIA ENERGÉTICA
+1454|Valdai {n} t
+1455|KamAZ {n} t
+1456|Pedido de materiais para a obra: {a}. Conteúdo: {b}. Transporte: {c}. Pagamento: {d}
+1457|O pedido {a} foi registrado e enviado ao gerente para separação! 🧱
+1458|Cálculo feito segundo as normas SNiP RK para um imóvel de {a} m²
+1459|Transporte recomendado para entregar todo o lote: {a}
+1460|Pedido de materiais para a obra: {a}. Conteúdo: {b}
+1461|Não foi possível carregar a próxima página: {a}
+1462|Fornecimento de materiais ({a} itens, {b} t)
+1463|Para a unidade «{a}» informe uma quantidade inteira
+1464|O fornecedor só tem {a} {b} em estoque
+1465|Adicionado ao carrinho: {a} ({b} {c})
+1466|Mostrar mais (exibindo {a} de {b})
+1467|Verifique a quantidade e o preço: «{a}»
+1468|Não há materiais para «{a}»
+1469|Ilustração da categoria: {a}
+1470|— coeficiente ×{a}
+1471|coeficiente: {a}
+1472|, fornecedor {a}
+1473|para a região {a}
+1474|Quantidade, {a}
+1475|Página não encontrada — QazGost AI
+1476|Pronto ✓
+1477|Pular
+1478|Tipo de serviço
+1479|Fechar câmera
+1480|Total
+1481|Premium
+1482|Mão de obra
+1483|Reforma
+1484|Padrão
+1485|Econômico
+1486|₸/m² · materiais
+1487|Ata PDF pronta e salva
+1488|Atas de defeitos
+1489|Mais

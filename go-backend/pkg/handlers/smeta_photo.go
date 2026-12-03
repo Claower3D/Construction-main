@@ -292,6 +292,8 @@ func uiLangName(lang string) string {
 		return "итальянский"
 	case "es":
 		return "испанский (Мексика)"
+	case "pt", "pt-br", "pt-pt":
+		return "португальский"
 	case "kk":
 		return "казахский"
 	case "zh":

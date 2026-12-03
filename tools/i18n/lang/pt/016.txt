@@ -1,0 +1,4 @@
+8245|Britador
+8246|Peneira
+8247|Cabine
+8248|dois vãos junto à peneira

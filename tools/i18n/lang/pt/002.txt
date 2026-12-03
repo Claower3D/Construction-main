@@ -1,0 +1,260 @@
+530|Sälem! Sou o LinkVeAI. Calculo um orçamento ou informo preços?
+531|Pergunte sobre preços, orçamentos, equipes…
+532|Mensagem para o LinkVeAI
+533|Abrir o chat com o LinkVeAI
+534|Chat com o LinkVeAI, o assistente de IA da QazGost
+535|Fechar o chat
+536|Minimizar o chat com o LinkVeAI
+537|Ocultar sugestão
+538|Ativar voz
+539|Desativar voz
+540|Voz ativada
+541|Ler as respostas em voz alta
+542|Ditar
+543|Parar gravação
+544|Fale…
+545|Ouvindo…
+546|Pensando…
+547|Respondendo…
+548|Falando…
+549|LinkVeAI está digitando
+550|Começar de novo
+551|A conexão caiu e a resposta não chegou. Verifique sua internet e envie a pergunta novamente.
+552|Quanto custa um contrapiso de piso?
+553|Há uma trinca na parede, o que devo fazer?
+554|Orçamento por foto: como funciona?
+555|Como calculo a bitola do cabo e o aquecimento?
+556|Quanto custa o cimento M500?
+557|Quanto custa uma escavadeira por turno?
+558|Quanto custa rebocar 60 m² de paredes?
+559|tenges
+560|Carregando o catálogo
+561|Buscar materiais
+562|Buscar materiais: cimento, vergalhão, tijolo, drywall...
+563|Fornecimento direto de fábricas do Cazaquistão. Preços de atacado e varejo, certificados de qualidade GOST/ST RK, calculadora de volumes e entrega rápida na obra.
+564|Categoria de materiais
+565|Todas as categorias
+566|Todos os materiais
+567|Categoria
+568|Filtros
+569|Filtros do catálogo
+570|Limpar filtros
+571|Ordenar
+572|Ordenar por:
+573|Ordem dos resultados
+574|Por popularidade
+575|Por avaliação
+576|Menor preço primeiro
+577|Maior preço primeiro
+578|Mais recentes primeiro
+579|Preço máximo, ₸
+580|Preço máx. (unitário)
+581|Opções de entrega
+582|Com entrega
+583|Com entrega na obra
+584|Retirar
+585|Retirar no depósito
+586|Entrega
+587|Cotação de atacado (solicitação de preços)
+588|Calculadora de necessidades com IA (BOM)
+589|materiais no catálogo de preços
+590|produtos
+591|Sem adiantamento
+592|pagamento ao fornecedor após a confirmação
+593|Preço sob consulta
+594|Preço não informado — contate o proprietário
+595|Elétrica e cabos
+596|Energia
+597|Drywall e acabamentos
+598|Tintas e revestimentos
+599|Pré-moldados de concreto, anéis, poços de visita
+600|Pré-moldados de concreto, anéis, poços de visita e suportes (TABYS-ASM, Medina)
+601|Areia, brita, concreto
+602|Cobertura e fachada
+603|Isolamento térmico e impermeabilização
+604|Água potável
+605|Vergalhões e aço
+606|Parafusos e fixadores
+607|Hidráulica e tubulação
+608|Concreto/argamassa
+609|Tijolos e blocos
+610|Cimento e argamassas
+611|Pisos
+612|Transporte
+613|Escavadeiras, guindastes, basculantes e bombas de concreto por turno e por hora. Reserve sem adiantamento: o proprietário reserva a data e você combina o pagamento diretamente com ele.
+614|Buscar por maquinário, modelo ou especificações (por exemplo: Hitachi, 25 t)...
+615|Filtros de maquinário
+616|Anunciar maquinário
+617|Minha frota
+618|Minhas locações
+619|Solicitações de maquinário
+620|Movimentação de terra
+621|Perfuração
+622|Içamento
+623|Pavimentação e vias
+624|Maquinário de terraplenagem
+625|Maquinário de içamento
+626|Escavadeiras e carregadeiras
+627|Guindastes e basculantes
+628|Guindaste
+629|Disponíveis hoje
+630|Somente disponíveis hoje
+631|Ocupada hoje — escolha outras datas
+632|Disponível
+633|Alugada
+634|Aguardando equipe
+635|Com operador
+636|Preço por turno
+637|Por turno
+638|Locação por turno
+639|Por hora
+640|Turno
+641|turno
+642|Viagem
+643|Por viagem
+644|Sem limite
+645|Sem restrições
+646|Raio de busca
+647|Buscar por cidade
+648|Reservar
+649|Escolher datas
+650|anúncios
+651|pagamento
+652|ao proprietário
+653|entrega
+654|na obra
+655|Sem avaliações
+656|até
+657|por
+658|km
+659|m²
+660|Guindaste XCMG de 25 toneladas
+661|Perfuratriz URB-2A2
+662|Escavadeira de esteiras CAT 320D (1,2 m³)
+663|Retroescavadeira JCB 3CX Super
+664|Encontrar trabalho ou um serviço
+665|O que você recebe
+666|O que adicionar
+667|Foto ou vídeo do imóvel
+668|Chefe de equipe e integrantes
+669|Ganhe dinheiro com pedidos de obra
+670|Planta → 3D
+671|A planta baixa vira um modelo 3D: volumes de paredes e lajes, exportação de plantas e visualização pela câmera do celular
+672|Envie uma planta baixa e obtenha o modelo 3D do edifício, os volumes de paredes e lajes, a planta e o modelo para a câmera do celular.
+673|Enviar planta
+674|Desenhar do zero
+675|Testar com um exemplo
+676|Meus modelos
+677|Abrir arquivo de projeto
+678|Planta
+679|Volumes
+680|Câmera
+681|Arquivos
+682|Seleção
+683|Parede
+684|Porta
+685|Janela
+686|Escala
+687|Novo
+688|Cópia do pavimento
+689|Pavimento vazio
+690|Pavimento
+691|Edifício
+692|Nova parede
+693|Total do modelo
+694|Levantamento de quantitativos
+695|Exportar para Excel
+696|Apontar com a câmera
+697|Mostrar a maquete
+698|Posicionar no terreno
+699|O que é considerado parede
+700|Mover para o pavimento
+701|Substituir as paredes do pavimento
+702|Enviar planta para este pavimento
+703|Excluir parede
+704|Excluir vão
+705|Excluir pavimento
+706|Paredes
+707|Lajes
+708|Esquadrias
+709|Pontos A e B
+710|Plantas, modelo e quantitativos
+711|Laje de piso do térreo
+712|A sessão expirou. Faça login novamente: assim protegemos sua conta.
+713|Sem conexão com o servidor. Verifique sua internet e tente novamente — a conta ainda não foi criada.
+714|O servidor está indisponível no momento. Tente em um minuto — a conta ainda não foi criada.
+715|Muitas tentativas de login. Aguarde alguns minutos.
+716|Muitas tentativas de cadastro. Aguarde um minuto.
+717|Exemplo
+718|Aqui são exibidos exemplos
+719|O painel administrativo ainda é um protótipo
+720|As solicitações, imóveis e valores desta página são apenas um exemplo para mostrar como a seção funciona. Não são seus dados; seus registros ficam salvos apenas neste navegador.
+721|As solicitações, imóveis, equipes e valores desta seção são um exemplo para mostrar como ela funciona. Não são seus dados. Os registros que você adicionar ficam salvos apenas neste navegador.
+722|Os imóveis, orçamentos, empreiteiros, lotes e documentos desta seção são um exemplo para mostrar como ela funciona. Não são seus dados nem empresas reais. Os imóveis que você adicionar ficam salvos apenas neste navegador.
+723|O resumo, a fila de moderação, os usuários, os documentos e os contadores «ao vivo» destas abas são exemplos. Eles não são carregados do servidor e as alterações de preços, usuários e documentos não são salvas nele. As contas, os pedidos e a base de preços reais são salvos no banco de dados do servidor.
+724|● Base de preços conectada
+725|⚠️ Base de preços indisponível
+726|⏳ Verificando a conexão…
+727|Volumes de terra
+728|Volumes de movimentação de terra
+729|Volume de escavação conforme as dimensões, viagens de basculante e custo de escavação e transporte de terra
+730|Volume de escavação conforme as dimensões, viagens de basculante, turnos de escavadeira e custo dos serviços
+731|📐 Calcular volume
+732|A solicitação de movimentação de terra foi enviada ao gerente. Não é cobrado adiantamento: o pagamento é combinado com o empreiteiro.
+733|A solicitação foi salva apenas neste dispositivo. Faça login para enviá-la ao gerente.
+734|Não foi possível criar a solicitação. Tente novamente.
+735|A vinculação de funcionários por código da empresa ainda não funciona: o formulário de cadastro ainda não possui um campo para esse código. A seção passará a funcionar junto com esse recurso.
+736|Endereço fiscal
+737|BIN/IIN
+738|Não informado
+739|Bem-vindo à QazGost AI
+740|Comece com um orçamento por foto ou uma inspeção de defeitos. As propostas dos empreiteiros e o status dos pedidos aparecerão aqui.
+741|Preencha sua ficha e abra o feed de pedidos. As propostas e a aceitação de etapas aparecerão aqui.
+742|As solicitações de supervisão técnica e os resultados das inspeções aparecerão aqui.
+743|As novas solicitações e as alterações nas negociações aparecerão aqui.
+744|As solicitações de verificação e os eventos da plataforma aparecerão aqui.
+745|Os pedidos da empresa e os convites para projetos aparecerão aqui.
+746|agora
+747|Página não encontrada
+748|Não há nada neste endereço: talvez o link esteja errado ou a seção tenha mudado de lugar.
+749|Ir para o início
+750|Abrir o catálogo de materiais
+751|Disputas
+752|Carregando a lista de disputas…
+753|A lista de disputas fica salva no servidor. Faça login com uma conta de administrador ou gerente para visualizá-la.
+754|Não foi possível carregar a lista de disputas. Atualize a página ou faça login novamente.
+755|Não há disputas. Ainda não é possível abrir uma reclamação pelo site: a lista será preenchida quando existir o formulário de reclamação por pedido.
+756|Disputa
+757|Aberta por
+758|Motivo
+759|Alteração de senha
+760|Alterar senha
+761|🔑 Alterar senha
+762|Nova senha
+763|Senha atual
+764|Repita a nova senha
+765|Mínimo de 8 caracteres
+766|Que não seja a que você usa em outros sites
+767|Após a alteração, a sessão será encerrada nos outros dispositivos
+768|Salvando…
+769|Voltar para minha conta
+770|Senha alterada
+771|Neste dispositivo você continua conectado. Nos demais dispositivos e apps é necessário entrar novamente com a nova senha.
+772|Para alterar a senha, faça login primeiro.
+773|Esta conta entra por meio da lista comum da equipe, sem senha pessoal no servidor. Para alterar a senha, entre em contato com o administrador.
+774|A nova senha deve ter pelo menos 8 caracteres.
+775|A nova senha deve ter pelo menos 8 caracteres
+776|A nova senha e a confirmação não coincidem.
+777|A nova senha é igual à atual.
+778|A nova senha é igual à atual
+779|A senha atual está incorreta
+780|Esta senha é muito simples ou muito comum. Escolha outra
+781|Sem conexão com o servidor. A senha não foi alterada — tente novamente.
+782|O servidor está indisponível no momento. A senha não foi alterada — tente em um minuto.
+783|Não foi possível alterar a senha.
+784|A senha com a qual você entra agora
+785|Mais uma vez, para não errar
+786|{n} m²
+787|{n} itens
+788|₸/m²
+789|Arman Kasymov

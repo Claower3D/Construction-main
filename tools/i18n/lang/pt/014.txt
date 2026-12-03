@@ -1,0 +1,3 @@
+8239|📐 Modelo 3D da nossa obra
+8240|O modelo gira com o dedo ou com o mouse. A planta interna é exibida de forma esquemática.
+8241|Serviços em andamento: toque para exibi-los no modelo

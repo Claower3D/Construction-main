@@ -1,0 +1,231 @@
+2700|meio-fio {n} m, no perímetro
+2701|Contorno da área / caminho
+2702|no perímetro
+2703|meio-fio {n} m
+2704|Trabalhadores
+2705|Turnos
+2706|dias
+2707|conforme o volume de obra
+2708|Não há ficha técnica padrão para esta categoria: o orçamento foi calculado por mão de obra. Para um cálculo preciso, descreva os serviços a um engenheiro da QazGost
+2709|Reforma chave na mão
+2710|Contrapiso {a} mm, argamassa {n}:{n} ({n} kg de cimento por {n} m³). Azulejo {n}×{n}: argamassa colante {n} kg/m², rejunte {n} kg/m² (Ceresit CE {n})
+2711|perdas térmicas ≈{n} W/m² × {a} m² = {b} kW; radiador de {n} seções ≈{n} kW; não menos que o número de janelas ({n})
+2712|Reboco com mestras em camada de {a} mm; consumo de Rotband {n} kg/m² por {n} mm (dados da Knauf)
+2713|barrotes {n}×{n} a cada {n} m ({n} m³/m²) + tábua {n} mm ({n} m³/m²) × {a} m² + {n}%
+2714|≈{n} m de perfil por {n} m² + guia perimetral = {a} m, perfil de {n} m
+2715|Ceresit CE {n}: ≈{n} kg/m² para azulejo {n}×{n} com junta de {n}–{n} mm × {a} m²
+2716|entulho ≈{a} m³ no corte, {b} m³ solto (×{n}); {n} m³ por viagem
+2717|{a} faixas de {n} m para {b} m de parede; {c} faixas de {d} m de altura por rolo
+2718|{a} tomadas (conforme a norma, {n} para cada {n} m de perímetro de {b} m, se não for informado)
+2719|{a} m³ ({b} m² × {c} m) ÷ {n} m³/h, pedido mínimo {n} h
+2720|colagem {n} kg/m² + camada de reforço {n} kg/m² × {a} m²
+2721|base {n} cm em uma largura de {a} m × {b} m, compactação ×{n}
+2722|caibros e ripamento ≈{n} m³ por {n} m² × {a} m² + {n}%
+2723|argamassa {a} m³ ({b} m² × {c} mm), cimento {n} kg/m³
+2724|{n} faces × {a} m × (parte acima do terreno {b} m + {n})
+2725|{a} m × {b} m × {c} m (perímetro + paredes internas)
+2726|base de brita {n} cm × {a} m², compactação ×{n}
+2727|{n} m de zona por detector × {a} + {n} m até a central
+2728|({a} m² + beirais {b} m × {c} m) ÷ cos {d}° = {e} m²
+2729|{a} tomadas + {b} interruptores + {c} luminárias
+2730|({a} m × {b} m × {c} cam. − vãos {d} m²) × {e} m
+2731|não menos que {n} detectores, {n} para cada {n} m² × {a} m²
+2732|{a} luminárias ({n} para cada {n} m², se não for informado)
+2733|vala {a} m × {b} m × {c} m = {d} m³, {n} m³/h
+2734|vala {a} m × {n} m × {b} m = {c} m³, {n} m³/h
+2735|{a} m³ sem reaterro × {n} (empolamento)
+2736|≈{n} m² por degrau com espelho × {a} + {n}%
+2737|paredes {a} m × {b} m − vãos {c} m² = {d} m²
+2738|Knauf: {n} kg/m² por {n} mm × {a} mm × {b} m²
+2739|piso {a} m² + subida nas paredes {n} m × {b} m
+2740|{n} BTU resfriam ≈{n} m², área {a} m²
+2741|argamassa {a} m³ × {n} m³ de areia por {n} m³
+2742|{a} × {b} demãos (antes de cada camada)
+2743|≈{n} kg/m² por demão × {a} demãos × {b} m²
+2744|terra deslocada pela sapata {a} m³ × {n}
+2745|≈{n} kg de argamassa colante por {n} m³ de parede × {a} m³
+2746|{a} m × {b} m − vãos {c} m² = {d} m²
+2747|{n} kg/m² para azulejo {n}×{n} × {a} m²
+2748|{n} kg/m² (desempenadeira dentada {n} mm) × {a} m²
+2749|{n} caixa para cada {n} pontos, pontos: {a}
+2750|«grafiato» {n} mm ≈{n} kg/m² × {a} m²
+2751|perímetro {a} m − portas {n} × {n} m
+2752|{a} m³ × {b} kg/m³ + {n}% sobreposições
+2753|fundo {a} m² + bordas {b} m × {c} m
+2754|{n} kg/m² com camada de {n} mm × {a} m²
+2755|{n} luminária para cada {n} m² × {a} m²
+2756|{a} → {b} kg(L) / {c} por embalagem
+2757|{a} m² + {n}% de sobreposição e recortes
+2758|{n} L/m² × {a} m² × {b} demãos
+2759|caixa {n} cm × {a} m² = {b} m³
+2760|≈{n} kg/m² × {a} demãos × {b} m²
+2761|{a} tomadas + {b} interruptores
+2762|{n} buchas por {n} m² × {a} m²
+2763|{n} demãos × {n} kg/m² × {a} m²
+2764|pacote para {n} m², paredes {a} m²
+2765|{n} demãos ≈{n} kg/m² × {a} m²
+2766|{a} m² + {n}%, chapa de {n} m²
+2767|área pelo contorno {a} m²
+2768|{a} m² + {n}% para recortes
+2769|{a} m³ × {b} kg/m³ + {n}%
+2770|{a} m + {n}% para recortes
+2771|{a} m² + {n}% sobreposições
+2772|{a} m² + {n}% recortes
+2773|{a} m² + {n}% sobreposição
+2774|{a} radiadores informados
+2775|{a} m² × {n} demãos
+2776|{a} m³ + {n}% perdas
+2777|bordas {a} m × {b} m
+2778|{n} kg/m² × {a} m²
+2779|{a} pess. × {b} turnos
+2780|{a} m² × {b} demãos
+2781|{a} × {b} demãos
+2782|{a} interruptores
+2783|{a} pontos informados
+2784|{a} × {b} demãos
+2785|{a}% da escavação
+2786|Solicitação muito grande (mais de {n} KB)
+2787|Solicitação incorreta: campo
+2788|Solicitação incorreta: corpo vazio
+2789|Solicitação incorreta: o corpo não é um JSON válido
+2790|Urbanização e piso intertravado
+2791|Comissionamento / serviços especiais
+2792|Ventilação e ar-condicionado (HVAC)
+2793|Água potável (fria/quente)
+2794|Terraplenagem e escavações
+2795|Esgoto sanitário e drenagem pluvial
+2796|Estrutura, pilares e paredes monolíticas
+2797|Cobertura e estrutura do telhado
+2798|Paredes externas e acabamento de fachada
+2799|Janelas e portas de entrada
+2800|Aquecimento e subestação térmica
+2801|Paredes divisórias de drywall e bloco
+2802|Serviços preliminares e topográficos
+2803|Pisos e revestimentos de piso
+2804|Sistemas de forro
+2805|Louças e metais sanitários
+2806|Redes de baixa tensão e alarme de incêndio
+2807|Fundações e estrutura monolítica
+2808|Obra bruta (reboco, contrapiso)
+2809|Acabamentos (pintura, papel de parede)
+2810|Instalações elétricas
+2811|a partir de {n} ₸
+2812|até {n} ₸
+2813|Vergalhão
+2814|Escavações
+2815|Instalação de anéis
+2816|Instalação de fossas sépticas
+2817|Tubulação
+2818|Fossas sépticas e drenagem
+2819|{n} ml
+2820|{n} milhões de ₸
+2821|{n} ₸ / hora
+2822|BIN {n}
+2823|L ≈ {n} mm
+2824|{n} de {n}
+2825|{n} × {n} m
+2826|{n} dias
+2827|par
+2828|carretel
+2829|seção
+2830|pacote
+2831|cliente
+2832|{n} pedido por {n} ₸
+2833|{n} pedidos por {n} ₸
+2834|{n} pedidos por {n} ₸
+2835|equipamentos na oferta: {n}
+2836|Calcular volume
+2837|{n} seção
+2838|{n} seções
+2839|{n} seções
+2840|{n} etapa
+2841|{n} etapas
+2842|{n} etapas
+2843|Projetista
+2844|Cálculo do orçamentista integrado da QazGost: o tipo de serviço e os volumes foram encontrados na observação por palavras-chave (IA não conectada)
+2845|tarefas: {n}
+2846|{n} KB
+2847|Total
+2848|A observação não informa volumes — foram adotados valores típicos. Adicione à observação a área (m²), o comprimento (m) ou a quantidade, e o cálculo será preciso
+2849|Este é um cálculo preliminar: o orçamento final é feito após a visita e as medições do engenheiro
+2850|gerente
+2851|Engenheiro especialista
+2852|Gerente de CRM
+2853|A quantidade de cada item é calculada com a geometria do contorno e os consumos dos fabricantes; preços de mercado com a fonte em cada linha; o coeficiente regional é aplicado à mão de obra e aos materiais; os cenários diferem na composição dos serviços e na marca dos materiais
+2854|≈{n} m de tubo por ponto + {n}%
+2855|≈{n} m de rasgo por ponto
+2856|≈{n} m de cabo por ponto
+2857|vaso sanitário {n}
+2858|lavatório {n}
+2859|banheira {n}
+2860|chuveiro {n}
+2861|máquina de lavar {n}
+2862|aquecedor de água {n}
+2863|toalheiro térmico {n}
+2864|{n}% do valor «Padrão» — com preços de tabelas e anúncios públicos com link. O restante é uma estimativa calculada pela QazGost: confirme estes itens com o fornecedor
+2865|Zhanaozen
+2866|Rudny
+2867|Ekibastuz
+2868|Excel e PDF com todas as seções
+2869|Preparando o arquivo…
+2870|Orçamento salvo em Excel
+2871|Não foi possível gerar o arquivo de Excel — verifique a conexão e tente novamente
+2872|O navegador bloqueou a janela de impressão — permita pop-ups para o site
+2873|Cálculo limpo — você pode começar de novo
+2874|O tipo de serviço foi alterado — recalcule o orçamento
+2875|Sua chave OpenAI está conectada — a IA analisará as fotos.
+2876|As fotos são analisadas pela IA; se não estiver conectada no servidor, você pode informar sua própria chave.
+2877|Sua própria chave OpenAI
+2878|Necessária apenas para analisar as fotos. O orçamento também é calculado sem ela.
+2879|Chave conectada no momento
+2880|A chave fica salva apenas neste navegador e é enviada ao servidor da QazGost junto com as fotos, para uma única solicitação à IA; ela não é salva no servidor.
+2881|Obter uma chave:
+2882|Verificando…
+2883|Verificar chave
+2884|Remover chave
+2885|Isto não parece uma chave OpenAI: ela começa com «sk-».
+2886|Cole a chave para verificá-la.
+2887|A chave funciona: o serviço de IA a aceitou.
+2888|Sem conexão com o servidor — a chave não foi verificada.
+2889|o serviço de IA não a aceitou
+2890|Chave OpenAI salva neste navegador
+2891|Chave OpenAI removida deste navegador
+2892|Informar sua própria chave OpenAI
+2893|Status:
+2894|Defeitos visíveis
+2895|O que considerar
+2896|A análise de fotos com IA não está conectada: o servidor não tem chave OpenAI. O orçamento foi calculado sem ela, com a medição e o catálogo de referência.
+2897|A análise de fotos com IA não foi feita: o serviço de IA rejeitou a chave OpenAI. Verifique a chave.
+2898|A análise de fotos com IA não foi feita: o limite de solicitações ao serviço de IA foi atingido. Tente novamente mais tarde.
+2899|A análise de fotos com IA não foi feita: o serviço de IA não respondeu a tempo. Tente novamente.
+2900|A análise de fotos com IA não foi feita: o serviço de IA retornou um erro. O orçamento foi calculado sem ela.
+2901|A análise de fotos com IA não foi feita: muitas solicitações seguidas. Aguarde um minuto e recalcule o orçamento.
+2902|A análise de fotos com IA não foi feita: as fotos são muito grandes. Deixe de 1 a 3 fotos.
+2903|A análise de fotos com IA não foi feita: o servidor enviou uma resposta incompreensível.
+2904|Composição do cenário
+2905|Lista de compras de materiais
+2906|Compra
+2907|Motivo da pausa
+2908|Como foi calculado
+2909|Itens no orçamento
+2910|Imprimir / salvar em PDF
+2911|orçamentos conforme as normas do Cazaquistão
+2912|Preços de mercado, com a fonte em cada linha
+2913|paredes descontando vãos
+2914|coeficiente
+2915|Instalação de misturador para lavatório
+2916|Instalação de misturador para banheira
+2917|Misturador para banheira com ducha manual, linha intermediária
+2918|misturador para lavatório
+2919|misturador para banheira com ducha manual
+2920|Satu: misturadores para banheira de ≈7 000 ₸ (econômicos) até ≈61 000 ₸ (Grohe); adotou-se a linha intermediária
+2921|Esgoto: os aparelhos são ligados às saídas existentes; a troca da tubulação de esgoto e da prumada não entra no orçamento — é calculada após a inspeção.
+2922|Cabine de duche: o misturador e a ducha vêm incluídos na cabine.
+2923|Aquecimento: radiadores e suas ligações em um sistema existente; a caldeira, o grupo de bombeamento e as tubulações principais não entram no orçamento.
+2924|Preços de mercado para {a} (coeficiente ×{n}), reserva para imprevistos {n}%, IVA {n}% exibido separadamente
+2925|Pela foto, o tipo de serviço «{a}» se ajusta melhor, mas o orçamento foi calculado para outro. Verifique sua seleção.
+2926|A chave não passou na verificação ({a}): {b}
+2927|{a}: mais detalhes
+2928|Ligar: {a}
+2929|Status: {a}
+2930|Escolher «{a}»

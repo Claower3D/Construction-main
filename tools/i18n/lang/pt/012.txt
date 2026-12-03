@@ -1,0 +1,8 @@
+8074|Guindastes
+8075|Guindastes articulados
+8072|Plataformas elevatórias
+8073|Veículos
+8224|Maquinário para concreto
+8225|Maquinário de perfuração
+8226|Geradores e energia
+8119|Todo o maquinário

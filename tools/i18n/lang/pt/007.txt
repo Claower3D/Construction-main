@@ -1,0 +1,240 @@
+1730|Orçamento pronto: {a} itens, {b} ₸
+1731|A solicitação {a} foi enviada ao gerente
+1732|Pela descrição: {a} (palavra «{b}»)
+1733|Serviços do orçamento ({a}): {b}
+1734|Foto enviada: {a}
+1735|Erro ({a}): {b}
+1736|Preços em {a}
+1737|Plano: {a}
+1738|Chave: {a}
+1739|< {n} s
+1740|para analisar uma foto no servidor de detecção de defeitos
+1741|A plataforma em números
+1742|itens de materiais com preços por região
+1743|preços ESN RK na base: mão de obra, materiais, máquinas
+1744|Aigerim Nurlanova
+1745|Designer de interiores, Astana
+1746|Envio uma foto, recebo o orçamento e já mostro para o cliente. A verificação de defeitos ajuda a enxergar os problemas antes de iniciar a obra
+1747|Cliente, Almaty
+1748|Clientes, designers e responsáveis de obra de diferentes cidades do Cazaquistão
+1749|Os pedidos da minha cidade chegam todos os dias. Preços transparentes ajudam a fechar acordo com o cliente sem pechinchar no escuro
+1750|Encarregado de obra, TOO «StroyMark»
+1751|Fiz um orçamento pela foto do banheiro. Antes o pedreiro calculava no chute e cobrava o dobro. Agora sei quanto custa de verdade
+1752|O que dizem os usuários
+1753|Visita do engenheiro
+1754|Concluir pedido
+1755|STATUS
+1756|Tipo
+1757|Falar pelo WhatsApp: +{n}
+1758|Serviços de cobertura
+1759|Instalação de aquecimento
+1760|Elaboração do projeto executivo
+1761|Perícia técnica
+1762|Reboco
+1763|Instalação elétrica
+1764|Não está no catálogo. Você pode informar sua própria opção
+1765|tipos de serviço
+1766|Todos os grupos
+1767|Seleção do tipo de serviço
+1768|Salvar como foi digitado
+1769|Buscar: fossa séptica, cobertura, elétrica
+1770|Sua opção: «
+1771|{n} de agosto
+1772|● EM ANDAMENTO
+1773|● CONCLUÍDO
+1774|Seleção automática de máquinas e equipes
+1775|EM ANDAMENTO
+1776|Visita e cálculo do orçamento
+1777|Execução
+1778|Agendar a obra
+1779|Cronograma definido
+1780|Dados registrados. O gerente está disponível
+1781|Detalhes da tarefa
+1782|CONCLUÍDO
+1783|TAREFAS ATRIBUÍDAS
+1784|PEDIDO CONFIRMADO
+1785|PEDIDO COM O CONTRATANTE
+1786|Observações (para o engenheiro)
+1787|Ivan Petrov
+1788|Engenheiro / orçamentista
+1789|Demonstração interativa do trabalho em tempo real
+1790|O cliente aprovou o orçamento
+1791|LEAD CRIADO
+1792|Alocação de máquinas
+1793|Iniciar o serviço (chegamos)
+1794|Nova solicitação (lead)
+1795|ATENDIDO
+1796|AGUARDANDO
+1797|Aguardando recebimento
+1798|Aguardando cálculo
+1799|Descreva o problema e como acessar o local
+1800|Cadastro no app
+1801|Seleção de equipe
+1802|SELEÇÃO DE RECURSOS
+1803|Recursos selecionados
+1804|Recebimento da solicitação
+1805|Recebimento da chamada e da solicitação
+1806|ACEITO
+1807|Serviço concluído
+1808|EM ANÁLISE
+1809|Cálculo do orçamento
+1810|Baixar orçamento (PDF)
+1811|Orçamento nº {n} gerado
+1812|O orçamento é baixado em formato PDF
+1813|Salvar e encaminhar
+1814|Custo (₸)
+1815|Tipo de serviço
+1816|rua Tsentralnaya, {n}
+1817|Arquivos e fotos da obra
+1818|Registro de dados
+1819|Retroescavadeira JCB
+1820|m
+1821|Comprimento, m
+1822|Perímetro, m
+1823|rachaduras
+1824|Informe outro lado na outra direção: as plantas costumam estar esticadas em um eixo e um único lado não basta
+1825|Altura das paredes, m
+1826|Portas {n}×{n} m
+1827|porta {n} m · folha A{n} m · cota na planta
+1828|comprimento × largura ou área
+1829|comprimento de referência
+1830|Comprimento de referência em metros
+1831|Os comprimentos são tão contraditórios que não é possível ajustar a escala por eixo — foi usado um fator comum
+1832|descontando vãos
+1833|Envie uma foto da planta, um desenho ou uma vista superior no passo {n} — e trace o ambiente aqui
+1834|Clique nos cantos do ambiente no sentido horário; um clique no primeiro ponto fecha o contorno
+1835|Clique no início e no fim de um objeto de comprimento conhecido
+1836|Contorno fechado
+1837|Contorno fechado. Para recomeçar, pressione «Limpar»
+1838|Contorno na planta
+1839|Contorno na grade
+1840|Linha
+1841|A linha de referência é precisa para uma planta ou foto tirada bem de cima. Para uma foto em ângulo, escolha a referência «Retângulo»
+1842|você define a escala da célula
+1843|São necessários pelo menos {n} pontos para fechar o contorno
+1844|Trace o ambiente ou insira as medidas — sem elas não é possível calcular o orçamento
+1845|Janelas {n}×{n} m
+1846|Desfazer ponto
+1847|Marcar {n} cantos
+1848|Marcar referência
+1849|Medir cantos novamente
+1850|Medir referência novamente
+1851|perímetro
+1852|Perímetro das paredes, m
+1853|As plantas muitas vezes não estão em escala. Informe o comprimento real de um ou dois lados — por exemplo, as medidas do cômodo anotadas na planta. Dois lados em direções distintas também corrigem o estiramento da planta na largura e na altura
+1854|azulejo {n}×{n} · folha A{n}×{n} · tapete ou cômodo de medidas conhecidas — sobre o mesmo piso
+1855|área ·
+1856|Área do piso, m²
+1857|por referência
+1858|campo
+1859|alinhamento à grade
+1860|Retângulo
+1861|Retângulo (foto em ângulo)
+1862|Retângulo marcado — confira as medidas: o primeiro número é o lado do canto {n} ao {n}
+1863|O retângulo de referência corrige a perspectiva: trace apenas o piso no mesmo plano da referência
+1864|medida
+1865|Tamanho da célula da grade
+1866|Medidas manuais
+1867|real, m
+1868|Redefinir ajuste
+1869|Formato complexo
+1870|Primeiro defina a escala: pressione «Marcar {n} cantos» e clique nos cantos de um retângulo de tamanho conhecido
+1871|Primeiro defina a escala: pressione «Marcar referência» e trace uma linha sobre um objeto de comprimento conhecido
+1872|Método de medição
+1873|paredes
+1874|Lado
+1875|Lado do retângulo do canto {n} ao {n}, m
+1876|Lado do retângulo do canto {n} ao {n}, m
+1877|Os lados do contorno se cruzam — remova o ponto excedente com «Desfazer ponto»
+1878|Os cantos não foram marcados em ordem ou três cantos estão alinhados — marque novamente os {n} cantos percorrendo a borda do retângulo
+1879|Os lados informados são paralelos — não é possível determinar o estiramento no segundo eixo, é necessário um lado na outra direção
+1880|Ajustar a escala deste cômodo
+1881|Formato do ambiente
+1882|Foto para medição
+1883|foto da planta + comprimento de referência
+1884|Largura, m
+1885|Este ponto está além da linha do horizonte do retângulo de referência — não é possível converter para metros. Marque apenas o piso no mesmo plano
+1886|Referência de escala
+1887|Referência marcada — informe seu comprimento real em metros
+1888|{n} célula =
+1889|um lado
+1890|Os comprimentos inseridos diferem do formato do contorno em {a} % — verifique se são os lados corretos e se não há nichos ou armários embutidos dentro da medida
+1891|Escala ajustada com {a} lados, separadamente na largura e na altura: ×{b} e ×{c}
+1892|Clique nos {n} cantos do retângulo em ordem — marcados {a} de {n}
+1893|Comprimento real do lado {a}, m
+1894|Escala ajustada com {a}: ×{b}
+1895|Fechar contorno ({a} pts)
+1896|Escala ajustada com {a}
+1897|referência {a} m
+1898|{a} lados
+1899|Sem parâmetros — o volume é calculado pelo contorno
+1900|pelo contorno
+1901|seções — abra para refinar
+1902|{a} pares
+1903|— não corresponde ao tipo de serviço escolhido, verifique sua seleção
+1904|, janelas
+1905|Equivalentes na base
+1906|Cálculo rápido
+1907|Orçamento com reserva
+1908|dentro da faixa da base
+1909|No orçamento
+1910|Lista de compras de materiais ·
+1911|acima da faixa
+1912|Onde conferir
+1913|Cronograma da obra ·
+1914|Detalhado: com revisão
+1915|Premissas do cálculo
+1916|Análise de fotos com IA
+1917|Análise de fotos com IA ·
+1918|Fonte do preço
+1919|Fontes de preços
+1920|Total
+1921|m · altura
+1922|m · paredes
+1923|m² · portas
+1924|m² · perímetro
+1925|m² (no orçamento — a área da sua medição)
+1926|Mediana da base
+1927|Na foto
+1928|abaixo da faixa
+1929|estimativa
+1930|Área estimada pela foto: ~
+1931|item
+1932|Item e como a quantidade foi calculada
+1933|Completo: com cronograma e compras
+1934|Revisão do orçamento
+1935|Estimativa calculada da QazGost
+1936|Reserva {n}%
+1937|Ocultar comparação com a base
+1938|Cenário
+1939|Preço, ₸
+1940|preços
+1941|Hachurado — pausa técnica: secagem, cura, teste de estanqueidade
+1942|% do valor — preços de tabelas e anúncios públicos; o restante está marcado como «estimativa» com seu método
+1943|A IA ajuda a identificar defeitos e revisar a seleção de serviços; os preços e volumes do orçamento vêm apenas da medição e do catálogo de referência
+1944|Mostrar comparação com a base QazGost ({a} itens)
+1945|a partir do dia {a}, {b} dias
+1946|ponto médio {a}–{b}
+1947|, sem {a} selecionados
+1948|LISTA DE COMPRAS
+1949|Altura, m
+1950|Onde o preço foi consultado
+1951|CRONOGRAMA DA OBRA
+1952|Data do cálculo
+1953|Duração, dias
+1954|Premissas
+1955|Total, dias
+1956|Como a quantidade foi calculada
+1957|material
+1958|Início, dia
+1959|Sem conexão com o servidor de cálculo. Verifique sua internet e tente novamente
+1960|Pausa, dias
+1961|mão de obra
+1962|Seção
+1963|Link
+1964|Paredes descontando vãos, m²
+1965|máquinas
+1966|Preços em
+1967|Catálogo de fichas técnicas indisponível ({a})
+1968|O servidor de cálculo respondeu com o erro {a}
+1969|ORÇAMENTO QazGost — {a} ({b})

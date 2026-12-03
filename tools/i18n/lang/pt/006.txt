@@ -1,0 +1,240 @@
+1490|Ativado
+1491|Faça login para salvar seus orçamentos
+1492|Remoção de entulho
+1493|Drywall
+1494|Convidado
+1495|Demo do app
+1496|Cálculo de demonstração como exemplo
+1497|Kenesary {n} · em vistoria
+1498|m² ·
+1499|m² · Astana · preços {n}
+1500|Menos
+1501|Buscar equipe
+1502|Novo orçamento
+1503|Identificando o tipo de serviço
+1504|Enviado para {n} equipes em Astana
+1505|Escritório, Turan {n}
+1506|Selecionando preços de Astana
+1507|Pintura de paredes
+1508|Verificar foto
+1509|Vazamento junto à prumada
+1510|Reconhecimento
+1511|Tirar foto
+1512|Orçamento em PDF salvo
+1513|Tire a foto da parede inteira
+1514|Parede · {n} m²
+1515|Gerar laudo
+1516|Calculando área e volumes
+1517|Syganak {n} · {n} mm
+1518|Rachadura · {n}%
+1519|Rachadura no reboco
+1520|Assentamento de azulejo
+1521|Largura da abertura
+1522|Reboco de paredes
+1523|Idioma
+1524|Abrir: {a}
+1525|Não há categorias para «{a}». Tente outra palavra
+1526|{n} preços unitários em {a} categorias com preços de {n}
+1527|Faixa: {a} – {b} ₸
+1528|{n} caracteres (por exemplo, {n})
+1529|{n}. Pronto
+1530|{n}. Contato
+1531|{n}. Projeto
+1532|{n}. Tipo de cliente
+1533|Ativar VIP por {n} ₸ / mês
+1534|Ficha apagada
+1535|Piscina / sauna
+1536|BIN / IIN da empresa
+1537|Modelos rápidos
+1538|Tem certeza de que deseja apagar toda a ficha
+1539|Adicione suas máquinas, vincule-as às obras e alugue diretamente
+1540|Estrada / pátio de manobras
+1541|Disponível com status VIP
+1542|Outro
+1543|Muro / portão
+1544|Enviar foto
+1545|Preenchimento da ficha
+1546|Qual projeto lhe interessa
+1547|Reforma completa de apartamento de {n} m² 'chave na mão'
+1548|Dados de contato
+1549|Gerente pessoal {n}/{n}
+1550|Minhas equipes
+1551|Minhas máquinas
+1552|Descreva seu projeto
+1553|Escritório / loja
+1554|Ativação do acesso VIP
+1555|Ativar VIP
+1556|Assinatura VIP ativada com sucesso
+1557|Publique sua frota de máquinas sem limites, acompanhe por GPS e receba pedidos sem comissão
+1558|Prioridade nos resultados para clientes
+1559|Galpão / oficina
+1560|Salvar ficha
+1561|Tipo de cliente
+1562|TOO 'QazStroyGroup'
+1563|TOO, PF, SA — pagamento por transferência, documentos fiscais
+1564|Assentamento de paver e instalação de muro de {n} m
+1565|Gestão do perfil pessoal e dados cadastrais
+1566|Gerencie até {n} equipes ao mesmo tempo, gere ordens de serviço automáticas e acompanhe o relatório financeiro
+1567|Gerencie suas equipes verificadas, designe responsáveis de obra e distribua as etapas
+1568|Pessoa física
+1569|Foto de perfil enviada com sucesso
+1570|Queremos construir uma casa de {n} andares e {n} m² com laje plana
+1571|Queremos construir um sobrado de {n} m² com garagem. Terreno na região de Besagash
+1572|Cliente particular, construção ou reforma para uso próprio
+1573|Quanto mais detalhada for a descrição, mais preciso será o cálculo automático do orçamento e a seleção de contratantes
+1574|Exportação de orçamentos para Excel e {n}C
+1575|Pessoa jurídica
+1576|Endereço / localização do imóvel
+1577|Ivanov Ivan Ivanovich
+1578|rua Abay, nº {n}, apto. {n}
+1579|Foto de perfil • JPG, PNG (clique para escolher)
+1580|Ficha salva! Perfil {a}% completo
+1581|, incluindo sua transferência ao exterior, conforme a
+1582|Aigerim Saparova
+1583|Dou o meu
+1584|Tenho {n} anos ou mais e aceito os
+1585|política de privacidade
+1586|termos de uso
+1587|Cadastro — QazGost AI
+1588|consentimento para o tratamento de dados pessoais
+1589|Conta: {a}. Para criar outra, primeiro saia desta
+1590|Máquinas ({a})
+1591|» não há nada. Tente outra palavra ou descreva o serviço — o tipo será identificado pela descrição
+1592|(preços base)
+1593|CSV com todas as seções
+1594|Pavimentação asfáltica
+1595|Paver
+1596|Rápido
+1597|Seleção rápida da chave do sistema
+1598|Sua conta está conectada
+1599|Sua chave API pessoal do ChatGPT foi salva com sucesso
+1600|Sua chave secreta pessoal da OpenAI
+1601|Insira a chave API para verificá-la
+1602|Insira um e-mail válido da sua conta pessoal do ChatGPT
+1603|Insira a senha da sua conta da OpenAI / ChatGPT
+1604|lista de compras de materiais
+1605|Tipo de serviço não selecionado
+1606|Videomonitoramento
+1607|tipos de serviço e
+1608|Faça login com sua conta da OpenAI para calcular orçamentos com o seu plano
+1609|tudo do rápido
+1610|tudo do detalhado
+1611|Login na sua conta pessoal do ChatGPT
+1612|Você saiu da conta do ChatGPT
+1613|escolha o tipo de serviço
+1614|Escolha o tipo de serviço
+1615|Chave nº {n} selecionada: orçamentos detalhados & Luna-Tera
+1616|Chave nº {n} selecionada: detecção de defeitos & Vision
+1617|Escolher manualmente
+1618|Instalação de gás
+1619|cidade
+1620|cidades
+1621|cidades
+1622|cronograma de obra por etapas com pausas
+1623|Portas e móveis
+1624|Demolição
+1625|Deck de madeira
+1626|Detalhado
+1627|Cálculo detalhado GPT-{n}o
+1628|Defeitos & básico
+1629|Projeto de design de interiores
+1630|Carregando o catálogo de referência
+1631|Solicitação nº
+1632|Análise de fotos com IA — com a chave OpenAI do servidor ou a sua
+1633|A análise de fotos com IA não foi feita: o servidor não tem uma chave OpenAI conectada. Conecte sua chave pelo botão «Chave OpenAI» — o orçamento não depende disso
+1634|A análise de fotos com IA não foi feita: sem conexão com o servidor
+1635|Análise de fotos com IA, se houver uma chave OpenAI conectada
+1636|Um engenheiro entrará em contato com você para ir medir e refinar o orçamento
+1637|Engenharia
+1638|Total ·
+1639|Como fazemos
+1640|Chave nº {n} (Vision)
+1641|Chave nº {n} (Orçamentos)
+1642|Chave OpenAI
+1643|Chave OpenAI conectada — a IA analisará as fotos
+1644|Chave válida! A conexão com a API de IA foi estabelecida com sucesso
+1645|Pacote
+1646|pacotes
+1647|Pacotes
+1648|Ar-condicionado
+1649|contorno
+1650|Escadas
+1651|m ·
+1652|Rede externa de água
+1653|não selecionado
+1654|Não sei o que escolher — identificar pela descrição
+1655|Não foi possível calcular o orçamento
+1656|Cálculos recentes
+1657|A rede neural GPT-{n}o usa sua sessão pessoal para auditar orçamentos e defeitos
+1658|sem medidas
+1659|Sem medidas: trace o ambiente na grade, na planta ou insira o comprimento e a largura
+1660|Levantamento
+1661|tirar medidas
+1662|meça o ambiente
+1663|Obra geral
+1664|volumes conforme o levantamento e as normas de consumo
+1665|Janelas
+1666|descreva o serviço no passo {n}
+1667|Descreva o serviço no passo {n} — o tipo será identificado pelas palavras
+1668|Restante
+1669|Acabamento de paredes
+1670|Abra a seção «Meus pedidos»
+1671|A janela oficial de autorização do ChatGPT foi aberta. Insira seu e-mail
+1672|enviada ao gerente
+1673|Fazer pedido conforme o orçamento
+1674|Erro ao verificar a chave
+1675|Erro de rede
+1676|Erro de rede ao verificar a API
+1677|Recalcular
+1678|Recalcular orçamento
+1679|Perímetro · paredes
+1680|Chave API pessoal
+1681|Para a busca «
+1682|pela descrição
+1683|Não foi possível identificar o tipo de serviço pela descrição. Descreva o serviço com mais detalhes ou escolha uma categoria manualmente
+1684|Alarme contra incêndio
+1685|Buscar tipo de serviço
+1686|Completo
+1687|Pisos e azulejos
+1688|A chave GPT pessoal foi removida. Usando a chave do sistema
+1689|Forros
+1690|Testar conexão
+1691|verificação de geometria e referência de mercado
+1692|Verificação e conexão da sua conta do ChatGPT
+1693|Continuar
+1694|Outros
+1695|Outros serviços
+1696|Modo de análise
+1697|conferência de preços com a base QazGost
+1698|Conexão com a IA verificada
+1699|Orçamento conforme a ficha técnica: a quantidade de cada item vem das suas medidas e o preço vem de tabelas e anúncios, com a fonte em cada linha
+1700|Orçamento salvo em CSV
+1701|Salvar chave
+1702|Serviços especiais
+1703|O catálogo de referência ainda está carregando — aguarde alguns segundos
+1704|carregando o catálogo de referência
+1705|Catálogo de referência indisponível
+1706|Calculando o orçamento e analisando as fotos
+1707|Calculando o orçamento conforme a ficha técnica
+1708|três cenários com diferente composição de serviços
+1709|Isolamento de fachada
+1710|Fotos e descrição
+1711|preço e fonte em cada linha
+1712|preços de Almaty ×
+1713|O que fazemos
+1714|Escolher foto do imóvel
+1715|até {n} fotos · a planta pode ser traçada no passo {n}; nos modos «Detalhado» e «Completo» a IA analisará as fotos
+1716|Adicionar foto do imóvel ou da planta
+1717|Por exemplo: banheiro de {n}×{n} m, remover azulejo antigo, assentar porcelanato, instalar box de banheiro
+1718|Chave incorreta
+1719|Descrição do serviço
+1720|Solte os arquivos
+1721|seção
+1722|seções
+1723|seções
+1724|O cálculo é feito no servidor da QazGost conforme fichas técnicas; nada é inventado nem colocado «no olho»
+1725|Mão de obra: {a} ₸ Materiais: {b} ₸ Total: {c} ₸ Com reserva de {n}%: {d} ₸ Preços em {e}
+1726|Orçamento QazGost [{a}], {b}, {c} m². Mão de obra {d} ₸, materiais {e} ₸, reserva {f} ₸
+1727|A análise de fotos com IA não foi feita: o servidor respondeu {a}{b}
+1728|Conta do ChatGPT ({a}) conectada com sucesso
+1729|Orçamento QazGost: {a} ({b}) {c}, {d} m²

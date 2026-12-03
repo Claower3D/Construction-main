@@ -1,0 +1,230 @@
+790|Bauyrzhan Toktarov
+791|Ventilação
+792|Selecionado
+793|Data
+794|Demo
+795|Unidade de medida
+796|Fechar
+797|kg
+798|Código
+799|m³
+800|Módulo
+801|Descrição
+802|Cancelar
+803|Item {n}-{n}-{n}
+804|Serviços
+805|viagem
+806|Caminhão basculante KAMAZ de {n} toneladas
+807|Hidráulica
+808|Status
+809|Valor
+810|t
+811|Maquinário
+812|Tipo
+813|Excluir
+814|pç
+815|Carregando a ferramenta
+816|Calcular
+817|Fornecedor
+818|Ocultar
+819|Sälem! Sou o assistente de IA da QazGost. Informo preços de serviços e materiais, calculo o orçamento por foto e encontro uma equipe ou maquinário. Por onde começamos
+820|Perguntar: {a}
+821|Equipe nº {n}
+822|Revisão
+823|foto
+824|Rascunho
+825|Novas
+826|. O preço inclui a mão de obra básica e a operação de maquinário. Os materiais são calculados à parte conforme o projeto
+827|{n} ₸ (Medina) / {n} ₸ (TABYS)
+828|{n} ₸ (TABYS) / {n} ₸ (Medina)
+829|{n} ₸ / pç
+830|Orçamento com IA para
+831|Vigente para {n}
+832|Analisando
+833|Custo base
+834|Faixa de preços base
+835|Blocos de fundação FBS {n} t ({n}×{n}×{n} mm)
+836|tipos de preços unitários
+837|Remoção de entulho
+838|Qualidade superior
+839|Limpeza geral da obra
+840|Impermeabilização de juntas
+841|GOST {n}-{n}
+842|Este preço unitário inclui todo o conjunto de serviços conforme a norma
+843|Remoção de revestimentos
+844|Fundo de poço de visita PN-{n} (d={n} m)
+845|Adicionar ao orçamento
+846|Carregando
+847|Solicitar auditoria
+848|PF Medina (Manarbek)
+849|Categoria de serviços
+850|Limpeza pós-obra
+851|Anel de apoio KO {n} ({n}×{n}×{n} mm)
+852|Anel de poço de visita KS {n} ({n}×{n} mm)
+853|Anel de poço de visita KS {n} (d={n} m, h={n} m)
+854|Tampa de poço de visita {n}PP-{n}-{n} (d={n} m com bocal)
+855|Tampa de poço de visita {n}PP-{n}-{n} (reforçada para tráfego de veículos)
+856|Tampa de polímero para tráfego pesado ({n} t)
+857|Instalação e preparação da superfície
+858|Voltar ao catálogo
+859|Por exemplo: preciso de uma fundação em sapata corrida de {n}x{n} metros, com {n} m de profundidade
+860|Nossos engenheiros técnicos ajudam você a montar um orçamento preciso com visita à obra
+861|Norma
+862|Descreva seu projeto com suas próprias palavras: a rede neural escolherá os preços unitários, calculará os volumes e entregará um orçamento pronto
+863|a partir de {n} ₸ / m²
+864|a partir de {n} ₸ / ml
+865|a partir de {n} ₸ / viagem
+866|Abrir orçamento
+867|Laje de fundo PN-{n} (d={n} m)
+868|Laje de tampa {n} PP {n}-{n} (d={n} m com bocal)
+869|Serviços mais solicitados
+870|Gerar orçamento
+871|Orçamento gerado com sucesso
+872|Ver mais preços ↓
+873|SNiP {n}-{n}
+874|SNiP {n}-{n}-{n}
+875|Poste de concreto armado SV {n}-{n} (poste de rede elétrica de {n} m)
+876|TABYS-ASM / Medina
+877|Serviços de isolamento térmico
+878|TOO TABYS-ASM
+879|TOO TABYS-ASM (Natalia)
+880|Despesas de transporte
+881|Aplicação da camada base
+882|Acabamento final
+883|Alteração de senha — QazGost AI
+884|Conta: {a}
+885|Alibek Nurlanov
+886|Ficha enviada para moderação
+887|Um moderador revisará a ficha e depois ela aparecerá no catálogo
+888|Soldador certificado: estruturas metálicas, coberturas, portões
+889|Concreto e pré-moldados
+890|Concreto, fôrma, armação
+891|Concreteiro
+892|Urbanização e áreas externas
+893|Mais avaliações
+894|Equipes e profissionais
+895|Equipe
+896|A equipe está ocupada no momento — ligue para combinar os prazos
+897|BrigadaAstana
+898|Chefe de equipe
+899|Equipes e empresas que aceitam pedidos pela QazGost. Ligue diretamente ou envie um convite para o projeto
+900|Voltar
+901|Todas as habilidades
+902|Empreiteiro geral
+903|Ficha de demonstração
+904|Demolição e montagem, {n} anos de experiência
+905|Demolidor
+906|Designer de interiores
+907|Adicionar ficha
+908|Yerzhan, serviços de soldagem
+909|Edifícios residenciais e comerciais chave na mão
+910|Muros e portões
+911|Fábrica de pré-moldados de concreto
+912|Carregando o catálogo
+913|Nome do profissional ou da empresa
+914|PF «Medina»
+915|PF «Medina» (pré-moldados e tampas)
+916|Anéis de poço de visita KS, lajes {n}PP/{n}PP, fundos PN, tampas de polímero e de ferro-concreto. Entrega em Karaganda
+917|Empresas
+918|Empresa (TOO / PF)
+919|Contato da empresa
+920|Sem dados de contato
+921|Telhadista
+922|Equipes grandes
+923|Melhor avaliação
+924|Pintor
+925|Manarbek
+926|Profissional polivalente
+927|Pequenos reparos, visita para medição no mesmo dia
+928|Habilidades
+929|Nome, habilidade ou chefe de equipe, por exemplo «concreto»
+930|Gerente de CRM atribuído
+931|Encontrados
+932|Escrever
+933|resposta inesperada do servidor
+934|Avaliação baixa
+935|Ninguém foi encontrado
+936|Sobre o empreiteiro
+937|Principais habilidades
+938|Acabamentos chave na mão
+939|Aquecimento e ventilação
+940|Enviar para moderação
+941|Limpar busca
+942|A combinar
+943|Tentar novamente
+944|Ligar
+945|Busca de empreiteiros
+946|Ciclo completo de acabamentos, {n} anos de experiência
+947|Ordenação
+948|Fornecedor de pré-moldados de concreto
+949|Convidar para o projeto
+950|Convite sem pagamento antecipado: a equipe e o gerente receberão a solicitação; preço e pagamento são combinados diretamente
+951|Aceita pedidos
+952|Aceitam pedidos
+953|Encanador
+954|Hidráulica e aquecimento, {n} anos de experiência
+955|Soldador
+956|Resumo do catálogo
+957|Ocupada agora
+958|O servidor do catálogo está indisponível — são exibidas fichas de demonstração. Seus contatos e avaliações são fictícios
+959|Serik Karimov
+960|Ordenação de empreiteiros
+961|Integrantes
+962|Avaliação média
+963|Serviços de construção
+964|TekhnoStroy
+965|Somente disponíveis
+966|TOO «QazStroyGroup»
+967|TOO «KazStroy» ou Arman Kasymov
+968|Remova alguns filtros ou busque outra habilidade
+969|Fachadista
+970|Fachadas, áreas externas e instalação elétrica. Garantia de {n} anos
+971|Profissional autônomo
+972|Eletricista
+973|Elétrica e pisos, {n} anos de experiência
+974|YuzhStroy
+975|A solicitação {a} foi enviada sem pagamento antecipado: «{b}» e o gerente de CRM receberam a notificação
+976|Ligação direta para o empreiteiro: {a}{b}. Cidade: {c}. Telefone: {d}.{e} {f}
+977|Não há equipes adequadas em {a}
+978|Ligação direta para o empreiteiro: {a}{b}
+979|Solicitação via QazGost AI — {a}
+980|Enviar e-mail: {a}
+981|Ligar: {a}, {b}
+982|Contrato: {a} ({b})
+983|{a}{b}: mais detalhes
+984|, avaliações: {a}
+985|Chefe de equipe: {a}
+986|{a} pessoas
+987|em {a}
+988|{a} pessoas
+989|Avaliação {a}
+990|Instalação de fossa séptica
+991|Unidade
+992|TOTAL DO ORÇAMENTO
+993|Qtd.
+994|Item
+995|Orçamento
+996|fachada
+997|Preço
+998|{n} kg
+999|{n} L
+1000|{n} m
+1001|{n} pç
+1002|Nome do cliente
+1003|Número máximo de fotos: {n}
+1004|opcional
+1005|não
+1006|Abrir «Meus pedidos»
+1007|Enviar pelo WhatsApp
+1008|Limpar
+1009|Foto
+1010|Excluir {a}
+1011|{n} mm
+1012|Disponível
+1013|Próximo
+1014|Material
+1015|Nome da empresa / PF
+1016|Baixar CSV
+1017|Etapa
+1018|Calculando
+1019|Casa residencial

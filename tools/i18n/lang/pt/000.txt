@@ -1,0 +1,260 @@
+0|orçamentos e detecção de defeitos conforme as normas do Cazaquistão
+1|Início
+2|Plataforma
+3|Recursos
+4|Catálogo
+5|Preços
+6|Entrar
+7|Login
+8|Sair
+9|Cadastrar-se
+10|Cadastro
+11|Entrar
+12|Minha conta
+13|Ir para minha conta
+14|Ir
+15|Perfil
+16|Painel
+17|Abrir
+18|Abrir menu
+19|Fechar menu
+20|Voltar
+21|Voltar ao painel
+22|Topo
+23|Ir para o conteúdo
+24|Mostrar
+25|Mostrar tudo
+26|Recolher
+27|Enviar
+28|Todos
+29|Total:
+30|Buscar…
+31|Sem categoria
+32|Carregando a seção…
+33|Abrindo seu espaço de trabalho…
+34|Erro de sincronização com o servidor
+35|Ferramentas
+36|FERRAMENTAS
+37|ADMINISTRAÇÃO
+38|PERFIL
+39|MEUS PEDIDOS
+40|PERFIL E SERVIÇOS
+41|Menu do cliente
+42|Menu do empreiteiro
+43|Painel do engenheiro
+44|Painel administrativo
+45|Painel principal
+46|Estimativa de custos
+47|Inspeção de defeitos
+48|Cálculo de volumes
+49|Soluções de engenharia
+50|Calculadora de instalações
+51|Scanner LiDAR
+52|Agenda
+53|Cronograma da obra
+54|Meus pedidos
+55|Meus trabalhos
+56|Maquinário / Marketplace
+57|Minha ficha
+58|Ficha
+59|Ficha do empreiteiro
+60|Preencha sua ficha
+61|Construção de edifícios
+62|Solicitações
+63|Cálculo com IA
+64|Despesas
+65|Tabelas de preços
+66|Moderação
+67|Regiões
+68|Registro de atividades
+69|Análises
+70|Disputas e arbitragem
+71|Contratos
+72|Sistema CRM
+73|Marketplace de maquinário
+74|Calculadora de orçamentos
+75|Mestre de obras
+76|Cliente
+77|Empreiteiro
+78|Engenheiro
+79|Administrador
+80|Gerente
+81|Empresa
+82|Sou fornecedor
+83|Gerente Sasha
+84|Pagamento
+85|Pagamento e carteira
+86|Abrir carteira
+87|Plano
+88|Contato
+89|Carrinho
+90|Cidade
+91|Escolha uma cidade
+92|Escolher cidade
+93|Cidade selecionada:
+94|Cidades do Cazaquistão
+95|Buscar cidade...
+96|Cidade não encontrada
+97|Detecção automática da cidade por GPS
+98|GPS automático
+99|Todas as cidades
+100|Todas as regiões
+101|Todas as regiões (preços base)
+102|Região de preços
+103|Região:
+104|Localização
+105|Almaty
+106|Astana
+107|Shymkent
+108|Karaganda
+109|Aktobe
+110|Taraz
+111|Pavlodar
+112|Ust-Kamenogorsk
+113|Semey
+114|Atyrau
+115|Kostanay
+116|Kyzylorda
+117|Oral
+118|Petropavl
+119|Aktau
+120|Temirtau
+121|Turquestão
+122|Kokshetau
+123|Taldykorgan
+124|Zhezkazgan
+125|Notificações
+126|Marcar tudo como lido
+127|Limpar tudo
+128|Nenhuma notificação
+129|Aqui aparecerão as mensagens importantes e o status das suas solicitações
+130|novas
+131|Agora mesmo
+132|Um empreiteiro respondeu
+133|Seu pedido recebeu uma proposta com preço e prazo. Compare as ofertas.
+134|Orçamento pronto (IA 2.0)
+135|As fotos enviadas foram analisadas: foram calculados 3 cenários de preço.
+136|O scanner de IA detectou 2 microfissuras e gerou um relatório conforme SNiP.
+137|Vistoria agendada
+138|Nova solicitação de supervisão técnica para o conjunto residencial «Kabanbay».
+139|Revisão de IA GOST concluída
+140|A revisão da seção do projeto executivo foi concluída: 0 defeitos críticos.
+141|Assinatura do termo KS-2
+142|O cliente aprovou o termo intermediário de serviços ocultos.
+143|Novo lead no CRM
+144|Chegou uma nova solicitação comercial da empresa «KazStroyInvest».
+145|Negociação avançou para a fase de fechamento
+146|O cliente nº 1085 solicitou uma cotação para a segunda etapa.
+147|Entrega de obra concluída com sucesso
+148|O empreiteiro entregou a etapa nº 3 do orçamento sem ressalvas.
+149|Solicitação de verificação de empresário individual
+150|A empresa individual «TemirStroy» enviou seus documentos para verificação do IIN/BIN.
+151|Nova disputa em arbitragem
+152|Foi aberta uma reclamação sobre a qualidade da concretagem monolítica (DSP-882).
+153|Atualização da ESN RK
+154|Foram atualizados os índices de custo de 17 regiões do Cazaquistão.
+155|Novo pedido disponível
+156|No feed de pedidos: reforma de um escritório de 450 m² em Astana.
+157|Etapa aceita pelo cliente
+158|O cliente confirmou a etapa nº 1. Combine o pagamento da etapa diretamente com ele.
+159|Proposta aceita
+160|Sua proposta comercial foi escolhida como empreiteiro principal.
+161|Estimativa com IA por foto em segundos • SNiP e GOST RK • RU / KZ / EN
+162|Ganhe dinheiro com pedidos de obra —
+163|de forma justa e transparente
+164|Construa e reforme
+165|sem custos extras nem riscos
+166|Acesse o feed de pedidos ao vivo de todo o Cazaquistão, envie propostas de preço e prazo, gerencie seus projetos em «Meus trabalhos» e entregue o resultado on-line.
+167|Envie uma foto de um cômodo ou fachada: o serviço calcula o orçamento conforme as normas do Cazaquistão, marca as trincas e encontra uma equipe na sua cidade.
+168|Abrir o feed de pedidos
+169|Avaliar um imóvel por foto
+170|Comece grátis
+171|Ver um exemplo
+172|Experimente agora
+173|Encontre um empreiteiro ou pegue um pedido
+174|preços de mão de obra e materiais
+175|ajustados para 11 cidades
+176|orçamento por foto
+177|em até 1 min
+178|volumes, materiais e total
+179|precisão do detector de trincas
+180|na amostra de validação
+181|itens de materiais de construção
+182|preços por região do Cazaquistão
+183|Casa: a metade esquerda é uma renderização fotorrealista e a direita uma planta com as instalações: elétrica, água, aquecimento, esgoto, gás e medidores
+184|Elétrica
+185|Quadro elétrico
+186|Medidor de energia
+187|Água fria
+188|Água quente
+189|Medidor de água
+190|Aquecimento
+191|Caldeira e coletor
+192|Esgoto
+193|Gás
+194|Medidor de gás
+195|Orçamentos e defeitos conforme as normas do Cazaquistão
+196|Orçamentos, inspeção de defeitos e empreiteiros conforme as normas da República do Cazaquistão.
+197|O serviço detecta defeitos, calcula volumes e seleciona os preços ESN RK e as normas.
+198|Orçamentos rápidos e precisos
+199|Orçamento por foto em segundos
+200|Orçamento por foto em um minuto
+201|Detecção de defeitos
+202|Trincas por foto
+203|Trincas, lascamentos, infiltrações
+204|As trincas são marcadas com uma moldura na foto; ao laudo são adicionados a norma, a descrição e o custo do reparo.
+205|Rede neural QazGost
+206|A rede neural calcula os serviços e detecta defeitos
+207|Cálculos transparentes
+208|Preços transparentes 2026
+209|Preços 2026 ajustados por cidade
+210|Preços por região do Cazaquistão
+211|Documentos prontos
+212|Orçamentos, laudos, planilhas e cálculos — em PDF e Excel, para aprovação e para o empreiteiro.
+213|Exportar para PDF e Excel
+214|Exportar para Excel e PDF
+215|Exportar para PDF / Excel
+216|Referências normativas
+217|Como funciona
+218|Da foto ao orçamento pronto em três passos, normalmente em menos de um minuto.
+219|Envie uma foto
+220|Uma parede, um cômodo, uma fachada ou uma trinca de perto. Basta a câmera do celular.
+221|Análise e cálculo
+222|Obter um orçamento preciso
+223|Orçamento e laudo de defeitos com preços e recomendações — envie para uma equipe do catálogo.
+224|Transforme uma foto em um orçamento pronto
+225|Envie uma foto do imóvel e obtenha um orçamento completo com volumes, preços e custos conforme as normas do Cazaquistão.
+226|Calcular orçamento
+227|Calcular meu imóvel
+228|Criar orçamento
+229|Baixar Excel
+230|Orçamento PDF
+231|Preparando o arquivo…
+232|Exemplos de orçamentos
+233|Exemplo de orçamento
+234|É assim que fica um orçamento
+235|Transparente e pronto para uso, como o de um orçamentista experiente. Preços da base ESN RK com o coeficiente da sua cidade.
+236|Volumes de serviço e materiais
+237|Detalhamento por tipo de serviço e materiais
+238|Total e duração da obra
+239|Item
+240|Quantidade
+241|Preço unitário
+242|Valor, ₸
+243|Total do orçamento
+244|Reserva de materiais 10%
+245|Reserva de materiais
+246|Supervisão técnica +5%
+247|Supervisão técnica
+248|un.
+249|dias
+250|Fundação corrida
+251|Fundação corrida, concreto M300
+252|Escavação com retroescavadeira
+253|Concreto pesado M300 (W6, F150)
+254|Vergalhão A500S Ø12 mm
+255|Fôrma de painéis de compensado fenólico
+256|Concretagem e vibração do concreto
+257|Parede de bloco de concreto celular
+258|Paredes externas de concreto celular D500
+259|240 m², espessura 300 mm

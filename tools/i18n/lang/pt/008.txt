@@ -1,0 +1,240 @@
+1970|{a} (coeficiente {b})
+1971|Escaneamento {n}D e levantamentos
+1972|Serviços de emergência
+1973|Guindaste
+1974|Proteção anticorrosiva
+1975|Armação
+1976|Bomba de concreto
+1977|Urbanização e vias
+1978|Meio-fio e guias
+1979|Perfuração para estacas
+1980|Perfuração de poço de água
+1981|Fachada ventilada
+1982|Instalação hidráulica interna
+1983|Esgoto interno
+1984|Tratamento de água e filtros
+1985|Sistema de águas pluviais
+1986|Portões e cercas
+1987|Remoção de terra
+1988|Impermeabilização
+1989|Impermeabilização de fundação
+1990|Serviços de drywall
+1991|Demolição de edifícios e estruturas
+1992|Base para vias
+1993|Entrega de materiais
+1994|Drenagem do terreno
+1995|Muros
+1996|Aterramento e para-raios
+1997|Terraplenagem e demolição
+1998|Estudos e projetos
+1999|Injeção de trincas
+2000|Reforma completa
+2001|Construção em estrutura leve
+2002|Parede de tijolo
+2003|Parede de bloco de concreto celular
+2004|Reforma simples
+2005|Casa de caldeiras
+2006|Coberturas e fachadas
+2007|Telhado em telha metálica e chapa ondulada
+2008|Escadas e guarda-corpos
+2009|Drenagem pluvial
+2010|Mobiliário urbano e paisagismo
+2011|Caminhão munck
+2012|Fachada com isolamento e reboco
+2013|Lajes monolíticas
+2014|Estrutura monolítica
+2015|Instalação de sistema HVAC
+2016|Montagem de pré-moldados de concreto
+2017|Montagem de estruturas metálicas
+2018|Instalação de equipamentos
+2019|Impermeabilização com manta
+2020|Coberturas e marquises
+2021|Esgoto externo
+2022|Estação elevatória
+2023|Revestimento de fachada
+2024|Papel de parede e revestimentos decorativos
+2025|Aterro e compactação
+2026|Inspeção do edifício
+2027|Proteção passiva contra incêndio
+2028|Jardinagem
+2029|Janelas, portas, estruturas
+2030|Serviços de fôrma
+2031|Iluminação
+2032|Envidraçamento de fachadas e sacadas
+2033|Aquecimento, ventilação, gás
+2034|Paredes divisórias
+2035|Nivelamento do terreno
+2036|Laje de fundação
+2037|Telhado plano
+2038|Ligação à rede elétrica
+2039|Pisos industriais de concreto
+2040|Serviços industriais
+2041|Comissionamento
+2042|Projeto executivo
+2043|Escavação
+2044|Tanques e reservatórios
+2045|Vias férreas e caminhos de rolamento
+2046|Reparo e reforço
+2047|Reparo de telhado
+2048|Reparo de fachada
+2049|Caminhão basculante
+2050|Fundação em estacas
+2051|Serviços de solda
+2052|Cabeamento estruturado e internet
+2053|Documentação orçamentária
+2054|Licenças e aprovações
+2055|Usina solar
+2056|Máquinas e entregas
+2057|Paredes, estrutura, aço
+2058|Painéis sanduíche
+2059|Subestação térmica
+2060|Piso aquecido
+2061|Fiscalização técnica e acompanhamento de projeto
+2062|Tubulações de processo
+2063|Levantamento topográfico
+2064|Valas para redes
+2065|Assentamento de paver
+2066|Casa inteligente e automação
+2067|Reforço estrutural
+2068|Instalação de portas
+2069|Instalação de janelas
+2070|Instalação de louças sanitárias
+2071|Isolamento térmico de telhado
+2072|Fundações e concreto
+2073|Massa corrida e pintura
+2074|Quadros elétricos
+2075|Escavadeira
+2076|Elétrica e sistemas de baixa tensão
+2077|Anteprojeto
+2078|Automação e baixa tensão
+2079|Ventilação e ar-condicionado
+2080|Estruturas de madeira
+2081|Estradas e pontes
+2082|Escadas e sacadas
+2083|Móveis e equipamentos
+2084|Redes externas
+2085|a partir de {n} ₸/ligação
+2086|a partir de {n} ₸/sensor
+2087|a partir de {n} ₸/un.
+2088|a partir de {n} ₸/jogo
+2089|a partir de {n} ₸/m
+2090|a partir de {n} ₸/m²
+2091|a partir de {n} ₸/m³
+2092|a partir de {n} ₸/ml
+2093|a partir de {n} ₸/aparelho
+2094|a partir de {n} ₸/diária
+2095|a partir de {n} ₸/t
+2096|a partir de {n} ₸/ponto
+2097|a partir de {n} ₸/serviço
+2098|a partir de {n} ₸/pç
+2099|Hidráulica e abastecimento de água
+2100|Isolamento térmico e impermeabilização
+2101|Método não suportado
+2102|Usuário não encontrado
+2103|Com prazer! Se tiver dúvidas sobre a obra ou os preços, estou por aqui
+2104|Sälem! Sou LinkVeAI, o assistente de IA da QazGost. Informo preços de serviços e materiais, explico como obter um orçamento por foto e encontro uma equipe ou máquinas. O que vamos construir ou reformar
+2105|diária
+2106|tonelada
+2107|Não encontrei um item exato para esta consulta na base. Seja mais específico — tipo de serviço ou material e quantidade, por exemplo «reboco de paredes {n} m²» ou «concreto M{n} m³». O orçamento completo com mão de obra e materiais é montado pelo [Orçamento por foto](auth:register)
+2108|peça
+2109|Ajudo você com construção e reforma: preços de serviços e materiais, orçamento por foto, análise de rachaduras, busca de equipes e máquinas. Escreva o que precisa ser feito, por exemplo «quanto custa um contrapiso de {n} m²» ou «preciso de uma escavadeira por uma diária»
+2110|E-mail ou senha incorretos
+2111|Não foi possível salvar a senha
+2112|Não foi possível salvar a senha, tente novamente
+2113|Dados de cadastro inválidos
+2114|Número de telefone inválido: é necessário o formato +{n} e {n} dígitos
+2115|Formato de solicitação inválido
+2116|Autenticação necessária
+2117|Erro ao gerar o token
+2118|Erro ao criar o usuário
+2119|a senha deve ter pelo menos {n} caracteres
+2120|A senha deve ter pelo menos {n} caracteres
+2121|Senha definida, sessão iniciada
+2122|A senha foi alterada, mas não foi possível abrir uma nova sessão — faça login com a nova senha
+2123|A senha é obrigatória
+2124|Já existe um usuário com este e-mail
+2125|Cadastro concluído
+2126|A sessão expirou
+2127|Campos de cadastro longos demais
+2128|senha longa demais
+2129|Senha longa demais
+2130|Muitas tentativas de login sem sucesso. Tente novamente em {n} min
+2131|Muitas tentativas sem sucesso. Tente novamente em {n} min
+2132|Informe o e-mail no formato name@example.kz
+2133|Informe o número de telefone
+2134|Login realizado com sucesso
+2135|Para se cadastrar, aceite os termos de uso e dê seu consentimento para o tratamento de dados pessoais
+2136|É o seu primeiro login: crie sua senha e insira —
+2137|esta senha é simples demais ou muito conhecida
+2138|Solicitação inválida
+2139|Sem geometria: feche o contorno ou informe a área e o perímetro
+2140|Área maior que {n} m² — confira a escala do contorno
+2141|Altura maior que {n} m — confira o que você inseriu (informa-se a altura das paredes, não da casa inteira)
+2142|Número de vãos inválido
+2143|Pacote de serviços desconhecido
+2144|Não há ficha técnica para a categoria «
+2145|A quantidade de cada item é calculada com a geometria do contorno e os consumos dos fabricantes
+2146|preços de mercado, com a fonte em cada linha; o coeficiente regional é aplicado à mão de obra e aos materiais
+2147|os cenários diferem na composição dos serviços e na marca dos materiais
+2148|Uma única equipe, as etapas seguem em sequência; os prazos incluem pausas técnicas (secagem, cura). Produtividade conforme as normas ENiR / prática das equipes
+2149|Vãos: portas {n} × {n}×{n} m, janelas {n} × {n}×{n} m — descontados da área das paredes
+2150|A reserva de {n}% para imprevistos é exibida separadamente e não entra no custo dos itens
+2151|O restante é uma estimativa calculada pela QazGost: confirme essas linhas com o fornecedor
+2152|Desvio significativo — confira a composição dos serviços
+2153|No «Econômico» o laminado é assentado sem contrapiso novo: só é aceitável se o desnível da base não passar de {n} mm em {n} m
+2154|No «Econômico» o azulejo é assentado sem contrapiso novo: desníveis da base de até {n} mm são corrigidos com a argamassa colante; se forem maiores, é necessário contrapiso
+2155|No «Econômico» as paredes não são niveladas com mestras — aplica-se apenas massa corrida sobre a superfície existente. Serve se o desaprumo das paredes for de até {n} mm
+2156|Conferência com a base de referência QazGost: {n} itens possuem pelo menos {n} equivalentes, e {n} deles têm preço dentro da faixa da base (de ½ do quartil inferior a {n} × o superior, sem valores atípicos)
+2157|Em {n} itens o preço da base difere significativamente — o orçamento mantém o preço do catálogo com sua fonte; a análise está na tabela de conferência
+2158|galão
+2159|Serviços «Padrão»: {a} ₸/m² de piso. Preço médio de obra bruta e acabamentos básicos no Cazaquistão — {n}–{n} mil ₸/m² (Bizmedia/OLX, junho de {n})
+2160|Contorno muito alongado: com um perímetro de {a} m, a área é de apenas {b} m². Se não for um corredor, confira os pontos
+2161|A área de {a} m² supera o máximo possível para um perímetro de {b} m ({c} m²) — confira o contorno
+2162|Uma área de {a} m² é impossível com um perímetro de {b} m (máximo {c} m²) — confira as medidas
+2163|{a}% do valor «Padrão» — com preços de tabelas e anúncios públicos com link
+2164|Os vãos ocupam {a}% das paredes — confira o número de janelas e portas
+2165|A cidade «{a}» não consta no catálogo de referência — cálculo com preços de Almaty
+2166|Uma altura de {a} m não é típica para um ambiente (normalmente {n}–{n} m)
+2167|Preços de Almaty recalculados para {a} com o coeficiente {b}
+2168|Geometria coerente: {a} m² com perímetro de {b} m
+2169|novembro de {n}
+2170|Tabela de preços «Proff-Remont», Almaty, {n}
+2171|Tabela de preços «Rekrovli», Almaty, {n}
+2172|Satu.kz, ofertas de vendedores, {n}
+2173|OLX.kz, anúncios, {n}
+2174|Kaspi Anúncios, Almaty, {n}
+2175|Bizmedia.kz com dados da OLX, junho de {n}
+2176|Tabela de preços «Silver-Remont», Almaty
+2177|Estimativa QazGost
+2178|Remoção de reboco de paredes
+2179|Remoção de azulejo de paredes
+2180|Remoção de piso (laminado, linóleo, piso vinílico)
+2181|Remoção de piso cerâmico
+2182|Remoção de papel de parede
+2183|Demolição de parede divisória de meio tijolo
+2184|Remoção de porta de madeira com batente
+2185|Demolição mecanizada de construção (por volume construído)
+2186|Carga e remoção de entulho (basculante de até {n} m³)
+2187|Selador de penetração profunda para paredes
+2188|Reboco de paredes com mestras
+2189|Massa corrida e lixamento de paredes (uma demão)
+2190|Pintura de paredes a {n} demãos
+2191|Aplicação de papel de parede TNT
+2192|Aplicação de papel de parede vinílico sobre TNT
+2193|Revestimento de paredes com azulejo
+2194|Montagem de parede divisória em drywall
+2195|Colocação de isolamento acústico em parede de drywall
+2196|Gesso Knauf Rotband, {n} kg
+2197|Selador acrílico Remalux, {n} L
+2198|Massa de gesso Knauf Fugen, {n} kg
+2199|Massa de acabamento AlinEX Glatt Plus, {n} kg
+2200|Tinta para interiores Gaudi «Branca de Neve», {n} kg
+2201|Tinta para interiores Gaudi Standart, {n} kg
+2202|Tinta para interiores Remalux, {n} kg
+2203|Papel de parede TNT Pure Rose, rolo {n}×{n} m
+2204|Cola para papel de parede TNT (pacote para {n} m²)
+2205|Preço de varejo de um pacote de cola Quelyd/Metylan em Almaty
+2206|Chapa de drywall resistente à umidade Knauf {n} mm, {n}×{n} m
+2207|Montante metálico PS {n}×{n}, {n} m ({n} ₸/m)
+2208|Perfil de teto Knauf PP {n}×{n}, {n} m
+2209|Argamassa colante para azulejo Ceresit CM {n} Plus, {n} kg

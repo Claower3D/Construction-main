@@ -1,0 +1,230 @@
+1020|Segurança contra incêndio
+1021|Elaboração de projeto
+1022|concreto
+1023|gerador
+1024|guindaste
+1025|Em manutenção
+1026|basculante
+1027|Rede indisponível
+1028|transporte
+1029|cavalo mecânico
+1030|(reserva $
+1031|). São exibidos anúncios de demonstração: preços e status fictícios, reserva indisponível
+1032|{n} turno
+1033|{n} t, caçamba {n} m³
+1034|{n} hora
+1035|Kaspi ou transferência ao proprietário após o turno
+1036|Bomba de concreto Putzmeister {n} m, vazão {n} m³/h
+1037|Caminhão betoneira KAMAZ {n} (balão de {n} m³)
+1038|Plataforma telescópica Hyundai HD{n}, {n} m, {n} kg
+1039|Guindaste XCMG QY{n}K{n}, {n} t, lança de {n} m + jib
+1040|Endereço da obra (entrega por GPS)
+1041|Locação de maquinário com operador
+1042|Vibroacabadora Vögele Super {n}-{n} (largura {n} m)
+1043|Grua de torre Liebherr {n} EC-B, {n} t, lança de {n} m
+1044|Sem fazer login, a solicitação irá para o gerente da plataforma e as datas não ficarão reservadas com o proprietário
+1045|Pagamento por transferência mediante nota fiscal com IVA (para empresas)
+1046|Entrega grátis
+1047|Concreto e argamassa
+1048|Perfuratriz de estacas Bauer BG {n} (estacas de até {n} m)
+1049|Proprietário
+1050|O proprietário não informou telefone — faça a reserva e ele entrará em contato com você
+1051|Escolha uma data de entrega a partir de hoje
+1052|Gerador a diesel SDMO {n} kW, silenciado
+1053|Ano, estado de conservação, pedido mínimo, condições
+1054|Motoniveladora XCMG GR{n}, {n} m, escarificador
+1055|Capacidade de carga / volume
+1056|Escavadeira de esteiras Hitachi ZX{n}, {n} t, {n} m³, {n} m
+1057|Data de entrega do maquinário
+1058|Anúncio de demonstração: reserva indisponível
+1059|Para publicar você precisa de uma conta no servidor. Sem ela o anúncio não será salvo
+1060|Maquinário rodoviário
+1061|Aguardando confirmação do proprietário
+1062|Carregando maquinário
+1063|Ocupado
+1064|Solicitação com o gerente
+1065|Custo total da locação
+1066|O catálogo de maquinário está indisponível (
+1067|Rolo compactador XCMG XS{n}J, {n} t, {n} m
+1068|km de você
+1069|Escavadeira de pneus JCB JS{n}W, {n} t, {n} m³
+1070|Número de turnos
+1071|Compressor a diesel Atlas Copco XAS {n} ({n} m³/min)
+1072|Caminhão Munck KAMAZ {n} (guindaste de {n} t, carroceria de {n} t)
+1073|Preço máximo por turno, ₸
+1074|Minicarregadeira Bobcat S{n} + rompedor hidráulico / vassoura mecânica
+1075|Miniescavadeira Kubota U-{n}, {n} t, caçamba {n} m³
+1076|Por exemplo: CAT {n}D, de esteiras
+1077|Resposta incorreta do servidor
+1078|Anúncio publicado no marketplace
+1079|Publicar
+1080|Processando…
+1081|Entrega paga
+1082|Nenhum maquinário encontrado para sua busca
+1083|Carregadeira
+1084|Tente suavizar os filtros ou mudar a categoria
+1085|Publicação
+1086|Raio de busca, km
+1087|Anunciar seu maquinário
+1088|Anunciar maquinário pesado
+1089|Você só pode publicar com uma conta no servidor: faça login com ela e tente novamente. O anúncio não foi salvo
+1090|Distância
+1091|Com equipe
+1092|Com perfurador
+1093|Com motorista
+1094|Com motorista-operador
+1095|Com operador de guindaste
+1096|Com operador
+1097|Com tripulação
+1098|Caminhão basculante Shacman F{n}, {n} t, volume {n} m³
+1099|Redefinir todos os filtros
+1100|Sessão inválida: faça login com uma conta no servidor e tente novamente
+1101|Forma de pagamento
+1102|Manipulador telescópico Manitou MT {n} ({n} m, {n} t)
+1103|O telefone do proprietário fica visível após fazer login
+1104|Telefone do despachante
+1105|Maquinário em manutenção
+1106|Prancha rebaixada FAYMONVILLE ({n} t, rampas)
+1107|Trator de esteiras pesado CAT D{n}R, {n} t, lâmina de {n} m
+1108|O anúncio não tem preço — entre em contato com o proprietário
+1109|Informe nome, telefone e endereço da obra
+1110|Informe a marca e o modelo do maquinário
+1111|Informe um preço por turno maior que {n}
+1112|Pá carregadeira XCMG ZL{n}G, {n} t, {n} m³
+1113|Preço por turno, ₸
+1114|O preço por hora não pode ser negativo
+1115|Preço por hora, ₸
+1116|hora
+1117|Retroescavadeira JCB {n}CX Super, pneus iguais
+1118|Energia e geradores
+1119|Perfuratriz de solo sobre KAMAZ {n} (perfuração de até {n} m)
+1120|sim
+1121|Proprietário particular
+1122|Reserva efetuada: {a} turnos a partir de {b}. O proprietário a confirmará na aba de solicitações
+1123|Locação de {a} por {b} turnos a partir de {c}{d}. Obra: {e}. Operador: {f}. Pagamento: {g}
+1124|A solicitação {a} foi encaminhada ao gerente da plataforma
+1125|O servidor não aceitou o anúncio: {a}
+1126|Locação de {a} por {b} turnos a partir de {c}{d}
+1127|Locação de maquinário: {a}
+1128|Anúncios encontrados: {a}
+1129|Servidor indisponível: {a}
+1130|até {a} (reserva {b})
+1131|Encontrados: {a}
+1132|{a} avaliações
+1133|{n} × {n} × {n} m
+1134|{n} m³
+1135|{n} sacos
+1136|{n} t
+1137|{a}, coeficiente ×{b}. {c}, cerca de {d} dias
+1138|Orcamento_{a}.xlsx
+1139|{n} ₸ / m²
+1140|{n} ₸ / viagem
+1141|{n} ₸ / turno
+1142|{n} t (A{n}C {n} mm)
+1143|{n}. Contrato nº {n}/{n} — Reforma geral de escritório (TOO «Almaty Business») •
+1144|{n}. Contrato nº {n}/{n} — Fundação monolítica (PF «StroyMaster») •
+1145|Guindaste XCMG de {n} toneladas (alcance {n} m)
+1146|Cálculo automático de volumes de obra e lista de materiais
+1147|Contratos de obra ativos
+1148|Massa niveladora reforçada com véu de fibra de vidro + selador
+1149|Altura / Espessura (m)
+1150|Comprimento (m)
+1151|Ferramenta interativa QazGost AI {n}
+1152|Marketplace para alugar maquinário e comprar materiais de construção
+1153|Microfissuras do reboco
+1154|Módulo do sistema
+1155|Quantidade de vergalhão necessária
+1156|Baixa (superficial)
+1157|Volume total de concreto/terra
+1158|Base de areia e brita
+1159|Área
+1160|Assinado com assinatura eletrônica
+1161|Volumes e consumos calculados
+1162|Registro de contratos de obra e arbitragem eletrônica (assinatura E-Gov)
+1163|Disponível
+1164|SNiP RK {n}-{n}-{n} (item {n})
+1165|Largura (m)
+1166|Retroescavadeira JCB {n}CX
+1167|Saldo recarregado com {a} ₸
+1168|há {n} horas
+1169|+ Escolher arquivos
+1170|Análise de imagem com TensorFlow Vision
+1171|Auditoria do orçamento de cobertura
+1172|Sem descrição
+1173|Ontem
+1174|Arquivos selecionados
+1175|Carregando o módulo
+1176|Cálculo com IA segundo as normas ESN RK em andamento
+1177|Soluções de engenharia (enviar a um engenheiro para revisão)
+1178|apartamento
+1179|conforto
+1180|Em moderação com o gerente (nova solicitação)
+1181|Nome da solicitação / do imóvel
+1182|Por exemplo: construção de uma sauna de {n}x{n}
+1183|Não atribuído
+1184|Descrição (opcional)
+1185|Enviado ao engenheiro para revisar o pedido
+1186|Encaminhado ao gerente (em andamento)
+1187|Encaminhado ao gerente (você confirmou)
+1188|Anexar arquivos (plantas, fotos, documentos)
+1189|Aplicação de normas orçamentárias (ESN RK)
+1190|Revisão do projeto de fundação
+1191|Reconhecimento de estruturas portantes e geometria
+1192|Cálculo de perdas térmicas do edifício
+1193|Construção (adicionar a Meus imóveis)
+1194|Construção de uma casa de {n} m²
+1195|Gerar
+1196|Criar solicitação
+1197|Tipo de solicitação
+1198|Requer sua confirmação (resposta do engenheiro recebida)
+1199|Informe os detalhes do pedido
+1200|Elaboração do relatório final
+1201|Erro do Vision AI: a imagem não foi reconhecida como obra ou planta (identificada como "{a}"). Envie uma foto real de um ambiente, de uma fachada ou uma planta
+1202|Nova solicitação do cliente: {a}
+1203|Maxim Barbashin
+1204|Notificações, novas: {a}
+1205|Carteira: {a} tenge
+1206|Saldo: {a} ₸
+1207|Idioma da interface
+1208|Idioma da interface
+1209|Cliente
+1210|Serviço
+1211|O texto oficial do documento está em russo
+1212|Versão de {a}
+1213|Comprimento
+1214|Área
+1215|{n} dias
+1216|{n} dias
+1217|{n} m² (duas águas)
+1218|{n} m² (espessura {n} mm)
+1219|{n} m × {n} m × {n} m
+1220|LEVANTAMENTO QTO DE MATERIAIS E SERVIÇOS
+1221|Almaty (SNiP RK ×{n})
+1222|Vergalhão nervurado A{n}S Ø{n} mm
+1223|Tela de reforço de basalto
+1224|Armação de vergalhão A{n}C Ø{n} mm (GOST {n})
+1225|Astana (SNiP RK ×{n})
+1226|Concreto pesado M{n} (W{n}, F{n})
+1227|SERVIÇOS DE CONCRETO
+1228|Madeira de pinho {n}×{n} mm (vigas de telhado)
+1229|Voltar aos exemplos
+1230|Manta impermeabilizante asfáltica polimérica
+1231|Demo com plantas de exemplo
+1232|Sua planta foi enviada
+1233|Enviar sua planta
+1234|Scanner de plantas com IA interativo & calculadora QTO
+1235|ALVENARIA
+1236|Karaganda (SNiP RK ×{n})
+1237|Parede de bloco de concreto celular D{n}
+1238|Paredes externas com reforço
+1239|Argamassa colante para concreto celular (sacos de {n} kg)
+1240|SERVIÇOS DE COBERTURA
+1241|Telhado de telha metálica {n} mm
+1242|Fundação em sapata corrida M{n}
+1243|Membrana de alta permeabilidade ao vapor/água
+1244|Telha metálica Monterrey {n} mm RAL {n}
+1245|Montagem e concretagem de nós estruturais
+1246|Descrição do recurso / serviço
+1247|Sistemas de fôrmas & painéis de compensado fenólico
+1248|SERVIÇOS DE ACABAMENTO
+1249|Plastificante para piso aquecido

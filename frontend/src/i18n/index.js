@@ -31,6 +31,7 @@ export const LANGS = [
   { code: 'fr', label: 'FR', name: 'Français', locale: 'fr-FR' },
   { code: 'it', label: 'IT', name: 'Italiano', locale: 'it-IT' },
   { code: 'es', label: 'ES', name: 'Español (México)', locale: 'es-MX' },
+  { code: 'pt', label: 'PT', name: 'Português', locale: 'pt-BR' },
   { code: 'tr', label: 'TR', name: 'Türkçe', locale: 'tr-TR' },
   { code: 'zh', label: '中文', name: '简体中文', locale: 'zh-CN' },
   { code: 'de', label: 'DE', name: 'Deutsch', locale: 'de-DE' },
@@ -51,6 +52,7 @@ const LOADERS = {
   fr: () => import('./dict.fr.js'),
   it: () => import('./dict.it.js'),
   es: () => import('./dict.es.js'),
+  pt: () => import('./dict.pt.js'),
   de: () => import('./dict.de.js'),
   uz: () => import('./dict.uz.js'),
 };
@@ -347,6 +349,7 @@ const UNIT_BY_LANG = {
   fr: { шт: 'u.', 'п.м': 'ml', 'м.п': 'ml', мес: 'mois', мин: 'min', чел: 'pers', дн: 'j', ч: 'h' },
   it: { шт: 'pz', 'п.м': 'ml', 'м.п': 'ml', мес: 'mesi', мин: 'min', чел: 'pers', дн: 'gg', ч: 'h' },
   es: { шт: 'pza', 'п.м': 'ml', 'м.п': 'ml', мес: 'meses', мин: 'min', чел: 'pers', дн: 'días', ч: 'h' },
+  pt: { шт: 'un.', 'п.м': 'm lin.', 'м.п': 'm lin.', мес: 'meses', мин: 'min', чел: 'pess.', дн: 'dias', ч: 'h' },
   de: { шт: 'Stk.', 'п.м': 'lfm', 'м.п': 'lfm', мес: 'Mon.', мин: 'Min.', чел: 'Pers.', дн: 'Tg.', ч: 'Std.' },
   uz: { шт: 'dona', 'п.м': 'p.m', 'м.п': 'p.m', мес: 'oy', мин: 'daq', чел: 'kishi', дн: 'kun', ч: 'soat', см: 'sm', кВт: 'kVt', Вт: 'Vt' },
 };

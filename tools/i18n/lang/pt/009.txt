@@ -1,0 +1,250 @@
+2210|Rejunte Ceresit CE {n}, {n} kg
+2211|Espuma de poliuretano Makroflex Standard, {n} ml
+2212|Contrapiso semisseco
+2213|Autonivelante para piso
+2214|Instalação de piso laminado (reta)
+2215|Instalação de piso laminado «em espinha de peixe»
+2216|Assentamento de azulejo / porcelanato no piso
+2217|Instalação de rodapé de plástico
+2218|Impermeabilização de piso por pintura em {n} demãos
+2219|Diária de azulejistas segundo anúncios de Almaty {n}–{n} mil ₸/m²
+2220|Cimento M{n}, {n} kg
+2221|Areia lavada com entrega
+2222|Satu: areia fina lavada {n} ₸/m³, entrega em KamAZ de {n} m³ combinada à parte; com entrega em Almaty ≈{n} ₸/m³
+2223|Piso laminado Super Natural Narrow, classe {n}, {n} mm
+2224|Piso laminado Kastamonu Floorpan Black, classe {n}, {n} mm
+2225|Piso laminado «espinha de peixe francesa», classe {n}, {n} mm
+2226|Manta para piso em placas {n} mm (pacote de {n} m² — {n} ₸)
+2227|Rodapé de PVC com tampas e cantoneiras
+2228|Satu: rodapé de PVC VOX {n} mm, {n} m — {n} ₸ (≈{n} ₸/m); cantoneiras, tampas e emendas ≈{n} ₸ por metro
+2229|Porcelanato {n}×{n} «Tian-Shan Keramik»
+2230|Porcelanato {n}×{n} tipo mármore
+2231|Porcelanato {n}×{n} «Piastrella» MS {n}
+2232|Impermeabilizante de pintura, {n} kg
+2233|Satu: Ceresit CL {n} kg — {n} ₸, CR {n} kg — {n} ₸, CR {n} kit — {n} ₸; adotou-se o preço médio de um produto elástico por {n} kg
+2234|Forro tensionado fosco (tela e instalação)
+2235|Forro tensionado acetinado (tela e instalação)
+2236|Forro tensionado brilhante (tela e instalação)
+2237|Forro de drywall de um nível
+2238|Spot LED Gauss Frameless, {n} W
+2239|Rasgo em concreto/tijolo para cabo (rasgo de até {n} mm)
+2240|Fechamento de rasgos
+2241|Instalação de tomada
+2242|Instalação de interruptor
+2243|Instalação de caixa de passagem
+2244|Instalação da caixa do quadro elétrico
+2245|Instalação de disjuntor no quadro
+2246|Instalação de disjuntor diferencial (DR)
+2247|Instalação de lustre / luminária de teto
+2248|Cabo VVGng-LS {n}×{n}
+2249|Tomada / interruptor com espelho e caixa de embutir
+2250|Satu: mecanismo Schneider AtlasDesign {n} A — {n} ₸; espelho e caixa de embutir ≈{n} ₸
+2251|Quadro ShchRN-{n} IEK, {n} disjuntores VA{n}-{n} A e diferencial VD{n}-{n}
+2252|Disjuntor diferencial IEK AD{n}P {n} A {n} mA
+2253|Instalação hidráulica (polipropileno)
+2254|Instalação hidráulica por ponto (troca de tubulação)
+2255|Instalação de vaso sanitário monobloco
+2256|Instalação de estrutura de embutir e bacia sanitária suspensa
+2257|Instalação de lavatório com gabinete
+2258|Instalação de banheira de acrílico
+2259|Montagem e instalação de cabine de duche com base
+2260|Instalação de aquecedor de água
+2261|Instalação de toalheiro térmico
+2262|Ligação de máquina de lavar
+2263|Instalação e ligação de radiador
+2264|Ligação da tubulação ao radiador
+2265|Vaso sanitário monobloco «Padrão»
+2266|Vaso sanitário monobloco Santeri «Gratsia»
+2267|Vaso sanitário monobloco Santek «Animo», assento em duroplast
+2268|Radiador bimetálico {n} mm, {n} seções
+2269|Tubo PPR {n} mm com conexões e fixação
+2270|Satu: tubo PPR PN{n} Ø{n} — {n} ₸/m; conexões e fixação ≈{n} ₸ por metro de linha
+2271|Estrutura de embutir Creavit com bacia suspensa e acionador
+2272|Gabinete com lavatório «Yenisei Classic» {n} cm
+2273|Misturador monocomando para lavatório Aquadeus {n}
+2274|Banheira de acrílico VentoSPa AQUA LA {n}×{n}
+2275|Cabine de duche Erlit {n}×{n} com base
+2276|Aquecedor de água Ariston PRO{n} R ABS {n} L
+2277|Toalheiro térmico hidráulico «Lira» {n}×{n}, aço inoxidável
+2278|Ar-condicionado split de {n} BTU com instalação
+2279|Instalação de exaustor / grelha de ventilação
+2280|Tabela de eletricistas e encanadores segundo anúncios de Almaty
+2281|Instalação da tubulação de gás interna
+2282|Referência segundo anúncios de serviços de gás autorizados; o preço exato é definido após as condições técnicas e o projeto
+2283|Ligação de aparelho a gás (fogão, caldeira)
+2284|Referência segundo anúncios de serviços de gás autorizados
+2285|Projeto de fornecimento de gás para residência
+2286|Referência segundo ofertas de escritórios de projetos de Almaty
+2287|Pintura de teto em {n} demãos
+2288|Pintura de paredes {n} ₸/m² segundo a tabela «Proff-Remont», mais adicional por trabalho acima da cabeça
+2289|Passagem de cabo em rasgo / eletroduto corrugado
+2290|Tabela de eletricistas segundo anúncios de Almaty {n}–{n} ₸/m
+2291|Cabo KPSng(A)-FRLS {n}×{n}×{n}
+2292|Preço de varejo de cabo resistente ao fogo para alarme de incêndio
+2293|Isolamento de telhado com lã mineral e barreira de vapor
+2294|Tabela de telhadistas segundo anúncios de Almaty {n}–{n} mil ₸/m²
+2295|Sistema de águas pluviais: calha, descidas, fixações
+2296|Preço médio de um sistema pluvial metálico por metro de beiral
+2297|Tela para fachada {n} g/m² (rolo de {n} m² — {n} ₸)
+2298|Bucha com aba {n}×{n} com pino metálico
+2299|Porta de entrada metálica «Titan {n}»
+2300|Janela de PVC {n}×{n} m com instalação
+2301|Janela de PVC {n}×{n} m, perfil premium, com instalação
+2302|Peitoril de janela com instalação
+2303|Pingadeira com instalação
+2304|Requadros em painel sanduíche
+2305|Instalação de porta de entrada
+2306|Instalação de porta interna com batente e guarnições
+2307|Porta interna NEAPOL, ecofolheado, com batente e guarnições
+2308|Vergalhão A{n}S Ø{n}
+2309|Bloco de concreto celular autoclavado D{n}
+2310|Argamassa colante para bloco celular STRONG, {n} kg
+2311|Alvenaria de bloco celular colado
+2312|Paredes divisórias de concreto celular de até {n} mm
+2313|Fundação em sapata corrida: fôrma, armadura, concretagem
+2314|Laje de fundação: fôrma, armadura, concretagem
+2315|Madeira para fôrma ({n} usos)
+2316|Tábuas e compensado para {n} m² de painel de fôrma, considerando três usos
+2317|Brita {n}–{n} com entrega em Almaty
+2318|Miniescavadeira com operador
+2319|Escavação manual
+2320|Diária de ajudante de escavação {n}–{n} mil ₸ com rendimento de {n}–{n} m³ segundo anúncios de Almaty
+2321|Retirada de terra em caminhão basculante
+2322|Viagem de KamAZ ≈{n} ₸ por {n} m³ de terra solta
+2323|Reaterro com compactação
+2324|Miniescavadeira e compactador sapo por hora de máquina
+2325|Troca de telhado: retirada da cobertura antiga e instalação da nova
+2326|Instalação do sistema de águas pluviais
+2327|Estrutura do telhado e ripamento
+2328|Tabela de equipes de telhadistas segundo anúncios de Almaty {n}–{n} mil ₸/m²
+2329|Telha metálica «Venecia»
+2330|Telha metálica «SuperMonterrey», fosca {n} mm
+2331|Telha metálica «SuperMonterrey», fosca, Rússia
+2332|Placa de lã mineral MakWool P{n}, {n} mm ({n} ₸/m³)
+2333|Membrana contra vento e umidade Izospan A (rolo de {n} m² — {n} ₸)
+2334|Tábua de pinho aplainada, classe {n}–{n}
+2335|Aluguel e montagem de andaimes
+2336|Aluguel de andaime por um mês com montagem, por m² de fachada
+2337|Reboco de fachada sobre tela
+2338|Anúncios da Kaspi «reboco de fachada», Almaty: {n}–{n} ₸/m², mais comum {n}
+2339|Textura decorativa de fachada «grafiato»
+2340|Anúncios da Kaspi, Almaty: «grafiato» a partir de {n} ₸/m², com selador e requadros {n}–{n} mil ₸/m²
+2341|Pintura de fachada em {n} demãos
+2342|Pintura de paredes segundo a tabela «Proff-Remont» {n} ₸/m², mais trabalho em altura
+2343|Isolamento de fachada: argamassa colante, placa, buchas, camada de reforço
+2344|Placa de lã mineral para fachada IZOTERM P{n}, {n} mm ({n} ₸/m³)
+2345|Argamassa colante para lã mineral e massa de reforço Ceresit CT {n}, {n} kg
+2346|Reboco de cimento para fachada, {n} kg
+2347|Preço médio do reboco de cimento de {n} kg em Almaty
+2348|Textura decorativa «grafiato» Ceresit CT {n}, {n} kg
+2349|Tinta para fachada, {n} kg
+2350|Assentamento de piso intertravado sobre base preparada
+2351|Piso intertravado vibroprensado {n} cm
+2352|Instalação de meio-fio sobre concreto
+2353|Meio-fio para calçada {n}×{n}×{n}
+2354|Preço médio de fabricantes da região de Almaty
+2355|Pavimentação com asfalto (material e aplicação)
+2356|Cobertura / estrutura metálica: fabricação e montagem
+2357|Deck de madeira sobre barrotes
+2358|Tabela de carpinteiros segundo anúncios de Almaty {n}–{n} mil ₸/m²
+2359|Assentamento de tubulação de PEAD sob pressão em vala
+2360|Tabela de equipes segundo anúncios, sem escavação
+2361|Tubulação de PEAD {n} mm para água
+2362|Preço de varejo de tubo PE{n} SDR{n} Ø{n}
+2363|Instalação de sensor de alarme
+2364|Preço médio de detector de fumaça IP {n}
+2365|Central de alarme com bateria
+2366|Preço médio de uma central para {n}–{n} zonas
+2367|Instalação de câmera IP com passagem de cabo
+2368|Anúncios da Kaspi, Almaty: instalação de câmera {n}–{n} ₸; com passagem de cabo — metade superior da faixa
+2369|Câmera IP {n} Mpx
+2370|Preço médio de uma câmera IP básica
+2371|Gravador de vídeo com disco de {n} TB
+2372|Satu: Hikvision DS-{n}NI-Q{n}/M de {n} canais — {n}–{n} ₸ sem disco, DS-E{n}NI-Q{n} com SSD de {n} TB — {n} ₸
+2373|Projeto de design de interiores de apartamento
+2374|Projeto de design de interiores de casa
+2375|Visualização {n}D do interior
+2376|Visita do topógrafo, marcação de eixos
+2377|Ajudante geral
+2378|Diária de ajudante geral segundo anúncios de Almaty {n}–{n} mil ₸ por turno
+2379|Revestimento de degrau com porcelanato
+2380|Assentamento {n} ₸/m² segundo a tabela «Proff-Remont», com cortes e meia-esquadria ≈{n} m² por degrau
+2381|Montagem e instalação de móveis
+2382|Tabela de montadores de móveis segundo anúncios de Almaty
+2383|Cozinha planejada sob medida (melamina/MDF)
+2384|Preço médio por metro linear em marcenarias de Almaty
+2385|Ofertas da Satu {n}–{n} ₸ por saco (novembro de {n})
+2386|Ofertas da Satu {n}–{n} ₸/m (novembro de {n})
+2387|Ofertas da Satu {n}–{n} ₸/m³, mediana {n} (novembro de {n})
+2388|OLX Talgar {n} ₸/t, Satu {n} ₸/t (outubro–novembro de {n})
+2389|Média de duas ofertas D{n}: Kaspi {n} e Satu {n} ₸/m³
+2390|Satu, Almaty: vasos sanitários monobloco {n}–{n} ₸ (novembro de {n})
+2391|Anúncios da OLX, Almaty: {n}–{n} ₸ por saco M{n}–M{n}
+2392|Anúncios da OLX {n}–{n} ₸/m²
+2393|Anúncios da Kaspi {n}–{n} ₸/m²
+2394|Anúncios da Kaspi {n}–{n} ₸/m², com material
+2395|Bizmedia/OLX: {n}–{n} ₸ por visita
+2396|OLX: ar-condicionado com instalação a partir de {n} ₸
+2397|Anúncios da Kaspi «parede de bloco celular», Almaty
+2398|Kaspi, azulejista em Almaty: piso a partir de {n} ₸/m²; faixa de anúncios {n}–{n}
+2399|Kaspi, azulejista em Almaty: paredes a partir de {n} ₸/m²
+2400|Satu: {n} mm, {n} seções — {n} e {n} ₸, adotou-se a média
+2401|Satu, Almaty: a partir de {n} ₸ (novembro de {n})
+2402|Kaspi, azulejista em Almaty: retirada de azulejo a partir de {n} ₸/m²; na «Proff-Remont», retirada de pisos em geral — {n} ₸/m²
+2403|Satu, Almaty: {n} ofertas {n}×{n} — {n}–{n} ₸/m², mediana {n} (novembro de {n})
+2404|Satu, Almaty: {n}×{n} tipo mármore e branco — {n}–{n} ₸/m²; faixa da página {n}–{n}
+2405|Satu: buchas {n}×{n} — {n}–{n} ₸; para lã mineral é necessário pino metálico (FIX PLAST — {n} ₸)
+2406|Kaspi, Almaty: instalação de porta interna {n}–{n} ₸, mais comum {n}
+2407|Tabela «Proff-Remont»: retirada de porta de madeira — {n} ₸, metálica — {n} ₸
+2408|Satu: papel de parede TNT {n}×{n} m — {n}–{n} ₸ por rolo, coleções premium — até {n}
+2409|Satu e Kaspi, Almaty: instalação de cabine de duche {n}–{n} ₸; na «Proff-Remont» — {n} ₸
+2410|Satu e Kaspi, Almaty: isolamento de paredes com lã mineral e camada de reforço {n}–{n} ₸/m², a partir de {n} em empresas
+2411|Satu, Almaty: instalação de meio-fio {n}–{n} ₸/ml, mediana das ofertas {n}
+2412|Kaspi, Almaty: retirada de entulho {n}–{n} ₸ por viagem; adotou-se o limite superior — com carregamento
+2413|Kaspi, Almaty: trabalho da equipe {n} ₸/m³; concreto, vergalhão e fôrma são contados em linhas separadas
+2414|Satu, Almaty: piso laminado classe {n} {n} mm — {n}–{n} ₸/m² (novembro de {n})
+2415|Satu, Almaty: piso laminado «em espinha de peixe» classe {n} — {n}–{n} ₸/m²
+2416|Soma de preços da Satu: quadro ShchRN-{n} — {n} ₸, {n} disjuntores VA{n}-{n}P {n} A a {n} ₸, diferencial VD{n}-{n}P {n} A — {n} ₸
+2417|Satu, Almaty: {n}–{n} ₸/m³ na jazida; com entrega em Almaty e região — {n} ₸/m³
+2418|Satu: Izospan A, rolo de {n} m² — {n} ₸ ({n} ₸/m²)
+2419|Satu: tela {n} g/m², rolo de {n} m² — {n} ₸ ({n} ₸/m²)
+2420|Satu: manta Solid {n} mm, pacote de {n} m² — {n} ₸ ({n} ₸/m²)
+2421|Tabela «Proff-Remont»: rasgo de até {n} mm — {n} ₸/ml, {n}–{n} mm — {n}; para cabo VVG {n}×{n} bastam {n}–{n} mm
+2422|lata
+2423|galão
+2424|h-máq.
+2425|Não
+2426|Sim
+2427|Contorno do ambiente (piso)
+2428|Papel de parede
+2429|Azulejo
+2430|Camada de reboco
+2431|Espessura média com mestras; depende do quanto as paredes estão aprumadas
+2432|Selador
+2433|secagem do gesso
+2434|secagem da massa corrida
+2435|sem mestras: massa corrida em {n} demão sobre a superfície existente, tinta Gaudi «Blancanieves»
+2436|reboco com mestras, massa Fugen em {n} demãos, tinta Gaudi Standart
+2437|reboco com mestras, acabamento AlinEX Glatt Plus em {n} demãos, tinta Remalux
+2438|sem mestras: massa corrida em {n} demão, papel de parede TNT
+2439|reboco com mestras, massa corrida em {n} demãos, papel de parede TNT
+2440|reboco com mestras, acabamento Glatt Plus, papel de parede vinílico sobre base TNT
+2441|sem mestras: porcelanato {n}×{n} sobre a superfície existente
+2442|reboco com mestras, porcelanato {n}×{n} tipo mármore
+2443|reboco com mestras, porcelanato {n}×{n} série premium
+2444|+ {n}% para recortes
+2445|Massa corrida ≈{n} kg/m² por demão; tinta em {n} demãos de {n} kg/m²; selador {n} L/m² antes de cada camada
+2446|Contorno do piso
+2447|Laminado
+2448|Porcelanato
+2449|Espessura do contrapiso
+2450|Impermeabilização (banheiro, cozinha)
+2451|secagem da impermeabilização
+2452|cura do contrapiso semisseco antes do revestimento
+2453|laminado classe {n}–{n} sobre a base existente
+2454|contrapiso semisseco, laminado classe {n}
+2455|contrapiso semisseco, laminado classe {n} «em espinha de peixe»
+2456|porcelanato {n}×{n} sobre a base existente
+2457|contrapiso semisseco, porcelanato {n}×{n} tipo mármore
+2458|contrapiso semisseco, porcelanato {n}×{n} série premium
+2459|Contorno do teto (= piso)
