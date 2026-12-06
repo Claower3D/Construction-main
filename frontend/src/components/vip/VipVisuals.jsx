@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { initials, nameHue } from './vipSchedule';
 import { uploadMedia, mediaProblem, fileUrl } from '../../services/vipApi';
 
@@ -208,17 +208,27 @@ export function PlanPicker({ value, shown, second, objects = [], length = 70, wi
   );
 }
 
-/** Фото человека; пока фото нет — кружок с инициалами постоянного цвета */
+/** Фото человека; пока фото нет или файл недоступен — кружок с инициалами постоянного цвета */
 export function Avatar({ person, size = 36 }) {
   const name = (person && person.name) || '';
+  const photo = (person && person.photo) || '';
+  const [broken, setBroken] = useState(false);
+  useEffect(() => { setBroken(false); }, [photo]);
   const style = { width: size, height: size, fontSize: Math.round(size * 0.38) };
-  if (person && person.photo) return <img className="vv-avatar" style={style} src={fileUrl(person.photo)} alt={name} loading="lazy" />;
+  if (photo && !broken) {
+    return <img className="vv-avatar" style={style} src={fileUrl(photo)} alt={name} loading="lazy" onError={() => setBroken(true)} />;
+  }
   return <span className="vv-avatar vv-initials" translate="no" style={{ ...style, background: `hsl(${nameHue(name)} 42% 38%)` }} aria-hidden="true">{initials(name)}</span>;
 }
 
-/** Картинка техники: её фото или рисунок подгруппы */
+/** Картинка техники: её фото или рисунок подгруппы (при ошибке загрузки — рисунок подгруппы) */
 export function MachinePic({ machine, group, className = '' }) {
-  if (machine && machine.photo) return <img className={`vv-machine ${className}`} src={fileUrl(machine.photo)} alt={machine.name || 'Техника'} loading="lazy" />;
+  const photo = (machine && machine.photo) || '';
+  const [broken, setBroken] = useState(false);
+  useEffect(() => { setBroken(false); }, [photo]);
+  if (photo && !broken) {
+    return <img className={`vv-machine ${className}`} src={fileUrl(photo)} alt={machine.name || 'Техника'} loading="lazy" onError={() => setBroken(true)} />;
+  }
   return <span className={`vv-machine vv-machine-art ${className}`}><MachineArt group={group} /></span>;
 }
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"qazgost-ai/backend/pkg/config"
+	"qazgost-ai/backend/pkg/database"
 )
 
 type FilesHandler struct {
@@ -80,40 +82,41 @@ func (h *FilesHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
 	newFileName := fmt.Sprintf("upload_%d%s", time.Now().UnixNano(), ext)
 	dstPath := filepath.Join(uploadDir, newFileName)
 
-	dst, err := os.Create(dstPath)
+	rawBytes, err := io.ReadAll(io.LimitReader(file, (10<<20)+1))
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Ошибка сохранения файла на сервере"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Ошибка чтения файла"})
 		return
 	}
-	defer dst.Close()
-
-	if _, err := io.Copy(dst, file); err != nil {
+	if err := os.WriteFile(dstPath, rawBytes, 0644); err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Ошибка записи файла"})
 		return
 	}
+	ct := mime.TypeByExtension(ext)
+	if ct == "" && len(rawBytes) > 0 {
+		ct = http.DetectContentType(rawBytes)
+	}
+	// Дублируем в PostgreSQL, чтобы фото не пропадали после редеплоя контейнера
+	_ = database.SaveUploadedFile(newFileName, ct, rawBytes)
 
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
 		"message":  "Файл успешно загружен",
 		"filename": newFileName,
 		"original": header.Filename,
 		"url":      "/uploads/" + newFileName,
-		"size":     header.Size,
+		"size":     int64(len(rawBytes)),
 	})
 }
 
 // UploadsServer serves uploaded files safely: no directory listing, nosniff,
 // a sandboxing CSP, and non-image files are forced to download.
+// Если файл пропал с диска контейнера (после редеплоя Railway), восстанавливает его из PostgreSQL.
 func UploadsServer(dir string) http.Handler {
 	fs := http.StripPrefix("/uploads/", http.FileServer(http.Dir(dir)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/uploads/")
 		if name == "" || strings.HasSuffix(name, "/") || strings.Contains(name, "..") {
-			http.NotFound(w, r)
-			return
-		}
-		if fi, err := os.Stat(filepath.Join(dir, filepath.FromSlash(name))); err != nil || fi.IsDir() {
 			http.NotFound(w, r)
 			return
 		}
@@ -123,6 +126,31 @@ func UploadsServer(dir string) http.Handler {
 		if !imageExt[ext] && ext != ".pdf" {
 			w.Header().Set("Content-Disposition", "attachment")
 		}
-		fs.ServeHTTP(w, r)
+		localPath := filepath.Join(dir, filepath.FromSlash(name))
+		if fi, err := os.Stat(localPath); err == nil && !fi.IsDir() {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			fs.ServeHTTP(w, r)
+			return
+		}
+		// Файла нет на диске (например, после перезапуска контейнера) — подгружаем из PostgreSQL
+		data, ct, err := database.GetUploadedFile(name)
+		if err != nil || len(data) == 0 {
+			http.NotFound(w, r)
+			return
+		}
+		// Кэшируем обратно на диск для последующих быстрых запросов
+		if mkErr := os.MkdirAll(filepath.Dir(localPath), 0755); mkErr == nil {
+			_ = os.WriteFile(localPath, data, 0644)
+		}
+		if ct == "" {
+			ct = mime.TypeByExtension(ext)
+		}
+		if ct == "" {
+			ct = http.DetectContentType(data)
+		}
+		w.Header().Set("Content-Type", ct)
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(data)
 	})
 }

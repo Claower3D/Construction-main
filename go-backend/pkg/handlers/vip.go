@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -742,6 +743,17 @@ func (h *VipHandler) UploadMedia(w http.ResponseWriter, r *http.Request) {
 			_ = os.Remove(dstPath)
 			writeError(w, http.StatusInternalServerError, "Не удалось сохранить файл: загрузка прервалась")
 			return
+		}
+		// Сохраняем фото и документы (до 25 МБ) в PostgreSQL, чтобы они были видны всем
+		// пользователям и не пропадали после перезапуска/деплоя контейнера на Railway.
+		if size <= 25<<20 {
+			if raw, rerr := os.ReadFile(dstPath); rerr == nil && len(raw) > 0 {
+				ct := mime.TypeByExtension(ext)
+				if ct == "" {
+					ct = http.DetectContentType(raw)
+				}
+				_ = database.SaveUploadedFile("vip/"+name, ct, raw)
+			}
 		}
 		writeJSON(w, http.StatusCreated, map[string]interface{}{
 			"url":  "/uploads/vip/" + name,
