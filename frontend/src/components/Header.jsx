@@ -308,7 +308,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
         {/* Navigation Dropdowns for 4 Roles */}
         <div className="nav-links-group">
           {/* 1. ROLE: ZA KAZCHIK (ORDERER) */}
-          {currentUser && currentUser.role === 'customer' && (
+          {currentUser && (currentUser.role === 'customer' || currentUser.role === 'tester') && (
           <div className="nav-dropdown-wrapper">
             <button
               className={`nav-dropdown-btn ${activeNavDropdown === 'orderer' ? 'active' : ''}`}
@@ -386,7 +386,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
           )}
 
           {/* 2. ROLE: ISPOLNITEL (CONTRACTOR) */}
-          {currentUser && currentUser.role === 'executor' && (
+          {currentUser && (currentUser.role === 'executor' || currentUser.role === 'tester') && (
           <div className="nav-dropdown-wrapper">
             <button
               className={`nav-dropdown-btn ${activeNavDropdown === 'contractor' ? 'active' : ''}`}
@@ -461,7 +461,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
           )}
 
           {/* 3. ROLE: ENGINEER */}
-          {currentUser && currentUser.role === 'engineer' && (
+          {currentUser && (currentUser.role === 'engineer' || currentUser.role === 'tester') && (
           <div className="nav-dropdown-wrapper">
             <button
               className={`nav-dropdown-btn ${activeNavDropdown === 'engineer' ? 'active' : ''}`}
@@ -553,7 +553,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
           )}
 
           {/* 5. ROLE: MANAGER */}
-          {currentUser && currentUser.role === 'manager' && (
+          {currentUser && (currentUser.role === 'manager' || currentUser.role === 'tester') && (
           <div className="nav-dropdown-wrapper">
             <button
               className={`nav-dropdown-btn btn-admin-nav ${activeNavDropdown === 'manager' ? 'active' : ''}`}
@@ -1046,7 +1046,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
                   {/* Role Badge / Switcher in Drawer */}
                   <div className="mobile-drawer-section">
                     <div className="role-switcher-toggle">
-                      {(!currentUser || currentUser.role === 'admin' || currentUser.role === 'customer') && (
+                      {(!currentUser || currentUser.role === 'admin' || currentUser.role === 'tester' || currentUser.role === 'customer') && (
                         <button
                           className={`role-tab-btn ${role === 'customer' ? 'active' : ''}`}
                           onClick={() => setRole('customer')}
@@ -1054,7 +1054,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
                           📋 Заказчик
                         </button>
                       )}
-                      {(!currentUser || currentUser.role === 'admin' || currentUser.role === 'executor') && (
+                      {(!currentUser || currentUser.role === 'admin' || currentUser.role === 'tester' || currentUser.role === 'executor') && (
                         <button
                           className={`role-tab-btn ${role === 'executor' ? 'active' : ''}`}
                           onClick={() => setRole('executor')}
@@ -1062,7 +1062,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
                           🛠️ Исполнитель
                         </button>
                       )}
-                      {currentUser?.role === 'manager' && (
+                      {(currentUser?.role === 'manager' || currentUser?.role === 'tester') && (
                         <button
                           className={`role-tab-btn ${role === 'manager' ? 'active' : ''}`}
                           onClick={() => setRole('manager')}
@@ -1070,7 +1070,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
                           💼 Менеджер
                         </button>
                       )}
-                      {currentUser?.role === 'engineer' && (
+                      {(currentUser?.role === 'engineer' || currentUser?.role === 'tester') && (
                         <button
                           className={`role-tab-btn ${role === 'engineer' ? 'active' : ''}`}
                           onClick={() => setRole('engineer')}
@@ -1078,7 +1078,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
                           👷 Инженер
                         </button>
                       )}
-                      {currentUser?.role === 'company' && (
+                      {(currentUser?.role === 'company' || currentUser?.role === 'tester') && (
                         <button
                           className={`role-tab-btn ${role === 'company' ? 'active' : ''}`}
                           onClick={() => setRole('company')}

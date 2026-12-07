@@ -721,6 +721,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                   role === 'customer' ? 'Заказчик' :
                   role === 'manager' ? 'Менеджер' :
                   role === 'engineer' ? 'Инженер' :
+                  role === 'tester' ? 'Тестировщик' :
                   role === 'executor' ? 'Исполнитель' : 'Компания'
                 }
               </div>
@@ -955,7 +956,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
               {/* ═══ ПАЙПЛАЙН: Кнопки действий по ролям ═══ */}
               <div style={{ marginTop: '1rem', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 {/* Менеджер: Назначить инженера (new → engineer_assigned) */}
-                {selectedOrder.status === 'new' && (role === 'manager' || role === 'admin' || role === 'customer') && (
+                {selectedOrder.status === 'new' && (role === 'manager' || role === 'admin' || role === 'tester' || role === 'customer') && (
                   <button onClick={() => handleAssignEngineer(selectedOrder.id, 'Асхат Нурланов')}
                     style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', color: '#fff', border: 'none', padding: '10px 20px', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 800, cursor: 'pointer' }}>
                     📋 Назначить инженера
@@ -963,7 +964,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                 )}
 
                 {/* Инженер: Начать выезд (engineer_assigned → engineer_visit) */}
-                {selectedOrder.status === 'engineer_assigned' && (role === 'engineer' || role === 'manager' || role === 'admin') && (
+                {selectedOrder.status === 'engineer_assigned' && (role === 'engineer' || role === 'manager' || role === 'admin' || role === 'tester') && (
                   <button onClick={() => handleStartVisit(selectedOrder.id)}
                     style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)', color: '#fff', border: 'none', padding: '10px 20px', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 800, cursor: 'pointer' }}>
                     🚗 Начать выезд на объект
@@ -971,7 +972,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                 )}
 
                 {/* Инженер: Завершить осмотр (engineer_visit → estimate_ready) */}
-                {selectedOrder.status === 'engineer_visit' && (role === 'engineer' || role === 'manager' || role === 'admin') && (
+                {selectedOrder.status === 'engineer_visit' && (role === 'engineer' || role === 'manager' || role === 'admin' || role === 'tester') && (
                   <button onClick={() => handleCompleteInspection(selectedOrder.id, 'Осмотр проведён. Замечания учтены. Смета сформирована.')}
                     style={{ background: 'linear-gradient(135deg, #a78bfa, #7c3aed)', color: '#fff', border: 'none', padding: '10px 20px', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 800, cursor: 'pointer' }}>
                     📊 Завершить осмотр и сформировать смету
@@ -979,7 +980,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                 )}
 
                 {/* Менеджер: Отправить исполнителю (estimate_ready → pending_executor) */}
-                {selectedOrder.status === 'estimate_ready' && (role === 'manager' || role === 'admin' || role === 'customer') && (
+                {selectedOrder.status === 'estimate_ready' && (role === 'manager' || role === 'admin' || role === 'tester' || role === 'customer') && (
                   <button onClick={() => handleSendToExecutor(selectedOrder.id)}
                     style={{ background: 'linear-gradient(135deg, #eab308, #ca8a04)', color: '#fff', border: 'none', padding: '10px 20px', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 800, cursor: 'pointer' }}>
                     ⏳ Отправить на поиск исполнителя
@@ -987,7 +988,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                 )}
 
                 {/* Инженер: Вернуть менеджеру на пересогласование */}
-                {(selectedOrder.status === 'engineer_assigned' || selectedOrder.status === 'engineer_visit' || selectedOrder.status === 'estimate_ready') && (role === 'engineer' || role === 'admin') && (
+                {(selectedOrder.status === 'engineer_assigned' || selectedOrder.status === 'engineer_visit' || selectedOrder.status === 'estimate_ready') && (role === 'engineer' || role === 'admin' || role === 'tester') && (
                   <button onClick={() => handleReturnOrderToManager(selectedOrder.id)}
                     style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.4)', padding: '10px 16px', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 800, cursor: 'pointer' }}>
                     ❌ Вернуть менеджеру
@@ -995,7 +996,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                 )}
 
                 {/* Менеджер: Согласовать возврат и вернуть инженеру */}
-                {selectedOrder.returnedToManager && (role === 'manager' || role === 'admin') && (
+                {selectedOrder.returnedToManager && (role === 'manager' || role === 'admin' || role === 'tester') && (
                   <button onClick={() => handleManagerResolveReassign(selectedOrder.id)}
                     style={{ background: 'linear-gradient(135deg, #00e5ff, #7c3aed)', color: '#0a1628', border: 'none', padding: '10px 20px', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 900, cursor: 'pointer' }}>
                     🔄 Согласовать и вернуть инженеру

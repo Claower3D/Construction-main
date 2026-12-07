@@ -16,7 +16,7 @@ import (
 
 func crmSeesAll(role string) bool {
 	switch role {
-	case "admin", "manager", "engineer", "executor", "company":
+	case "admin", "manager", "tester", "engineer", "executor", "company":
 		return true
 	}
 	return false

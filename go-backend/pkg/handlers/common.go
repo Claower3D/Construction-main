@@ -17,7 +17,7 @@ func currentUser(r *http.Request) (id, role string) {
 
 // isStaff reports whether the role may act on other users' data
 func isStaff(role string) bool {
-	return role == "admin" || role == "manager"
+	return role == "admin" || role == "manager" || role == "tester"
 }
 
 func writeJSON(w http.ResponseWriter, status int, v interface{}) {

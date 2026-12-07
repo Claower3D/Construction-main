@@ -93,6 +93,8 @@ func InitDB(dbURL string) error {
 	ensureSakenPassword()
 	ensureQaragandyPartners()
 	ensureObserverSaken()
+	ensureTesterViktoria()
+	ensureEngineerSvyatoslav()
 
 	// Seed inserts orders 101/102 with explicit ids; keep SERIAL ahead of MAX(id),
 	// otherwise the 101st order fails with a duplicate key.
@@ -771,4 +773,90 @@ func ensureSakenPassword() {
 	}
 	AddAudit("system", "system", "password", id, "saken@qazgost.kz: пароль задан владельцем (разовая правка)")
 	log.Printf("✅ [PostgreSQL] Задан пароль для saken@qazgost.kz")
+}
+
+// viktoriaPasswordHash и svyatoslavPasswordHash — отпечатки паролей (соль:хеш).
+// Сами пароли в коде не хранятся: владелец передаёт их сотрудникам лично.
+const viktoriaPasswordHash = "4d010e74af3f90d68595283d51ea2a38:577abbb8555fdbba7fa147e896ed3f8e45aedbc4beeeb611f4e19af5475462d8"
+const svyatoslavPasswordHash = "2e58a96564a179cb57d55164114347eb:1ea95ffece1eba89c729b8f0de1e3476800f3f6aa88992f1e0322dad805ecda0"
+
+// ensureTesterViktoria — разовая правка: аккаунт «Тестировщик Виктория» с ролью tester
+// (полный доступ ко всем разделам платформы кроме панели администратора).
+func ensureTesterViktoria() {
+	const fix = "viktoria_tester_2026_12_07"
+	if _, err := DB.Exec(`CREATE TABLE IF NOT EXISTS applied_fixes (name TEXT PRIMARY KEY, applied_at BIGINT NOT NULL DEFAULT 0)`); err != nil {
+		log.Printf("[PostgreSQL] applied_fixes: %v", err)
+		return
+	}
+	res, err := DB.Exec(`INSERT INTO applied_fixes (name, applied_at) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`, fix, time.Now().Unix())
+	if err != nil {
+		log.Printf("[PostgreSQL] applied_fixes insert: %v", err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return // уже выполнялась
+	}
+	var existingID string
+	err = DB.QueryRow(`SELECT id FROM users WHERE LOWER(email) = 'viktoria@qazgost.kz'`).Scan(&existingID)
+	if err == nil && existingID != "" {
+		if _, err := DB.Exec(`UPDATE users SET role = 'tester', name = 'Тестировщик Виктория', password_hash = $1 WHERE id = $2`, viktoriaPasswordHash, existingID); err != nil {
+			log.Printf("[PostgreSQL] update tester Viktoria: %v", err)
+			DB.Exec(`DELETE FROM applied_fixes WHERE name = $1`, fix)
+			return
+		}
+		AddAudit("system", "system", "role", existingID, "viktoria@qazgost.kz: назначена роль tester (полный доступ без админки)")
+		log.Printf("✅ [PostgreSQL] Обновлён аккаунт тестировщика: viktoria@qazgost.kz (role=tester)")
+		return
+	}
+	id := "usr_tester_viktoria"
+	_, err = DB.Exec(`INSERT INTO users (id, email, name, password_hash, role, phone, city, company, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+		id, "viktoria@qazgost.kz", "Тестировщик Виктория", viktoriaPasswordHash, "tester", "", "Алматы", "QazGost QA", time.Now())
+	if err != nil {
+		log.Printf("[PostgreSQL] create tester Viktoria: %v", err)
+		DB.Exec(`DELETE FROM applied_fixes WHERE name = $1`, fix)
+		return
+	}
+	AddAudit("system", "system", "create", id, "viktoria@qazgost.kz: создан аккаунт тестировщика (полный доступ без админки)")
+	log.Printf("✅ [PostgreSQL] Создан аккаунт тестировщика: viktoria@qazgost.kz (role=tester)")
+}
+
+// ensureEngineerSvyatoslav — разовая правка: назначает роль engineer существующему аккаунту
+// «Святослав Инженер» (если он уже зарегистрирован), либо создаёт готовый аккаунт инженера.
+func ensureEngineerSvyatoslav() {
+	const fix = "svyatoslav_engineer_2026_12_07"
+	if _, err := DB.Exec(`CREATE TABLE IF NOT EXISTS applied_fixes (name TEXT PRIMARY KEY, applied_at BIGINT NOT NULL DEFAULT 0)`); err != nil {
+		log.Printf("[PostgreSQL] applied_fixes: %v", err)
+		return
+	}
+	res, err := DB.Exec(`INSERT INTO applied_fixes (name, applied_at) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`, fix, time.Now().Unix())
+	if err != nil {
+		log.Printf("[PostgreSQL] applied_fixes insert: %v", err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return // уже выполнялась
+	}
+	// 1. Если Святослав уже есть в базе — назначаем ему роль engineer (пароль не трогаем)
+	upd, err := DB.Exec(`UPDATE users SET role = 'engineer' WHERE LOWER(name) LIKE '%святослав%' OR LOWER(email) LIKE '%svyatoslav%'`)
+	if err != nil {
+		log.Printf("[PostgreSQL] update engineer Svyatoslav: %v", err)
+		DB.Exec(`DELETE FROM applied_fixes WHERE name = $1`, fix)
+		return
+	}
+	if affected, _ := upd.RowsAffected(); affected > 0 {
+		AddAudit("system", "system", "role", "svyatoslav", "Святослав Инженер: назначена роль engineer (разовая правка)")
+		log.Printf("✅ [PostgreSQL] Назначена роль engineer для Святослава (%d акк.)", affected)
+		return
+	}
+	// 2. Если аккаунта ещё нет — создаём готовый аккаунт инженера
+	id := "usr_engineer_svyatoslav"
+	_, err = DB.Exec(`INSERT INTO users (id, email, name, password_hash, role, phone, city, company, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+		id, "svyatoslav@qazgost.kz", "Святослав Инженер", svyatoslavPasswordHash, "engineer", "", "Алматы", "ТОО «GostBuild Инжиниринг»", time.Now())
+	if err != nil {
+		log.Printf("[PostgreSQL] create engineer Svyatoslav: %v", err)
+		DB.Exec(`DELETE FROM applied_fixes WHERE name = $1`, fix)
+		return
+	}
+	AddAudit("system", "system", "create", id, "svyatoslav@qazgost.kz: создан аккаунт «Святослав Инженер» (role=engineer)")
+	log.Printf("✅ [PostgreSQL] Создан аккаунт инженера: svyatoslav@qazgost.kz (role=engineer)")
 }

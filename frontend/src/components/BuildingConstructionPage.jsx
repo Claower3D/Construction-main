@@ -53,7 +53,7 @@ function realAsObject(item, data) {
 function projectAccess() {
   try {
     const user = JSON.parse(localStorage.getItem('app_currentUser') || '{}');
-    if (user.role === 'admin' || user.role === 'manager') return 'edit';
+    if (user.role === 'admin' || user.role === 'manager' || user.role === 'tester') return 'edit';
     return user.observer === true ? 'view' : '';
   } catch (e) {
     return '';

@@ -247,7 +247,7 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
     const { base, slug } = parseDashPath();
     const fallbackRole = ['customer', 'executor', 'engineer', 'company', 'manager', 'admin'].includes(userRole)
       ? userRole
-      : (currentUser?.role || 'customer');
+      : (['customer', 'executor', 'engineer', 'company', 'manager', 'admin'].includes(currentUser?.role) ? currentUser.role : 'customer');
     const role = ROUTABLE_ROLES.includes(base) ? base : fallbackRole;
     const hit = findTool(role, slug);
     if (hit) return { role: hit.role, card: hit.card, canonical: false };
@@ -294,6 +294,9 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
     }
     if (effectiveUserRole === 'manager' || effectiveUserRole === 'crm') {
       return roles.filter(r => ['customer', 'executor', 'manager'].includes(r.id));
+    }
+    if (effectiveUserRole === 'tester') {
+      return roles.filter(r => ['builder', 'customer', 'executor', 'engineer', 'manager', 'company', 'analyst'].includes(r.id));
     }
     if (effectiveUserRole === 'admin' || effectiveUserRole === 'builder') {
       return roles.filter(r => ['builder', 'customer', 'executor', 'engineer', 'manager'].includes(r.id));

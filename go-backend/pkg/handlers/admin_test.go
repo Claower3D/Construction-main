@@ -48,7 +48,7 @@ func TestAdminEndpoints(t *testing.T) {
 		h    http.HandlerFunc
 		path string
 	}{{h.Overview, "/api/v1/admin/overview"}, {h.Users, "/api/v1/admin/users"}, {h.Audit, "/api/v1/admin/audit"}} {
-		for _, role := range []string{"manager", "engineer", "customer", ""} {
+		for _, role := range []string{"manager", "tester", "engineer", "customer", ""} {
 			if rec := adminCall(c.h, "GET", c.path, nil, "someone", role); rec.Code != http.StatusForbidden {
 				t.Errorf("%s под ролью %q: ожидался 403, получен %d", c.path, role, rec.Code)
 			}
@@ -153,5 +153,29 @@ func TestAdminEndpoints(t *testing.T) {
 	}
 	if !got["verify"] || !got["role"] {
 		t.Errorf("в журнале нет записей о подтверждении и смене роли: %v", got)
+	}
+}
+
+func TestTesterRolePermissions(t *testing.T) {
+	if !AdminRoles["tester"] {
+		t.Errorf("AdminRoles должен содержать роль tester")
+	}
+	if !isStaff("tester") {
+		t.Errorf("isStaff(tester) должен быть true для полного доступа ко всем разделам")
+	}
+	if !crmSeesAll("tester") {
+		t.Errorf("crmSeesAll(tester) должен быть true")
+	}
+	// Админка строго запрещена для tester
+	req := asUser(httptest.NewRequest("GET", "/api/v1/admin/overview", nil), "usr_tester_viktoria", "tester")
+	rec := httptest.NewRecorder()
+	if _, _, ok := adminOnly(rec, req); ok || rec.Code != http.StatusForbidden {
+		t.Errorf("adminOnly для tester: ожидался отказ 403, получено ok=%v code=%d", ok, rec.Code)
+	}
+	// VIP/Застройщик открыт для tester
+	vipReq := asUser(httptest.NewRequest("GET", "/api/v1/vip/projects", nil), "usr_tester_viktoria", "tester")
+	vipRec := httptest.NewRecorder()
+	if !vipStaffOnly(vipRec, vipReq) {
+		t.Errorf("vipStaffOnly для tester должен быть true, получен код %d", vipRec.Code)
 	}
 }

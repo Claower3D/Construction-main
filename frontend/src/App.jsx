@@ -44,9 +44,9 @@ const DASHBOARD_VIEWS = ['admin', 'customer', 'executor', 'company', 'engineer',
 // Панели с ограничением по роли (UI-guard; реальная защита данных — на сервере)
 const ROLE_RESTRICTED_VIEWS = {
   admin: ['admin'],
-  crm: ['manager', 'admin'],
-  manager: ['manager', 'admin'],
-  company: ['company', 'admin'],
+  crm: ['manager', 'admin', 'tester'],
+  manager: ['manager', 'admin', 'tester'],
+  company: ['company', 'admin', 'tester'],
 };
 
 function canOpenDashboard(view, user) {
@@ -226,9 +226,10 @@ export default function App() {
   }, [sessionUserKey]);
 
   const navigateToDashboard = (targetRole) => {
-    window.history.pushState({}, '', `/${targetRole}`);
-    setCurrentView(targetRole);
-    setRole(targetRole);
+    const safeRole = DASHBOARD_VIEWS.includes(targetRole) ? targetRole : 'customer';
+    window.history.pushState({}, '', `/${safeRole}`);
+    setCurrentView(safeRole);
+    setRole(safeRole);
   };
 
   const openAuthFlow = (mode) => {

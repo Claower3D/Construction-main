@@ -35,6 +35,15 @@ export const KNOWN_ENGINEERS = {
     phone: '',
     avatar: '👷‍♂️'
   },
+  'svyatoslav@qazgost.kz': {
+    id: 'usr_engineer_svyatoslav',
+    name: 'Святослав Инженер',
+    login: 'svyatoslav@qazgost.kz',
+    email: 'svyatoslav@qazgost.kz',
+    role: 'Инженер технического надзора',
+    phone: '',
+    avatar: '👷‍♂️'
+  },
   'engineer@qazgost.kz': {
     id: 'eng_pto_ruslan',
     name: 'Руслан (ПТО)',
