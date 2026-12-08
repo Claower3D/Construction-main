@@ -67,11 +67,50 @@ export function cartUnitPrice(item) {
 }
 
 export default function MaterialsMarketplacePage({ onBack, hideHeader = false }) {
-  const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'ai_calc' | 'rfq' | 'my_orders' | 'world' | 'supplier'
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('product') ? 'product' : 'catalog';
+    } catch { return 'catalog'; }
+  }); // 'catalog' | 'product' | 'ai_calc' | 'rfq' | 'my_orders' | 'world' | 'supplier'
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [productLoading, setProductLoading] = useState(false);
   const [worldQuery, setWorldQuery] = useState('');
   const openWorldSearch = useCallback((term) => {
     setWorldQuery(String(term || '').trim());
     setActiveTab('world');
+  }, []);
+
+  const productUrl = useCallback((p) => {
+    if (!p) return '/materials';
+    const params = new URLSearchParams();
+    params.set('product', String(p.id));
+    if (p.code) params.set('code', String(p.code));
+    if (p.title) params.set('q', String(p.title));
+    return `/materials?${params.toString()}`;
+  }, []);
+
+  const openProductDetail = useCallback((p) => {
+    if (!p) return;
+    try { localStorage.setItem(`mmp_product_${p.id}`, JSON.stringify(p)); } catch { /* ignore */ }
+    setSelectedProduct(p);
+    setActiveTab('product');
+    try {
+      const nextUrl = productUrl(p);
+      if (window.location.pathname === '/materials') {
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch { /* ignore */ }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [productUrl]);
+
+  const closeProductDetail = useCallback(() => {
+    setSelectedProduct(null);
+    setActiveTab('catalog');
+    try {
+      if (window.location.pathname === '/materials' && window.location.search) {
+        window.history.replaceState({}, '', '/materials');
+      }
+    } catch { /* ignore */ }
   }, []);
   const [offersReload, setOffersReload] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -132,6 +171,55 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
     image: categoryImage(it.category),
     isApi: true,
   }), []);
+
+  // Если открыли карточку товара в новой вкладке по URL /materials?product=...
+  useEffect(() => {
+    let params;
+    try { params = new URLSearchParams(window.location.search); } catch { return; }
+    const pid = params.get('product');
+    if (!pid) return;
+    // 1. Пробуем мгновенно взять из localStorage (сохраняется при клике/открытии)
+    try {
+      const cached = localStorage.getItem(`mmp_product_${pid}`);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.id) {
+          setSelectedProduct(parsed);
+          setActiveTab('product');
+          return;
+        }
+      }
+    } catch { /* ignore */ }
+    // 2. Ищем в локальном каталоге MARKETPLACE_PRODUCTS
+    const localHit = MARKETPLACE_PRODUCTS.find((x) => String(x.id) === String(pid));
+    if (localHit) {
+      setSelectedProduct(localHit);
+      setActiveTab('product');
+      return;
+    }
+    // 3. Подгружаем из API цен по code или названию
+    const code = params.get('code') || (pid.startsWith('api-') ? pid.slice(4) : '');
+    const q = params.get('q') || code;
+    if (!q) { setActiveTab('catalog'); return; }
+    let cancelled = false;
+    setProductLoading(true);
+    setActiveTab('product');
+    fetch(`/api/v1/prices?type=material&limit=20&q=${encodeURIComponent(q)}`, { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled) return;
+        const items = Array.isArray(d?.items) ? d.items : [];
+        const match = (code && items.find((it) => String(it.code) === String(code))) || items[0];
+        if (match) {
+          setSelectedProduct(mapApiItem(match, d?.region));
+        } else {
+          setActiveTab('catalog');
+        }
+      })
+      .catch(() => { if (!cancelled) setActiveTab('catalog'); })
+      .finally(() => { if (!cancelled) setProductLoading(false); });
+    return () => { cancelled = true; };
+  }, [mapApiItem]);
 
   const fetchCatalogPage = useCallback(async (offset, limit) => {
     // unique=1 — одна строка на материал (дубли источников скрыты); позиции с ценой вне коридора сервер не отдаёт
@@ -1309,6 +1397,32 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           </span>
         </button>
 
+        {selectedProduct && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'product'}
+            className={`mmp-mode-card is-cyan ${activeTab === 'product' ? 'active' : ''}`}
+            onClick={() => setActiveTab('product')}
+          >
+            <span className="mmp-mode-icon" aria-hidden="true">📦</span>
+            <span className="mmp-mode-body">
+              <strong style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{selectedProduct.title}</strong>
+              <small>Карточка товара</small>
+            </span>
+            <span
+              role="button"
+              tabIndex={0}
+              aria-label="Закрыть вкладку товара"
+              className="mmp-mode-close"
+              onClick={(e) => { e.stopPropagation(); closeProductDetail(); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); closeProductDetail(); } }}
+            >
+              ✕
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           className={`mmp-mode-card is-emerald ${cart.length > 0 ? 'has-items' : ''}`}
@@ -1664,7 +1778,18 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                   const fractional = isFractionalUnit(p.unit);
                   return (
                     <article key={p.id} className={`mmp-product-card ${p.isOffer ? 'is-offer' : p.isApi ? 'is-api' : 'is-demo'}`}>
-                      <div className={`mmp-card-img-wrap ${p.image ? '' : `no-image ${hatchClass(p.category)}`}`}>
+                      <a
+                        href={productUrl(p)}
+                        className={`mmp-card-img-wrap mmp-card-img-link ${p.image ? '' : `no-image ${hatchClass(p.category)}`}`}
+                        onClick={(e) => {
+                          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+                            e.preventDefault();
+                            openProductDetail(p);
+                          } else {
+                            try { localStorage.setItem(`mmp_product_${p.id}`, JSON.stringify(p)); } catch { /* ignore */ }
+                          }
+                        }}
+                      >
                         {p.image
                           ? <img src={p.image} alt={p.isApi ? `Иллюстрация категории: ${p.title}` : p.title} loading="lazy" />
                           : <span className="mkt-img-placeholder">Фото нет · {p.unit}</span>}
@@ -1673,10 +1798,25 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                         {p.isOffer && <span className="mkt-badge mkt-badge--offer">Поставщик</span>}
                         {p.isApi && <span className="mkt-badge mkt-badge--ref" title="Ориентир рынка из прайс-базы QazGost; закупку выполняет менеджер платформы">Справочная цена</span>}
                         {p.gost && <span className="mmp-card-gost">{p.gost}</span>}
-                      </div>
+                      </a>
 
                       <div className="mmp-card-body">
-                        <h4 className="mmp-card-title" title={p.title}>{p.title}</h4>
+                        <h4 className="mmp-card-title" title={p.title}>
+                          <a
+                            href={productUrl(p)}
+                            className="mmp-card-title-link"
+                            onClick={(e) => {
+                              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+                                e.preventDefault();
+                                openProductDetail(p);
+                              } else {
+                                try { localStorage.setItem(`mmp_product_${p.id}`, JSON.stringify(p)); } catch { /* ignore */ }
+                              }
+                            }}
+                          >
+                            {p.title}
+                          </a>
+                        </h4>
                         <div className="mmp-card-supplier">
                           <span aria-hidden="true">🏭</span>
                           <span>{p.supplier}</span>
@@ -1691,9 +1831,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                           ) : (
                             <>
                               <span className="mmp-spec-tag">📍 {p.city}</span>
-                              {p.inStock !== undefined && <span className="mmp-spec-tag">📦 Склад: {Number(p.inStock).toLocaleString('ru-RU')} {p.unit}</span>}
-                              {p.isOffer && <span className="mmp-spec-tag">{p.delivery && p.pickup ? '🚚 Доставка / самовывоз' : p.delivery ? '🚚 Доставка' : '🏬 Самовывоз'}</span>}
-                              {p.weightKg ? <span className="mmp-spec-tag">⚖️ {p.weightKg} кг / ед.</span> : null}
+                              {p.inStock !== undefined && <span className="mmp-spec-tag">📦 {Number(p.inStock).toLocaleString('ru-RU')} {p.unit}</span>}
                             </>
                           )}
                         </div>
@@ -1732,26 +1870,22 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                           </button>
                         </div>
 
-                        <div className="mmp-ext-links">
-                          <span className="mmp-ext-label">Заказать напрямую на площадках (доставка {selectedCity !== 'all' ? selectedCity : 'РК'}):</span>
-                          {CARD_QUICK_STORES.map((m) => {
-                            const eta = estimateDelivery(m, selectedCity !== 'all' ? selectedCity : 'almaty');
-                            return (
-                              <a
-                                key={m.id}
-                                className="mmp-ext-pill"
-                                href={searchUrl(m, p.title)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title={`Заказать «${p.title}» на ${m.name} · Доставка: ${eta.label} (${eta.method})`}
-                              >
-                                {m.flag} {m.name.replace(' KZ', '')} · {eta.label} ↗
-                              </a>
-                            );
-                          })}
-                          <button type="button" className="mmp-ext-pill mmp-ext-pill--all" onClick={() => openWorldSearch(p.title)}>
-                            🌍 Все {MARKETPLACES.length} →
+                        <div className="mmp-card-more-row">
+                          <button type="button" className="mmp-card-more-btn" onClick={() => openProductDetail(p)}>
+                            <span>Подробнее и {MARKETPLACES.length} площадок</span>
+                            <span aria-hidden="true">→</span>
                           </button>
+                          <a
+                            href={productUrl(p)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mmp-card-newtab-btn"
+                            title="Открыть карточку товара в новой вкладке"
+                            aria-label={`Открыть «${p.title}» в новой вкладке`}
+                            onClick={() => { try { localStorage.setItem(`mmp_product_${p.id}`, JSON.stringify(p)); } catch { /* ignore */ } }}
+                          >
+                            ↗
+                          </a>
                         </div>
                       </div>
                     </article>
@@ -1769,6 +1903,190 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {activeTab === 'product' && (
+        <div className="mmp-content mmp-detail-page">
+          {productLoading && !selectedProduct ? (
+            <div className="mkt-empty" role="status">
+              <h3>Загрузка карточки товара…</h3>
+            </div>
+          ) : !selectedProduct ? (
+            <div className="mkt-empty" role="status">
+              <h3>Товар не выбран</h3>
+              <button type="button" className="mkt-btn-secondary" onClick={closeProductDetail}>← Вернуться в каталог</button>
+            </div>
+          ) : (() => {
+            const p = selectedProduct;
+            const currentQty = quantities[p.id] ?? 1;
+            const fractional = isFractionalUnit(p.unit);
+            const totalSum = Math.round((Number(p.price) || 0) * (Number(currentQty) || 1));
+            const cityForEta = selectedCity !== 'all' ? selectedCity : 'almaty';
+            const related = displayProducts.filter((x) => x.id !== p.id).slice(0, 4);
+            return (
+              <>
+                <div className="mmp-detail-topbar">
+                  <button type="button" className="mmp-detail-back-btn" onClick={closeProductDetail}>
+                    ← Назад к каталогу
+                  </button>
+                  <div className="mmp-detail-topbar-actions">
+                    <button
+                      type="button"
+                      className="mmp-detail-util-btn"
+                      onClick={() => {
+                        const fullUrl = `${window.location.origin}${productUrl(p)}`;
+                        navigator.clipboard?.writeText(fullUrl).then(() => showToast('🔗 Ссылка на товар скопирована')).catch(() => showToast(fullUrl));
+                      }}
+                    >
+                      🔗 Скопировать ссылку
+                    </button>
+                    <a
+                      href={productUrl(p)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mmp-detail-util-btn"
+                      onClick={() => { try { localStorage.setItem(`mmp_product_${p.id}`, JSON.stringify(p)); } catch { /* ignore */ } }}
+                    >
+                      ↗ Открыть в новой вкладке
+                    </a>
+                  </div>
+                </div>
+
+                <div className="mmp-detail-grid">
+                  <div className="mmp-detail-left">
+                    <div className={`mmp-detail-media ${p.image ? '' : `no-image ${hatchClass(p.category)}`}`}>
+                      {p.image
+                        ? <img src={p.image} alt={p.title} />
+                        : <span className="mkt-img-placeholder">Фото нет · {p.unit}</span>}
+                      <div className="mmp-detail-badges">
+                        {p.isApi && <span className="mkt-badge mkt-badge--ref">Справочная цена</span>}
+                        {p.isOffer && <span className="mkt-badge mkt-badge--offer">Поставщик</span>}
+                        {!p.isApi && !p.isOffer && <span className="mkt-badge mkt-badge--demo">Демо</span>}
+                        {p.gost && <span className="mmp-card-gost">{p.gost}</span>}
+                      </div>
+                    </div>
+
+                    <div className="mmp-detail-specs-card">
+                      <h4>📋 Подробные характеристики</h4>
+                      <dl className="mmp-detail-specs">
+                        <div><dt>Наименование</dt><dd>{p.title}</dd></div>
+                        {p.code && <div><dt>Код позиции (ЭСН РК)</dt><dd>{p.code}</dd></div>}
+                        <div><dt>Поставщик / Источник</dt><dd>{p.supplier}</dd></div>
+                        <div><dt>Регион цен</dt><dd>{p.city || 'Вся РК'}{catalog.coefficient !== 1 && p.isApi ? ` (×${catalog.coefficient})` : ''}</dd></div>
+                        <div><dt>Единица измерения</dt><dd>{p.unit}</dd></div>
+                        {p.category && <div><dt>Категория</dt><dd>{p.category}</dd></div>}
+                        {p.inStock !== undefined && <div><dt>Наличие на складе</dt><dd>{Number(p.inStock).toLocaleString('ru-RU')} {p.unit}</dd></div>}
+                        {p.weightKg ? <div><dt>Вес единицы</dt><dd>{p.weightKg} кг</dd></div> : null}
+                        {p.isOffer && (
+                          <div>
+                            <dt>Способ получения</dt>
+                            <dd>{p.delivery && p.pickup ? 'Доставка на объект или самовывоз' : p.delivery ? 'Доставка на объект' : 'Самовывоз со склада'}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  </div>
+
+                  <div className="mmp-detail-right">
+                    <h2 className="mmp-detail-title">{p.title}</h2>
+                    <div className="mmp-detail-supplier">
+                      <span>🏭 {p.supplier}</span>
+                      {p.code && <span className="mmp-spec-tag">Код: {p.code}</span>}
+                    </div>
+
+                    <div className="mmp-detail-buy-box">
+                      <div className="mmp-detail-price-line">
+                        {p.price > 0 ? (
+                          <>
+                            <strong className="mmp-detail-price">{fmtKzt(p.price)}</strong>
+                            <span className="mmp-detail-unit">за {p.unit}</span>
+                          </>
+                        ) : (
+                          <strong className="mmp-detail-price">Цена по запросу</strong>
+                        )}
+                      </div>
+                      {p.wholesaleNote && <p className="mmp-detail-note">{p.wholesaleNote}</p>}
+                      {p.isOffer && p.referencePrice > 0 && (
+                        <p className="mmp-detail-note">
+                          Справочно по рынку: {fmtKzt(p.referencePrice)} ({p.price <= p.referencePrice ? 'ниже' : 'выше'} на {Math.abs(Math.round((p.price / p.referencePrice - 1) * 100))}%)
+                        </p>
+                      )}
+
+                      <div className="mmp-detail-buy-controls">
+                        <div className="mmp-qty-control">
+                          <button type="button" className="mmp-qty-btn" aria-label="Уменьшить количество" onClick={() => handleQtyChange(p, -1)}>−</button>
+                          <input
+                            className="mmp-qty-val mkt-qty-input"
+                            type="number"
+                            inputMode={fractional ? 'decimal' : 'numeric'}
+                            min={fractional ? 0.01 : 1}
+                            step={fractional ? 0.1 : 1}
+                            value={currentQty}
+                            aria-label={`Количество, ${p.unit}`}
+                            onChange={(e) => handleQtyInput(p, e.target.value)}
+                          />
+                          <button type="button" className="mmp-qty-btn" aria-label="Увеличить количество" onClick={() => handleQtyChange(p, 1)}>+</button>
+                        </div>
+
+                        <button type="button" className="mmp-btn-add-cart mmp-detail-add-btn" disabled={!(p.price > 0)} onClick={() => handleAddToCart(p)}>
+                          <span>🛒 Добавить в корзину</span>
+                          {p.price > 0 && <span>· {fmtKzt(totalSum)}</span>}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mmp-detail-stores">
+                      <div className="mmp-detail-stores-head">
+                        <h4>🌍 Заказать напрямую на площадках мира</h4>
+                        <span>Доставка: {selectedCity !== 'all' ? selectedCity : 'Алматы / РК'}</span>
+                      </div>
+                      <div className="mmp-detail-stores-grid">
+                        {CARD_QUICK_STORES.map((m) => {
+                          const eta = estimateDelivery(m, cityForEta);
+                          return (
+                            <a
+                              key={m.id}
+                              className="mmp-detail-store-card"
+                              href={searchUrl(m, p.title)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <div className="mmp-detail-store-name">{m.flag} {m.name}</div>
+                              <div className="mmp-detail-store-eta">{eta.label} · {eta.method}</div>
+                              <span className="mmp-detail-store-go">Перейти ↗</span>
+                            </a>
+                          );
+                        })}
+                      </div>
+                      <button type="button" className="mmp-detail-all-stores-btn" onClick={() => openWorldSearch(p.title)}>
+                        🌍 Сравнить цены и сроки доставки на всех {MARKETPLACES.length} площадках мира →
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {related.length > 0 && (
+                  <div className="mmp-detail-related">
+                    <h4>Похожие материалы из каталога</h4>
+                    <div className="mmp-detail-related-grid">
+                      {related.map((r) => (
+                        <button key={r.id} type="button" className="mmp-detail-related-card" onClick={() => openProductDetail(r)}>
+                          <div className="mmp-detail-related-img">
+                            {r.image ? <img src={r.image} alt={r.title} loading="lazy" /> : <span>📦</span>}
+                          </div>
+                          <div className="mmp-detail-related-body">
+                            <strong>{r.title}</strong>
+                            <span>{r.price > 0 ? `${fmtKzt(r.price)} / ${r.unit}` : 'Цена по запросу'}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
       )}
 
