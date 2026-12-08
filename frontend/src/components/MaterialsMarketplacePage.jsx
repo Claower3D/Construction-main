@@ -1287,15 +1287,108 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       <MarketBackdrop variant="materials" />
       {toastMessage && <div className="mmp-toast">{toastMessage}</div>}
 
-      {/* Top Header Bar */}
-      {!hideHeader && (
-        <div className="mmp-header-bar">
-          <button className="mmp-back-btn" onClick={onBack} title="Назад к дашборду">
-            <span>←</span>
-            <span>Назад</span>
-          </button>
+      {/* Top Control Bar: Back + Search + Quick Filters */}
+      <div className="mmp-top-toolbar">
+        <div className="mmp-top-search-row">
+          {!hideHeader && (
+            <button className="mmp-back-btn" onClick={onBack} title="Назад к дашборду">
+              <span>←</span>
+              <span>Назад</span>
+            </button>
+          )}
+          <div className="mmp-search-bar">
+            <span className="search-icon">🔍</span>
+            <input 
+              type="text" 
+              aria-label="Поиск материалов"
+              placeholder="Поиск материалов: цемент, арматура, кирпич, гипсокартон..." 
+              value={searchQuery}
+              onChange={e => {
+                setSearchQuery(e.target.value);
+                if (activeTab !== 'catalog') setActiveTab('catalog');
+              }}
+            />
+            {searchQuery && (
+              <button type="button" className="mmp-search-clear" onClick={() => setSearchQuery('')}>✕</button>
+            )}
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                className="mps-order-btn mps-order-btn--sm"
+                style={{ marginTop: 0, whiteSpace: 'nowrap' }}
+                onClick={() => openWorldSearch(searchQuery)}
+              >
+                🌍 Искать на {MARKETPLACES.length} площадках →
+              </button>
+            )}
+            <span className="search-results-count" aria-live="polite">
+              {catalog.status === 'loading' && apiMode ? 'Поиск…' : `Найдено: ${foundCount.toLocaleString('ru-RU')}`}
+            </span>
+          </div>
         </div>
-      )}
+
+        {/* WB / Ozon Quick Filter Strip */}
+        <div className="wb-quick-filter-strip">
+          <button 
+            className={`wb-filter-chip ${isFilterOpen ? 'active' : ''}`}
+            onClick={() => {
+              if (activeTab !== 'catalog') setActiveTab('catalog');
+              setIsFilterOpen(!isFilterOpen);
+            }}
+          >
+            <span>🎛️ Фильтры</span>
+            {(() => {
+              const count = [selectedCity !== 'all', inStockOnly, gostOnly, wholesaleOnly, deliveryType !== 'all', priceMax < 50000].filter(Boolean).length;
+              return count > 0 ? <span className="wb-filter-count">{count}</span> : null;
+            })()}
+          </button>
+
+          <div className="wb-quick-select-wrap">
+            <span>📍</span>
+            <select aria-label="Регион цен" value={selectedCity} onChange={e => { setSelectedCity(e.target.value); if (activeTab !== 'catalog') setActiveTab('catalog'); }}>
+              <option value="all">Все регионы</option>
+              {(regions ? Object.keys(regions).filter(r => r !== 'default').sort((a, b) => a.localeCompare(b, 'ru')) : ['Алматы', 'Астана', 'Шымкент', 'Караганда']).map(r => (
+                <option key={r} value={r}>{r}{regions && regions[r] !== 1 ? ` (×${regions[r]})` : ''}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="wb-quick-select-wrap">
+            <span>⚡</span>
+            <select aria-label="Сортировка" value={sortBy} onChange={e => { setSortBy(e.target.value); if (activeTab !== 'catalog') setActiveTab('catalog'); }}>
+              <option value="popular">По популярности</option>
+              <option value="price_asc">Сначала дешевле</option>
+              <option value="price_desc">Сначала дороже</option>
+            </select>
+          </div>
+
+          {!apiMode && (<>
+          <button 
+            className={`wb-filter-chip ${inStockOnly ? 'active' : ''}`}
+            aria-pressed={inStockOnly}
+            onClick={() => setInStockOnly(!inStockOnly)}
+          >
+            <span>📦 В наличии</span>
+          </button>
+
+          <button 
+            className={`wb-filter-chip ${gostOnly ? 'active' : ''}`}
+            aria-pressed={gostOnly}
+            onClick={() => setGostOnly(!gostOnly)}
+          >
+            <span>📜 ГОСТ</span>
+          </button>
+
+          <button 
+            className={`wb-filter-chip ${wholesaleOnly ? 'active' : ''}`}
+            aria-pressed={wholesaleOnly}
+            onClick={() => setWholesaleOnly(!wholesaleOnly)}
+          >
+            <span>⚡ Опт</span>
+          </button>
+          </>)}
+        </div>
+      </div>
 
       {/* Hero Banner */}
       <div className="mmp-hero-banner mk-hero mk-hero--materials">
@@ -1442,99 +1535,12 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       {/* ─────────────────────────────────────────────────────────── */}
       {activeTab === 'catalog' && (
         <div className="mmp-content">
-          {/* Top Search Bar */}
-          <div className="mmp-search-bar">
-            <span className="search-icon">🔍</span>
-            <input 
-              type="text" 
-              aria-label="Поиск материалов"
-              placeholder="Поиск материалов: цемент, арматура, кирпич, гипсокартон..." 
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
-            {searchQuery && (
-              <button type="button" className="mmp-search-clear" onClick={() => setSearchQuery('')}>✕</button>
-            )}
-            {searchQuery.trim() && (
-              <button
-                type="button"
-                className="mps-order-btn mps-order-btn--sm"
-                style={{ marginTop: 0, whiteSpace: 'nowrap' }}
-                onClick={() => openWorldSearch(searchQuery)}
-              >
-                🌍 Искать на {MARKETPLACES.length} площадках →
-              </button>
-            )}
-            <span className="search-results-count" aria-live="polite">
-              {catalog.status === 'loading' && apiMode ? 'Поиск…' : `Найдено: ${foundCount.toLocaleString('ru-RU')}`}
-            </span>
-          </div>
-
           {!apiMode && (
             <div className="mkt-notice mkt-notice--warn" role="status">
               <span>Каталог цен недоступен ({catalog.error}). Показаны демо-товары: цены и наличие условные.</span>
               <button type="button" className="mkt-notice-btn" onClick={() => setReloadKey(k => k + 1)}>Повторить</button>
             </div>
           )}
-
-          {/* WB / Ozon Quick Filter Strip — Sticky */}
-          <div className="wb-quick-filter-strip">
-            <button 
-              className={`wb-filter-chip ${isFilterOpen ? 'active' : ''}`}
-              onClick={() => setIsFilterOpen(!isFilterOpen)}
-            >
-              <span>🎛️ Фильтры</span>
-              {(() => {
-                const count = [selectedCity !== 'all', inStockOnly, gostOnly, wholesaleOnly, deliveryType !== 'all', priceMax < 50000].filter(Boolean).length;
-                return count > 0 ? <span className="wb-filter-count">{count}</span> : null;
-              })()}
-            </button>
-
-            <div className="wb-quick-select-wrap">
-              <span>📍</span>
-              <select aria-label="Регион цен" value={selectedCity} onChange={e => setSelectedCity(e.target.value)}>
-                <option value="all">Все регионы</option>
-                {(regions ? Object.keys(regions).filter(r => r !== 'default').sort((a, b) => a.localeCompare(b, 'ru')) : ['Алматы', 'Астана', 'Шымкент', 'Караганда']).map(r => (
-                  <option key={r} value={r}>{r}{regions && regions[r] !== 1 ? ` (×${regions[r]})` : ''}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="wb-quick-select-wrap">
-              <span>⚡</span>
-              <select aria-label="Сортировка" value={sortBy} onChange={e => setSortBy(e.target.value)}>
-                <option value="popular">По популярности</option>
-                <option value="price_asc">Сначала дешевле</option>
-                <option value="price_desc">Сначала дороже</option>
-              </select>
-            </div>
-
-            {!apiMode && (<>
-            <button 
-              className={`wb-filter-chip ${inStockOnly ? 'active' : ''}`}
-              aria-pressed={inStockOnly}
-              onClick={() => setInStockOnly(!inStockOnly)}
-            >
-              <span>📦 В наличии</span>
-            </button>
-
-            <button 
-              className={`wb-filter-chip ${gostOnly ? 'active' : ''}`}
-              aria-pressed={gostOnly}
-              onClick={() => setGostOnly(!gostOnly)}
-            >
-              <span>📜 ГОСТ</span>
-            </button>
-
-            <button 
-              className={`wb-filter-chip ${wholesaleOnly ? 'active' : ''}`}
-              aria-pressed={wholesaleOnly}
-              onClick={() => setWholesaleOnly(!wholesaleOnly)}
-            >
-              <span>⚡ Опт</span>
-            </button>
-            </>)}
-          </div>
 
           {/* Mobile Bottom-Sheet Backdrop (outside CSS grid so it never shifts columns) */}
           {isFilterOpen && (

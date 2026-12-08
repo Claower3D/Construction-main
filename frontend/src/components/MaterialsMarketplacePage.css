@@ -1477,6 +1477,53 @@
   }
 }
 
+/* ═══ Top Control Bar (Back + Search + Quick Filters above Banner) ═══ */
+.mmp-top-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.mmp-top-search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mmp-top-search-row .mmp-back-btn {
+  flex: none;
+  margin: 0;
+  height: 46px;
+}
+
+.mmp-top-search-row .mmp-search-bar {
+  flex: 1;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+.mmp-top-toolbar .wb-quick-filter-strip {
+  margin: 0 !important;
+  position: static !important;
+}
+
+@media (min-width: 1025px) {
+  .mmp-sidebar {
+    position: sticky;
+    top: 96px;
+  }
+}
+
+@media (max-width: 640px) {
+  .mmp-top-search-row {
+    flex-wrap: wrap;
+  }
+  .mmp-top-search-row .mmp-back-btn {
+    height: 38px;
+  }
+}
+
 /* ═══ Compact Card Links & Product Detail Tab ═══ */
 .mmp-card-img-link {
   display: block;
