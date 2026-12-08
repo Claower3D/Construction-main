@@ -1855,7 +1855,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
                         <div className="mmp-card-more-row">
                           <button type="button" className="mmp-card-more-btn" onClick={() => openProductDetail(p)}>
-                            <span>Подробнее и {MARKETPLACES.length} площадок</span>
+                            <span>Подробнее</span>
                             <span aria-hidden="true">→</span>
                           </button>
                           <a
