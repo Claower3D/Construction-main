@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { getBalanceKZT, PAYMENTS_ENABLED } from '../services/walletEngine';
 import LangSwitch from './LangSwitch';
 import { getAuthToken } from '../services/platformUtils';
+import { KZ_CITIES_DATA, parseCityFromLocation, syncCityToHistory } from '../utils/cityUrl';
 
 // Знак QazGost — круглая эмблема из логотипа (public/brand). Рядом всегда стоит
 // надпись «QazGost AI», поэтому для программ чтения с экрана картинка скрыта.
@@ -47,29 +48,8 @@ function getDefaultNotificationsForRole(userRole) {
 // Идентификаторы старых выдуманных уведомлений: убираем их у тех, у кого они уже сохранены
 const LEGACY_FAKE_NOTIF = /^(n-(eng|mgr|adm|exe|cus)-\d+|NOT-[123])$/;
 
-// ── Список городов Казахстана с координатами для автоопределения ──
-export const KZ_CITIES = [
-  { name: 'Алматы', lat: 43.2380, lng: 76.9457 },
-  { name: 'Астана', lat: 51.1694, lng: 71.4491 },
-  { name: 'Шымкент', lat: 42.3417, lng: 69.5901 },
-  { name: 'Караганда', lat: 49.8047, lng: 73.0856 },
-  { name: 'Актау', lat: 43.6353, lng: 51.1689 },
-  { name: 'Актобе', lat: 50.2839, lng: 57.1670 },
-  { name: 'Атырау', lat: 47.1076, lng: 51.9141 },
-  { name: 'Тараз', lat: 42.9000, lng: 71.3667 },
-  { name: 'Павлодар', lat: 52.2873, lng: 76.9674 },
-  { name: 'Усть-Каменогорск', lat: 49.9481, lng: 82.6279 },
-  { name: 'Семей', lat: 50.4111, lng: 80.2275 },
-  { name: 'Костанай', lat: 53.2198, lng: 63.6354 },
-  { name: 'Кызылорда', lat: 44.8488, lng: 65.5093 },
-  { name: 'Петропавловск', lat: 54.8753, lng: 69.1408 },
-  { name: 'Уральск', lat: 51.2269, lng: 51.3863 },
-  { name: 'Талдыкорган', lat: 45.0175, lng: 78.3739 },
-  { name: 'Кокшетау', lat: 53.2948, lng: 69.3965 },
-  { name: 'Туркестан', lat: 43.3017, lng: 68.2522 },
-  { name: 'Жезказган', lat: 47.7833, lng: 67.7131 },
-  { name: 'Темиртау', lat: 50.0547, lng: 72.9647 },
-];
+// ── Список городов Казахстана с координатами и URL ID ──
+export const KZ_CITIES = KZ_CITIES_DATA;
 
 export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, onOpenAdmin, onOpenEngineer, currentUser, onLogout, onOpenDashboard, onLogoClick, onOpenProfile, onOpenPassword, onOpenWallet, onOpenMaterials, onOpenEquipment, onOpenCalc, onOpenLidar }) {
   const [activeNavDropdown, setActiveNavDropdown] = useState(null);
@@ -89,22 +69,36 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
 
-  // ── Город: выбор + автоопределение GPS ──
+  // ── Город: приоритет URL ID (/?Karaganda/) -> localStorage -> Астана ──
   const [selectedCity, setSelectedCity] = useState(() => {
+    const fromUrl = parseCityFromLocation();
+    if (fromUrl) return fromUrl;
     return localStorage.getItem('qazgost_city') || 'Астана';
   });
   const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
   const [citySearchQuery, setCitySearchQuery] = useState('');
 
-  // Слушаем изменения города из других компонентов
+  // Слушаем изменения города из других компонентов и историю браузера (popstate)
   useEffect(() => {
     const handleCityUpdate = (e) => {
       if (e.detail?.city) {
         setSelectedCity(e.detail.city);
+        syncCityToHistory(e.detail.city);
+      }
+    };
+    const handlePopState = () => {
+      const fromUrl = parseCityFromLocation();
+      if (fromUrl) {
+        setSelectedCity(fromUrl);
+        try { localStorage.setItem('qazgost_city', fromUrl); } catch { /* ignore */ }
       }
     };
     window.addEventListener('city_changed', handleCityUpdate);
-    return () => window.removeEventListener('city_changed', handleCityUpdate);
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('city_changed', handleCityUpdate);
+      window.removeEventListener('popstate', handlePopState);
+    };
   }, []);
 
   const filteredCities = React.useMemo(() => {
@@ -152,6 +146,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
       if (!cityName || localStorage.getItem('qazgost_city_manual')) return;
       setSelectedCity(cityName);
       localStorage.setItem('qazgost_city', cityName);
+      syncCityToHistory(cityName);
       window.dispatchEvent(new CustomEvent('city_changed', { detail: { city: cityName } }));
     };
 
@@ -193,16 +188,26 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
     localStorage.setItem('qazgost_city', cityName);
     localStorage.setItem('qazgost_city_manual', '1');
     setIsCityDropdownOpen(false);
+    syncCityToHistory(cityName);
     // Оповещаем другие компоненты
     window.dispatchEvent(new CustomEvent('city_changed', { detail: { city: cityName } }));
   }, []);
 
-  // Автоопределение при первом заходе (если город ещё не выбран)
+  // Синхронизация URL ID города и автоопределение при первом заходе
   useEffect(() => {
+    const urlCity = parseCityFromLocation();
+    if (urlCity) {
+      localStorage.setItem('qazgost_city', urlCity);
+      localStorage.setItem('qazgost_city_manual', '1');
+      syncCityToHistory(urlCity);
+      window.dispatchEvent(new CustomEvent('city_changed', { detail: { city: urlCity } }));
+      return;
+    }
+    syncCityToHistory(selectedCity);
     if (!localStorage.getItem('qazgost_city') && !localStorage.getItem('qazgost_city_manual')) {
       autoDetectCitySilently();
     }
-  }, [autoDetectCitySilently]);
+  }, [autoDetectCitySilently]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadNotifs = React.useCallback(() => {
     if (!currentUser) return;

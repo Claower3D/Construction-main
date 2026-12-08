@@ -12,6 +12,7 @@ import { SupplierPanel, useMaterialOffers } from './MaterialOffersPanel';
 import MarketplaceSearchPanel from './MarketplaceSearchPanel';
 import { MARKETPLACES, searchUrl, estimateDelivery } from '../data/marketplaces';
 import { CURRENCY_SELECT_OPTIONS, useMarketplaceCurrency } from '../utils/currency';
+import { stripCityPrefix, withCityUrl } from '../utils/cityUrl';
 import './marketplace-lux.css';
 
 const CARD_QUICK_STORES = ['kaspi', 'ali', 'temu', 'wb_kz']
@@ -92,12 +93,12 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
   }, []);
 
   const productUrl = useCallback((p) => {
-    if (!p) return '/materials';
+    if (!p) return withCityUrl('/materials');
     const params = new URLSearchParams();
     params.set('product', String(p.id));
     if (p.code) params.set('code', String(p.code));
     if (p.title) params.set('q', String(p.title));
-    return `/materials?${params.toString()}`;
+    return withCityUrl(`/materials?${params.toString()}`);
   }, []);
 
   const openProductDetail = useCallback((p) => {
@@ -107,7 +108,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
     setActiveTab('product');
     try {
       const nextUrl = productUrl(p);
-      if (window.location.pathname === '/materials') {
+      if (stripCityPrefix(window.location.pathname) === '/materials') {
         window.history.replaceState({}, '', nextUrl);
       }
     } catch { /* ignore */ }
@@ -118,8 +119,8 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
     setSelectedProduct(null);
     setActiveTab('catalog');
     try {
-      if (window.location.pathname === '/materials' && window.location.search) {
-        window.history.replaceState({}, '', '/materials');
+      if (stripCityPrefix(window.location.pathname) === '/materials') {
+        window.history.replaceState({}, '', withCityUrl('/materials'));
       }
     } catch { /* ignore */ }
   }, []);
@@ -127,8 +128,8 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
   const openCartPage = useCallback(() => {
     setActiveTab('cart');
     try {
-      if (window.location.pathname === '/materials') {
-        window.history.replaceState({}, '', '/materials?tab=cart');
+      if (stripCityPrefix(window.location.pathname) === '/materials') {
+        window.history.replaceState({}, '', withCityUrl('/materials?tab=cart'));
       }
     } catch { /* ignore */ }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -137,8 +138,8 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
   const closeCartPage = useCallback(() => {
     setActiveTab('catalog');
     try {
-      if (window.location.pathname === '/materials' && window.location.search) {
-        window.history.replaceState({}, '', '/materials');
+      if (stripCityPrefix(window.location.pathname) === '/materials') {
+        window.history.replaceState({}, '', withCityUrl('/materials'));
       }
     } catch { /* ignore */ }
   }, []);

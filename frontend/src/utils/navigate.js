@@ -1,7 +1,11 @@
+import { stripCityPrefix, withCityUrl } from './cityUrl';
+
 // SPA-навигация без перезагрузки: App слушает popstate и переключает раздел по пути.
 export function navigateTo(path) {
   if (typeof window === 'undefined') return;
-  if (window.location.pathname !== path) window.history.pushState({}, '', path);
+  if (stripCityPrefix(window.location.pathname) !== stripCityPrefix(path)) {
+    window.history.pushState({}, '', withCityUrl(path));
+  }
   window.dispatchEvent(new PopStateEvent('popstate'));
   window.scrollTo({ top: 0, behavior: 'auto' });
 }

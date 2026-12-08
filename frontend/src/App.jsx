@@ -19,6 +19,7 @@ import PageLoader from './components/PageLoader';
 import { categoriesData } from './data/categoriesData';
 import { LEGAL_PATHS } from './data/legal';
 import { getAuthToken, jwtExpiry } from './services/platformUtils';
+import { stripCityPrefix, withCityUrl, parseCityFromLocation, syncCityToHistory, getActiveCityName } from './utils/cityUrl';
 
 // Тяжёлые разделы грузятся отдельными чанками только при переходе в них
 // (раньше всё приложение, включая three.js и xlsx, приходило одним JS-файлом ~2,3 МБ).
@@ -67,14 +68,15 @@ const VIEW_BY_SEGMENT = {
   materials: 'materials', equipment: 'equipment', register: 'register', login: 'login', password: 'password',
 };
 function viewFromPath(path) {
-  if (LEGAL_PATHS[path.replace(/\/+$/, '')]) return 'legal';
-  const seg = (path.split('/')[1] || '').toLowerCase();
+  const cleanPath = stripCityPrefix(path);
+  if (LEGAL_PATHS[cleanPath.replace(/\/+$/, '')]) return 'legal';
+  const seg = (cleanPath.split('/')[1] || '').toLowerCase();
   if (!seg || seg === 'index.html') return 'landing';
   const view = VIEW_BY_SEGMENT[seg];
   // Неизвестный адрес — честная страница «не найдено», а не главная под чужим адресом
   if (!view) return 'notfound';
   // Раздел каталога, которого нет: раньше оставался пустой экран между шапкой и подвалом
-  if (view === 'category' && !categoriesData.some((c) => c.slug === path.split('/')[2])) return 'notfound';
+  if (view === 'category' && !categoriesData.some((c) => c.slug === cleanPath.split('/')[2])) return 'notfound';
   return view;
 }
 
@@ -114,7 +116,7 @@ export default function App() {
     // Вход и регистрация — отдельные страницы /login и /register
     const onOpenAuth = (e) => {
       const view = e.detail?.mode === 'register' ? 'register' : 'login';
-      if (window.location.pathname !== `/${view}`) window.history.pushState({}, '', `/${view}`);
+      if (stripCityPrefix(window.location.pathname) !== `/${view}`) window.history.pushState({}, '', withCityUrl(`/${view}`));
       setCurrentView(view);
       window.scrollTo(0, 0);
     };
@@ -129,7 +131,18 @@ export default function App() {
   const [currentView, setCurrentView] = useState(() => viewFromPath(window.location.pathname));
 
   useEffect(() => {
-    const path = window.location.pathname;
+    const urlCity = parseCityFromLocation();
+    if (urlCity) {
+      try {
+        localStorage.setItem('qazgost_city', urlCity);
+        localStorage.setItem('qazgost_city_manual', '1');
+      } catch { /* ignore */ }
+      syncCityToHistory(urlCity);
+      window.dispatchEvent(new CustomEvent('city_changed', { detail: { city: urlCity } }));
+    } else {
+      syncCityToHistory(getActiveCityName());
+    }
+    const path = stripCityPrefix(window.location.pathname);
     if (path.startsWith('/category/')) {
       const slug = path.split('/')[2];
       const foundCat = categoriesData.find((c) => c.slug === slug);
@@ -139,7 +152,7 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      const path = window.location.pathname;
+      const path = stripCityPrefix(window.location.pathname);
       const view = viewFromPath(path);
       if (view === 'category') {
         const slug = path.split('/')[2];
@@ -185,7 +198,7 @@ export default function App() {
       } catch (e) { /* хранилище недоступно */ }
       setCurrentUser(null);
       setRole('executor');
-      window.history.replaceState({}, '', '/login');
+      window.history.replaceState({}, '', withCityUrl('/login'));
       setCurrentView('login');
     };
     const check = async (askServer) => {
@@ -227,20 +240,20 @@ export default function App() {
 
   const navigateToDashboard = (targetRole) => {
     const safeRole = DASHBOARD_VIEWS.includes(targetRole) ? targetRole : 'customer';
-    window.history.pushState({}, '', `/${safeRole}`);
+    window.history.pushState({}, '', withCityUrl(`/${safeRole}`));
     setCurrentView(safeRole);
     setRole(safeRole);
   };
 
   const openAuthFlow = (mode) => {
     const view = mode === 'register' ? 'register' : 'login';
-    if (window.location.pathname !== `/${view}`) window.history.pushState({}, '', `/${view}`);
+    if (stripCityPrefix(window.location.pathname) !== `/${view}`) window.history.pushState({}, '', withCityUrl(`/${view}`));
     setCurrentView(view);
     window.scrollTo(0, 0);
   };
 
   const navigateToPassword = () => {
-    if (window.location.pathname !== '/password') window.history.pushState({}, '', '/password');
+    if (stripCityPrefix(window.location.pathname) !== '/password') window.history.pushState({}, '', withCityUrl('/password'));
     setCurrentView('password');
     window.scrollTo(0, 0);
   };
@@ -284,11 +297,11 @@ export default function App() {
     if (!dashboardBlocked) return;
     if (!currentUser) {
       // без входа кабинет не открыть — ведём на страницу входа
-      window.history.replaceState({}, '', '/login');
+      window.history.replaceState({}, '', withCityUrl('/login'));
       setCurrentView('login');
     } else {
       const own = DASHBOARD_VIEWS.includes(currentUser.role) ? currentUser.role : 'customer';
-      window.history.replaceState({}, '', `/${own}`);
+      window.history.replaceState({}, '', withCityUrl(`/${own}`));
       setCurrentView(own);
     }
   }, [dashboardBlocked, currentUser]);
@@ -297,7 +310,7 @@ export default function App() {
   const navigateToEngineer = () => navigateToDashboard('engineer');
   
   const navigateToLanding = () => {
-    window.history.pushState({}, '', '/');
+    window.history.pushState({}, '', withCityUrl('/'));
     setCurrentView('landing');
   };
 
@@ -308,42 +321,42 @@ export default function App() {
 
   const navigateToCategory = (cat) => {
     setCurrentCategory(cat);
-    window.history.pushState({}, '', `/category/${cat.slug}`);
+    window.history.pushState({}, '', withCityUrl(`/category/${cat.slug}`));
     setCurrentView('category');
   };
 
   const navigateToProfile = () => {
-    window.history.pushState({}, '', `/profile`);
+    window.history.pushState({}, '', withCityUrl('/profile'));
     setCurrentView('profile');
   };
 
   const navigateToWallet = () => {
-    window.history.pushState({}, '', `/wallet`);
+    window.history.pushState({}, '', withCityUrl('/wallet'));
     setCurrentView('wallet');
   };
 
   const navigateToCatalog = () => {
-    window.history.pushState({}, '', `/catalog`);
+    window.history.pushState({}, '', withCityUrl('/catalog'));
     setCurrentView('catalog');
   };
 
   const navigateToMaterials = () => {
-    window.history.pushState({}, '', `/materials`);
+    window.history.pushState({}, '', withCityUrl('/materials'));
     setCurrentView('materials');
   };
 
   const navigateToEquipment = () => {
-    window.history.pushState({}, '', `/equipment`);
+    window.history.pushState({}, '', withCityUrl('/equipment'));
     setCurrentView('equipment');
   };
 
   const navigateToCalc = () => {
-    window.history.pushState({}, '', `/calc`);
+    window.history.pushState({}, '', withCityUrl('/calc'));
     setCurrentView('calc');
   };
 
   const navigateToLidar = () => {
-    window.history.pushState({}, '', `/lidar`);
+    window.history.pushState({}, '', withCityUrl('/lidar'));
     setCurrentView('lidar');
   };
 
@@ -485,7 +498,7 @@ export default function App() {
                 }
               }} 
               onOpenOrders={() => {
-                window.history.pushState({}, '', `/orders`);
+                window.history.pushState({}, '', withCityUrl('/orders'));
                 setCurrentView('orders');
               }}
             />
@@ -557,7 +570,7 @@ export default function App() {
           {currentView === 'legal' && (
             <LegalPage
               key={`legal-${legalTick}`}
-              docKey={LEGAL_PATHS[window.location.pathname.replace(/\/+$/, '')]}
+              docKey={LEGAL_PATHS[stripCityPrefix(window.location.pathname).replace(/\/+$/, '')]}
               onBack={() => {
                 if (window.history.length > 1) window.history.back();
                 else navigateToLanding();

@@ -3,6 +3,7 @@ import AnimatedBackground from './AnimatedBackground';
 import PageLoader from './PageLoader';
 import { QazGostMark } from './Header';
 import { getAuthToken } from '../services/platformUtils';
+import { stripCityPrefix, withCityUrl } from '../utils/cityUrl';
 import './dashboard-refresh.css';
 
 // Каждый инструмент кабинета — отдельный чанк: открываем меню карточек без загрузки CRM, админки, 3D и т.п.
@@ -218,7 +219,7 @@ function moduleFor(id) {
 }
 
 function parseDashPath(pathname = window.location.pathname) {
-  const parts = pathname.split('/');
+  const parts = stripCityPrefix(pathname).split('/');
   const base = (parts[1] || '').toLowerCase();
   let slug = '';
   try { slug = decodeURIComponent(parts[2] || '').toLowerCase(); } catch (e) { slug = ''; }
@@ -335,14 +336,18 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
   const navigate = (roleId, card, { replace = false } = {}) => {
     applyRoute(roleId, card);
     const url = urlFor(roleId, card);
-    if (window.location.pathname !== url) window.history[replace ? 'replaceState' : 'pushState']({}, '', url);
+    if (stripCityPrefix(window.location.pathname) !== url) {
+      window.history[replace ? 'replaceState' : 'pushState']({}, '', withCityUrl(url));
+    }
     window.scrollTo(0, 0);
   };
 
   // Адрес без инструмента у CRM/админки/компании → сразу адрес их основного раздела; неизвестный инструмент → адрес роли
   useEffect(() => {
     const url = urlFor(initialRoute.role, initialRoute.card);
-    if (initialRoute.canonical && window.location.pathname !== url) window.history.replaceState({}, '', url);
+    if (initialRoute.canonical && stripCityPrefix(window.location.pathname) !== url) {
+      window.history.replaceState({}, '', withCityUrl(url));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { LEGAL_DOCS, LEGAL_OPERATOR, LEGAL_VERSION_LABEL } from '../data/legal';
 import { useLang } from '../i18n';
+import { withCityUrl } from '../utils/cityUrl';
 import './LegalPage.css';
 
 // Страницы /terms, /privacy, /consent — тексты из data/legal.js
@@ -18,7 +19,7 @@ export default function LegalPage({ docKey = 'privacy', onBack }) {
 
   const go = (path) => (e) => {
     e.preventDefault();
-    window.history.pushState({}, '', path);
+    window.history.pushState({}, '', withCityUrl(path));
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
 

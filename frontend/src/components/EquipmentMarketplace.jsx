@@ -9,6 +9,7 @@ import MarketBackdrop from './MarketBackdrop';
 import MarketSelect from './MarketSelect';
 import { FleetPanel, BookingsPanel, equipmentPlaceholder } from './EquipmentAccountPanels';
 import { CURRENCY_SELECT_OPTIONS, useMarketplaceCurrency } from '../utils/currency';
+import { stripCityPrefix, withCityUrl } from '../utils/cityUrl';
 import './marketplace-lux.css';
 
 // ── Спецтехника с сервера: GET /api/v1/equipment?category=&city=&q= ──
@@ -155,11 +156,11 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
   ]), []);
 
   const itemUrl = useCallback((it) => {
-    if (!it) return '/equipment';
+    if (!it) return withCityUrl('/equipment');
     const params = new URLSearchParams();
     params.set('item', String(it.id));
     if (it.title) params.set('q', String(it.title));
-    return `/equipment?${params.toString()}`;
+    return withCityUrl(`/equipment?${params.toString()}`);
   }, []);
 
   const openEquipmentDetail = useCallback((it) => {
@@ -169,7 +170,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
     setActiveTab('detail');
     try {
       const nextUrl = itemUrl(it);
-      if (window.location.pathname === '/equipment') {
+      if (stripCityPrefix(window.location.pathname) === '/equipment') {
         window.history.replaceState({}, '', nextUrl);
       }
     } catch { /* ignore */ }
@@ -180,8 +181,8 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
     setSelectedItem(null);
     setActiveTab('marketplace');
     try {
-      if (window.location.pathname === '/equipment' && window.location.search) {
-        window.history.replaceState({}, '', '/equipment');
+      if (stripCityPrefix(window.location.pathname) === '/equipment') {
+        window.history.replaceState({}, '', withCityUrl('/equipment'));
       }
     } catch { /* ignore */ }
   }, []);
