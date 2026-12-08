@@ -286,24 +286,24 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
   const [showAllCats, setShowAllCats] = useState(false);
 
   const categories = [
-    { id: 'all', name: 'Все материалы', icon: '📦', img: null, label: '📦 Все материалы' },
-    { id: 'zhbi', name: 'ЖБИ, кольца, люки', icon: '🏗️', img: '/images/products/zhbi.jpg', label: '🏗️ ЖБИ, кольца, люки' },
-    { id: 'cement', name: 'Цемент и смеси', icon: '🧱', img: '/images/products/cement.jpg', label: '🧱 Цемент и смеси' },
-    { id: 'blocks', name: 'Кирпич и блоки', icon: '🧱', img: '/images/products/blocks.jpg', label: '🧱 Кирпич и блоки' },
-    { id: 'metal', name: 'Арматура и металл', icon: '🔩', img: '/images/products/metal.jpg', label: '🔩 Арматура и металл' },
-    { id: 'bulk', name: 'Песок, щебень, бетон', icon: '⛰️', img: '/images/products/bulk.jpg', label: '⛰️ Песок, щебень, бетон' },
-    { id: 'insulation', name: 'Тепло- и гидроизоляция', icon: '🧊', img: '/images/products/insulation.jpg', label: '🧊 Тепло- и гидроизоляция' },
-    { id: 'roofing', name: 'Кровля и фасад', icon: '🏠', img: '/images/products/roofing.jpg', label: '🏠 Кровля и фасад' },
-    { id: 'drywall', name: 'Гипсокартон и отделка', icon: '📐', img: '/images/products/drywall.jpg', label: '📐 Гипсокартон и отделка' },
-    { id: 'electric', name: 'Электрика и кабель', icon: '⚡', img: '/images/products/electric_cables.jpg', label: '⚡ Электрика и кабель' },
-    { id: 'plumbing', name: 'Сантехника и трубы', icon: '🚿', img: '/images/products/plumbing.jpg', label: '🚿 Сантехника и трубы' },
-    { id: 'sewer', name: 'Канализация', icon: '🔧', img: '/images/products/sewer.jpg', label: '🔧 Канализация' },
-    { id: 'water', name: 'Водоснабжение', icon: '💧', img: '/images/products/water.jpg', label: '💧 Водоснабжение' },
-    { id: 'heating', name: 'Отопление', icon: '🔥', img: '/images/products/heating.jpg', label: '🔥 Отопление' },
-    { id: 'tools', name: 'Инструменты', icon: '🛠️', img: '/images/products/tools.jpg', label: '🛠️ Инструменты' },
-    { id: 'fasteners', name: 'Крепёж и метизы', icon: '🔩', img: '/images/products/fasteners.jpg', label: '🔩 Крепёж и метизы' },
-    { id: 'paint', name: 'ЛКМ и краски', icon: '🎨', img: '/images/products/paint.jpg', label: '🎨 ЛКМ и краски' },
-    { id: 'flooring', name: 'Напольные покрытия', icon: '🪵', img: '/images/products/flooring.jpg', label: '🪵 Напольные покрытия' },
+    { id: 'all', name: 'Все материалы', sub: '10 000+ позиций РК', icon: '📦', img: '/material-icons/all.webp', label: '📦 Все материалы' },
+    { id: 'zhbi', name: 'ЖБИ и кольца', sub: 'Кольца, плиты, люки', icon: '🏗️', img: '/material-icons/zhbi.webp', label: '🏗️ ЖБИ, кольца, люки' },
+    { id: 'cement', name: 'Цемент и смеси', sub: 'Цемент, штукатурка, клей', icon: '🧱', img: '/material-icons/cement.webp', label: '🧱 Цемент и смеси' },
+    { id: 'blocks', name: 'Кирпич и блоки', sub: 'Кирпич, газоблок, пеноблок', icon: '🧱', img: '/material-icons/blocks.webp', label: '🧱 Кирпич и блоки' },
+    { id: 'metal', name: 'Арматура и металл', sub: 'Арматура, трубы, швеллер', icon: '🔩', img: '/material-icons/metal.webp', label: '🔩 Арматура и металл' },
+    { id: 'bulk', name: 'Песок и щебень', sub: 'Песок, щебень, бетон', icon: '⛰️', img: '/material-icons/bulk.webp', label: '⛰️ Песок, щебень, бетон' },
+    { id: 'insulation', name: 'Утепление', sub: 'Минвата, PIR, пеноплекс', icon: '🧊', img: '/material-icons/insulation.webp', label: '🧊 Тепло- и гидроизоляция' },
+    { id: 'roofing', name: 'Кровля и фасад', sub: 'Профлист, черепица, сайдинг', icon: '🏠', img: '/material-icons/roofing.webp', label: '🏠 Кровля и фасад' },
+    { id: 'drywall', name: 'Гипсокартон', sub: 'ГКЛ, профили, потолки', icon: '📐', img: '/material-icons/drywall.webp', label: '📐 Гипсокартон и отделка' },
+    { id: 'electric', name: 'Электрика', sub: 'Кабель, автоматы, щитки', icon: '⚡', img: '/material-icons/electric.webp', label: '⚡ Электрика и кабель' },
+    { id: 'plumbing', name: 'Сантехника', sub: 'Смесители, ППР, фитинги', icon: '🚿', img: '/material-icons/plumbing.webp', label: '🚿 Сантехника и трубы' },
+    { id: 'sewer', name: 'Канализация', sub: 'Трубы ПВХ, септики, дренаж', icon: '🔧', img: '/material-icons/sewer.webp', label: '🔧 Канализация' },
+    { id: 'water', name: 'Водоснабжение', sub: 'Насосы, фильтры, ПНД', icon: '💧', img: '/material-icons/water.webp', label: '💧 Водоснабжение' },
+    { id: 'heating', name: 'Отопление', sub: 'Котлы, радиаторы, тёплый пол', icon: '🔥', img: '/material-icons/heating.webp', label: '🔥 Отопление' },
+    { id: 'tools', name: 'Инструменты', sub: 'Электроинструмент, расходники', icon: '🛠️', img: '/material-icons/tools.webp', label: '🛠️ Инструменты' },
+    { id: 'fasteners', name: 'Крепёж и метизы', sub: 'Саморезы, анкеры, болты', icon: '🔩', img: '/material-icons/fasteners.webp', label: '🔩 Крепёж и метизы' },
+    { id: 'paint', name: 'ЛКМ и краски', sub: 'Краски, грунтовки, лаки', icon: '🎨', img: '/material-icons/paint.webp', label: '🎨 ЛКМ и краски' },
+    { id: 'flooring', name: 'Напольные', sub: 'Ламинат, плитка, керамогранит', icon: '🪵', img: '/material-icons/flooring.webp', label: '🪵 Напольные покрытия' },
   ];
 
   const products = [
@@ -1692,7 +1692,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                   </button>
                 </div>
                 <div className="mmp-cat-grid" role="group" aria-label="Категории материалов">
-                  {(showAllCats ? categories : categories.slice(0, 10)).map(cat => (
+                  {(showAllCats ? categories : categories.slice(0, 12)).map(cat => (
                     <button
                       type="button"
                       key={cat.id}
@@ -1700,12 +1700,9 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                       aria-pressed={selectedCategory === cat.id}
                       onClick={() => setSelectedCategory(cat.id)}
                     >
-                      {cat.img ? (
-                        <img src={cat.img} alt="" className="mmp-cat-thumb" loading="lazy" />
-                      ) : (
-                        <span className="mmp-cat-thumb mmp-cat-thumb--all" aria-hidden="true">{cat.icon}</span>
-                      )}
+                      <img src={cat.img} alt="" className="mmp-cat-icon3d" loading="lazy" draggable="false" />
                       <span className="mmp-cat-name">{cat.name}</span>
+                      {cat.sub && <span className="mmp-cat-sub">{cat.sub}</span>}
                     </button>
                   ))}
                 </div>
