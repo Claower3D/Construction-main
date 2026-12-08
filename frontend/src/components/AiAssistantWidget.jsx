@@ -296,6 +296,12 @@ export default function AiAssistantWidget() {
     return () => { window.removeEventListener('keydown', onKey); clearTimeout(t); };
   }, [open]);
 
+  useEffect(() => {
+    const onOpen = () => { setOpen(true); setTeaser(false); };
+    window.addEventListener('qazgost_open_assistant', onOpen);
+    return () => window.removeEventListener('qazgost_open_assistant', onOpen);
+  }, []);
+
   useEffect(() => () => { abortRef.current?.abort(); if (hasTTS) window.speechSynthesis.cancel(); }, [hasTTS]);
 
   const speak = useCallback((text) => {

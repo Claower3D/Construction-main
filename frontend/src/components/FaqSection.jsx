@@ -1,4 +1,5 @@
 import React from 'react';
+import { LEGAL_OPERATOR } from '../data/legal';
 
 const FAQS = [
   {
@@ -28,13 +29,57 @@ const FAQS = [
 ];
 
 export default function FaqSection() {
+  const openAssistant = () => {
+    window.dispatchEvent(new CustomEvent('qazgost_open_assistant'));
+  };
+
   return (
     <section className="lux-section" id="faq" aria-labelledby="lux-faq-title">
       <div className="qg-container lux-faq">
-        <header className="lux-head">
-          <h2 id="lux-faq-title">Частые вопросы</h2>
-          <p>Не нашли ответ? Напишите в чат помощника в правом нижнем углу или в WhatsApp.</p>
-        </header>
+        <div className="lux-faq-aside">
+          <header className="lux-head">
+            <h2 id="lux-faq-title">Частые вопросы</h2>
+            <p>Не нашли ответ? Напишите в чат помощника или сразу в WhatsApp — ответим за пару минут.</p>
+          </header>
+
+          <div className="lux-faq-card">
+            <div className="lux-faq-badge">
+              <span className="lux-faq-dot" aria-hidden="true" />
+              <span>Поддержка QazGost · онлайн</span>
+            </div>
+            <p className="lux-faq-card-desc">
+              Поможем с расчётом сметы, подбором подрядчиков, доставкой стройматериалов или подключением модуля для застройщиков.
+            </p>
+            <div className="lux-faq-stats">
+              <div>
+                <strong>23 864</strong>
+                <span>позиций ЭСН РК</span>
+              </div>
+              <div>
+                <strong>18</strong>
+                <span>городов РК</span>
+              </div>
+              <div>
+                <strong>24/7</strong>
+                <span>AI-помощник</span>
+              </div>
+            </div>
+            <div className="lux-faq-actions">
+              <button type="button" className="lux-faq-btn lux-faq-btn--primary" onClick={openAssistant}>
+                Задать вопрос в чат
+              </button>
+              <a
+                href={LEGAL_OPERATOR.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="lux-faq-btn lux-faq-btn--ghost"
+              >
+                WhatsApp {LEGAL_OPERATOR.whatsapp}
+              </a>
+            </div>
+          </div>
+        </div>
+
         <div className="lux-faq-list">
           {FAQS.map((f, i) => (
             <details key={f.q} className="lux-faq-item" open={i === 0}>
