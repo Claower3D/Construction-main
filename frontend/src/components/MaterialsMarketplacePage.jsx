@@ -11,6 +11,7 @@ import MarketSelect from './MarketSelect';
 import { SupplierPanel, useMaterialOffers } from './MaterialOffersPanel';
 import MarketplaceSearchPanel from './MarketplaceSearchPanel';
 import { MARKETPLACES, searchUrl, estimateDelivery } from '../data/marketplaces';
+import { CURRENCY_SELECT_OPTIONS, useMarketplaceCurrency } from '../utils/currency';
 import './marketplace-lux.css';
 
 const CARD_QUICK_STORES = ['kaspi', 'ali', 'temu', 'wb_kz']
@@ -68,6 +69,8 @@ export function cartUnitPrice(item) {
 }
 
 export default function MaterialsMarketplacePage({ onBack, hideHeader = false }) {
+  const { currency, setCurrency, fmt: fmtPrice } = useMarketplaceCurrency();
+  const fmtKzt = fmtPrice;
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const sp = new URLSearchParams(window.location.search);
@@ -1476,6 +1479,14 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           />
 
           <MarketSelect
+            ariaLabel="Валюта"
+            value={currency}
+            options={CURRENCY_SELECT_OPTIONS}
+            align="right"
+            onChange={setCurrency}
+          />
+
+          <MarketSelect
             ariaLabel="Сортировка"
             value={sortBy}
             options={sortOptions}
@@ -1732,7 +1743,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               <div className="mmp-filter-group">
                 <label>💰 Макс. цена (за ед.)</label>
                 <div className="mmp-slider-labels">
-                  <span>{priceMax >= 250000 ? "Без ограничения" : `до ${priceMax.toLocaleString("ru-RU")} ₸`}</span>
+                  <span>{priceMax >= 250000 ? "Без ограничения" : `до ${fmtPrice(priceMax)}`}</span>
                 </div>
                 <input 
                   type="range" 
@@ -2077,6 +2088,13 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                     </nav>
                   </div>
                   <div className="mmp-detail-topbar-actions">
+                    <MarketSelect
+                      ariaLabel="Валюта"
+                      value={currency}
+                      options={CURRENCY_SELECT_OPTIONS}
+                      align="right"
+                      onChange={setCurrency}
+                    />
                     <button
                       type="button"
                       className="mmp-detail-util-btn"
@@ -2383,7 +2401,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                       <strong>{it.name}</strong>
                       <div style={{ fontSize: '0.8rem', color: '#a39cc2' }}>Количество: {it.count} {it.unit}</div>
                     </div>
-                    <strong style={{ color: '#10b981', fontSize: '1.1rem' }}>{it.cost.toLocaleString()} ₸</strong>
+                    <strong style={{ color: '#10b981', fontSize: '1.1rem' }}>{fmtPrice(it.cost)}</strong>
                   </div>
                 ))}
               </div>
@@ -2391,7 +2409,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1rem' }}>
                 <div>
                   <span style={{ color: '#a39cc2' }}>Ориентировочный бюджет:</span>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#b9a4ff' }}>{aiBOMResult.totalCost.toLocaleString()} ₸</div>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#b9a4ff' }}>{fmtPrice(aiBOMResult.totalCost)}</div>
                 </div>
 
                 <button 
@@ -2490,6 +2508,13 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               </nav>
             </div>
             <div className="mmp-detail-topbar-actions">
+              <MarketSelect
+                ariaLabel="Валюта"
+                value={currency}
+                options={CURRENCY_SELECT_OPTIONS}
+                align="right"
+                onChange={setCurrency}
+              />
               <span className="mmp-cart-count-pill">
                 В корзине: {cart.length} · Выбрано: {selectedCartItems.length}
               </span>
@@ -2563,7 +2588,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                             {item.code && <span className="mmp-spec-tag">Код: {item.code}</span>}
                           </div>
                           <div className="mmp-cart-page-unit">
-                            {unitPrice.toLocaleString('ru-RU')} ₸ / {item.unit}
+                            {fmtPrice(unitPrice)} / {item.unit}
                             {unitPrice < item.price && <span className="mmp-cart-wholesale-tag">Оптовая цена</span>}
                             <span> · {((item.weightKg || 10) * item.count).toLocaleString('ru-RU')} кг</span>
                           </div>
@@ -2576,7 +2601,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                             <button type="button" className="mmp-qty-btn" aria-label="Увеличить количество" onClick={() => handleCartQtyChange(item.id, 1)}>+</button>
                           </div>
 
-                          <strong className="mmp-cart-page-sum">{lineTotal.toLocaleString('ru-RU')} ₸</strong>
+                          <strong className="mmp-cart-page-sum">{fmtPrice(lineTotal)}</strong>
 
                           <button
                             type="button"
@@ -2610,7 +2635,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
                   <div className="mmp-cart-total-row">
                     <span>Стоимость материалов:</span>
-                    <strong>{cartSubtotal.toLocaleString('ru-RU')} ₸</strong>
+                    <strong>{fmtPrice(cartSubtotal)}</strong>
                   </div>
 
                   <div className="mmp-cart-total-row">
@@ -2625,12 +2650,12 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
                   <div className="mmp-cart-total-row">
                     <span>Доставка транспортом:</span>
-                    <strong>{selectedCartItems.length > 0 ? `${recommendedVehicle.cost.toLocaleString('ru-RU')} ₸` : '0 ₸'}</strong>
+                    <strong>{selectedCartItems.length > 0 ? fmtPrice(recommendedVehicle.cost) : fmtPrice(0)}</strong>
                   </div>
 
                   <div className="mmp-cart-total-row main">
                     <span>Итого к оплате:</span>
-                    <strong>{cartTotalWithDelivery.toLocaleString('ru-RU')} ₸</strong>
+                    <strong>{fmtPrice(cartTotalWithDelivery)}</strong>
                   </div>
 
                   <p className="mmp-cart-summary-note">
@@ -2723,7 +2748,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               <div style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(167, 139, 250, 0.08))', border: '1px solid rgba(16, 185, 129, 0.35)', padding: '12px 16px', borderRadius: '12px', marginTop: '0.5rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <span style={{ fontSize: '0.9rem', color: '#cbc5e3' }}>Итого к оплате с доставкой:</span>
-                  <strong style={{ fontSize: '1.25rem', color: '#10b981' }}>{cartTotalWithDelivery.toLocaleString()} ₸</strong>
+                  <strong style={{ fontSize: '1.25rem', color: '#10b981' }}>{fmtPrice(cartTotalWithDelivery)}</strong>
                 </div>
                 <p style={{ margin: 0, paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)', fontSize: '0.8rem', color: '#cbc5e3', lineHeight: 1.45 }}>
                   {PAYMENTS_NOTE}

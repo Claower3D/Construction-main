@@ -12,10 +12,9 @@ import {
   quickMarketplaces,
 } from '../data/marketplaces';
 import { authHeaders } from '../services/platformUtils';
+import { useMarketplaceCurrency } from '../utils/currency';
 import { useMaterialOffers } from './MaterialOffersPanel';
 import './MarketplaceSearchPanel.css';
-
-const money = (n) => `${Math.round(Number(n) || 0).toLocaleString('ru-RU')} ₸`;
 
 function storesWord(n) {
   const m10 = n % 10;
@@ -55,6 +54,7 @@ function guessImage(cat, name) {
 }
 
 export default function MarketplaceSearchPanel({ initialQuery = '', initialCity = '' }) {
+  const { fmt: money } = useMarketplaceCurrency();
   const [text, setText] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery.trim());
   const [showSuggest, setShowSuggest] = useState(false);

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { authHeaders, jsonAuthHeaders, getAuthToken, responseError } from '../services/platformUtils';
+import { formatMoney, getStoredCurrency, useMarketplaceCurrency } from '../utils/currency';
 
 // Статусы объявления (совпадают с go-backend/pkg/handlers/equipment.go)
 export const EQ_STATUSES = ['Доступен', 'В аренде', 'На ремонте', 'Снят с публикации'];
@@ -11,7 +12,7 @@ const BOOKING_LABEL = {
   cancelled: { text: 'Отменена', cls: 'cancelled' },
 };
 
-const fmt = (n) => `${Math.round(Number(n) || 0).toLocaleString('ru-RU')} ₸`;
+const fmt = (n) => formatMoney(n, getStoredCurrency());
 const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '');
 
 // Фото по категории, если владелец не загрузил своё
@@ -85,6 +86,7 @@ async function send(url, method, body) {
 
 /** «Мой парк»: объявления владельца — статус, цена, снятие с публикации, удаление */
 export function FleetPanel({ reloadKey, onAdd, showToast }) {
+  const { fmt } = useMarketplaceCurrency();
   const [state, reload] = useApi('/api/v1/equipment?owner=me', [reloadKey]);
   const [editing, setEditing] = useState(null); // { id, pricePerDay, pricePerHour }
   const [busyId, setBusyId] = useState(null);
@@ -223,6 +225,7 @@ export function FleetPanel({ reloadKey, onAdd, showToast }) {
 }
 
 function BookingCard({ b, role, busy, onStatus }) {
+  const { fmt } = useMarketplaceCurrency();
   const st = BOOKING_LABEL[b.status] || { text: b.status, cls: 'muted' };
   const isOwner = role === 'owner';
   return (
@@ -276,6 +279,7 @@ function BookingCard({ b, role, busy, onStatus }) {
 
 /** Брони: role="renter" — «Мои аренды», role="owner" — заявки на мою технику */
 export function BookingsPanel({ role, reloadKey, onBrowse, showToast }) {
+  const { fmt } = useMarketplaceCurrency();
   const [state, reload] = useApi(`/api/v1/equipment-bookings?role=${role}`, [role, reloadKey]);
   const [busyId, setBusyId] = useState(null);
   const isOwner = role === 'owner';

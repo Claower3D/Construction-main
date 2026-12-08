@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { authHeaders, jsonAuthHeaders, getAuthToken, responseError } from '../services/platformUtils';
+import { formatMoney, getStoredCurrency, useMarketplaceCurrency } from '../utils/currency';
 
 // Категории предложений поставщиков = чипы каталога материалов
 export const OFFER_CATEGORIES = [
@@ -12,7 +13,7 @@ export const OFFER_CATEGORIES = [
 const OFFER_UNITS = ['шт', 'мешок', 'м²', 'м³', 'м.п.', 'т', 'кг', 'л', 'лист', 'рулон', 'уп.', 'компл.', 'бухта', 'поддон'];
 const CITIES = ['Алматы', 'Астана', 'Шымкент', 'Караганда', 'Актобе', 'Атырау', 'Актау', 'Павлодар', 'Усть-Каменогорск', 'Семей', 'Костанай', 'Тараз', 'Кызылорда', 'Уральск', 'Петропавловск', 'Туркестан', 'Талдыкорган', 'Кокшетау'];
 
-const fmt = (n) => `${Math.round(Number(n) || 0).toLocaleString('ru-RU')} ₸`;
+const fmt = (n) => formatMoney(n, getStoredCurrency());
 
 /** Приводит предложение поставщика к форме карточки каталога */
 export function mapOffer({ offer: o, referencePrice }) {
@@ -70,6 +71,7 @@ const EMPTY_FORM = {
 
 /** Кабинет поставщика: свои предложения — добавить, изменить, скрыть, удалить */
 export function SupplierPanel({ showToast, onChanged }) {
+  const { fmt } = useMarketplaceCurrency();
   const [state, setState] = useState({ status: 'loading', items: [], error: null });
   const [form, setForm] = useState(null); // null | { ...EMPTY_FORM, id? }
   const [error, setError] = useState(null);

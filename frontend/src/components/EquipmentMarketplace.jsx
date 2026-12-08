@@ -8,6 +8,7 @@ import './marketplace-refresh.css';
 import MarketBackdrop from './MarketBackdrop';
 import MarketSelect from './MarketSelect';
 import { FleetPanel, BookingsPanel, equipmentPlaceholder } from './EquipmentAccountPanels';
+import { CURRENCY_SELECT_OPTIONS, useMarketplaceCurrency } from '../utils/currency';
 import './marketplace-lux.css';
 
 // ── Спецтехника с сервера: GET /api/v1/equipment?category=&city=&q= ──
@@ -74,6 +75,7 @@ function mapServerEquipment(e) {
 }
 
 export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
+  const { currency, setCurrency, fmt: fmtPrice } = useMarketplaceCurrency();
   const [activeTab, setActiveTab] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('item') ? 'detail' : 'marketplace';
@@ -996,6 +998,14 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
               />
 
               <MarketSelect
+                ariaLabel="Валюта"
+                value={currency}
+                options={CURRENCY_SELECT_OPTIONS}
+                align="right"
+                onChange={setCurrency}
+              />
+
+              <MarketSelect
                 ariaLabel="Сортировка"
                 icon="⇅"
                 value={sortBy}
@@ -1190,7 +1200,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                 <div className="slider-group">
                   <div className="slider-labels">
                     <span>до</span>
-                    <span>{priceMax >= 100000 ? 'Без лимита' : `${priceMax.toLocaleString()} ₸`}</span>
+                    <span>{priceMax >= 100000 ? 'Без лимита' : fmtPrice(priceMax)}</span>
                   </div>
                   <input type="range" aria-label="Максимальная цена за смену, ₸" min="10000" max="100000" step="5000" value={priceMax} onChange={e => setPriceMax(Number(e.target.value))} className="em-slider" />
                 </div>
@@ -1407,7 +1417,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                           <div className="em-main-price mkt-price-tag">
                             {item.rawPrice > 0 ? (
                               <>
-                                <span className="kzt-value">{item.rawPrice.toLocaleString('ru-RU')} ₸</span>
+                                <span className="kzt-value">{fmtPrice(item.rawPrice)}</span>
                                 <span className="kzt-unit">за {item.unit}</span>
                               </>
                             ) : (
@@ -1539,6 +1549,13 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                     </nav>
                   </div>
                   <div className="mmp-detail-topbar-actions">
+                    <MarketSelect
+                      ariaLabel="Валюта"
+                      value={currency}
+                      options={CURRENCY_SELECT_OPTIONS}
+                      align="right"
+                      onChange={setCurrency}
+                    />
                     <button
                       type="button"
                       className="mmp-detail-util-btn"
@@ -1607,7 +1624,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                       <div className="mmp-detail-price-line">
                         {item.rawPrice > 0 ? (
                           <>
-                            <strong className="mmp-detail-price">{item.rawPrice.toLocaleString('ru-RU')} ₸</strong>
+                            <strong className="mmp-detail-price">{fmtPrice(item.rawPrice)}</strong>
                             <span className="mmp-detail-unit">за {item.unit}</span>
                           </>
                         ) : (
@@ -1694,7 +1711,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                       <div><dt>Категория</dt><dd>{item.categoryName || EQ_CATEGORY_LABEL[item.category] || 'Спецтехника'}</dd></div>
                       <div><dt>Город</dt><dd>{cityLabel}</dd></div>
                       <div><dt>Статус</dt><dd>{item.status || (item.availableToday ? 'Доступен' : 'Занят')}</dd></div>
-                      <div><dt>Тариф</dt><dd>{item.rawPrice > 0 ? `${item.rawPrice.toLocaleString('ru-RU')} ₸ / ${item.unit}` : 'По запросу'}</dd></div>
+                      <div><dt>Тариф</dt><dd>{item.rawPrice > 0 ? `${fmtPrice(item.rawPrice)} / ${item.unit}` : 'По запросу'}</dd></div>
                       <div><dt>Экипаж</dt><dd>{item.hasOperator ? 'С оператором' : 'Без оператора'}</dd></div>
                       <div><dt>Доставка</dt><dd>{item.hasDelivery ? 'Доставка на объект' : 'Самовывоз'}</dd></div>
                       {item.plateNumber && <div><dt>Госномер</dt><dd>{item.plateNumber}</dd></div>}
@@ -1714,7 +1731,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                           </div>
                           <div className="mmp-detail-related-body">
                             <strong>{r.title}</strong>
-                            <span>{r.rawPrice > 0 ? `${r.rawPrice.toLocaleString('ru-RU')} ₸ / ${r.unit}` : 'Цена по запросу'}</span>
+                            <span>{r.rawPrice > 0 ? `${fmtPrice(r.rawPrice)} / ${r.unit}` : 'Цена по запросу'}</span>
                           </div>
                         </button>
                       ))}
@@ -1813,7 +1830,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
             <h4 style={{ color: '#b9a4ff', margin: '0 0 1rem 0', fontSize: '1rem' }}>{bookingItem.title}</h4>
             
             <div style={{ background: 'rgba(255,255,255,0.04)', padding: '12px 16px', borderRadius: '12px', marginBottom: '1.2rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.85rem' }}>
-              <div>Тариф: <strong style={{ color: '#fbbf24' }}>₸ {bookingItem.price} / {bookingItem.unit}</strong></div>
+              <div>Тариф: <strong style={{ color: '#fbbf24' }}>{fmtPrice(bookingItem.rawPrice || 0)} / {bookingItem.unit}</strong></div>
               <div>Город: <strong>{bookingItem.cityName || bookingItem.tags?.find(t => t.type === 'location')?.label || '—'}</strong></div>
               {bookingItem.distanceKm ? <div>📍 Расстояние: <strong style={{ color: '#34d399' }}>{bookingItem.distanceKm} км от вас</strong></div> : null}
               <div>Статус: <strong style={{ color: '#10b981' }}>{bookingItem.status || 'Доступен'}</strong></div>
@@ -1887,7 +1904,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span style={{ fontSize: '0.85rem', color: '#cbc5e3' }}>Итоговая стоимость аренды:</span>
                 <strong style={{ fontSize: '1.25rem', color: '#34d399' }}>
-                  {((bookingItem.rawPrice || 0) * bookingDays).toLocaleString('ru-RU')} ₸
+                  {fmtPrice((bookingItem.rawPrice || 0) * bookingDays)}
                 </strong>
               </div>
               
