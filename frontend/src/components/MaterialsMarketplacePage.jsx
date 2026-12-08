@@ -1917,32 +1917,17 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               `Храните материал на ровной сухой площадке, защищённой от осадков и прямого контакта с грунтом.`,
             ];
 
-            // Отзывы (сохраняются в localStorage по id товара; reviewsTick обновляет рендер)
+            // Отзывы (только реальные пользовательские, без фейковых)
             void reviewsTick;
             const reviewKey = `mmp_reviews_${p.id}`;
-            let savedReviews = [];
+            let allReviews = [];
             try {
               const raw = localStorage.getItem(reviewKey);
-              if (raw) savedReviews = JSON.parse(raw);
+              if (raw) allReviews = JSON.parse(raw);
             } catch { /* ignore */ }
-            const defaultReviews = [
-              {
-                id: 'def-1',
-                author: 'Асхат Н., прораб (Алматы)',
-                rating: 5,
-                date: 'Недавно',
-                text: `Заказывали «${p.title}» на объект. Цена соответствует сметной базе, привезли в срок, документы и сертификат в порядке.`,
-              },
-              {
-                id: 'def-2',
-                author: 'Дмитрий К., снабженец (Астана)',
-                rating: 4,
-                date: 'На этой неделе',
-                text: 'Удобно, что сразу видно ориентир по цене и можно сравнить сроки доставки по площадкам. Качество партии хорошее.',
-              },
-            ];
-            const allReviews = [...savedReviews, ...defaultReviews];
-            const avgRating = (allReviews.reduce((s, r) => s + (Number(r.rating) || 5), 0) / allReviews.length).toFixed(1);
+            const avgRating = allReviews.length > 0
+              ? (allReviews.reduce((s, r) => s + (Number(r.rating) || 5), 0) / allReviews.length).toFixed(1)
+              : null;
 
             const handleAddReview = (e) => {
               e.preventDefault();
@@ -1955,7 +1940,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                   date: new Date().toLocaleDateString('ru-RU'),
                   text: reviewText.trim(),
                 },
-                ...savedReviews,
+                ...allReviews,
               ];
               try { localStorage.setItem(reviewKey, JSON.stringify(next)); } catch { /* ignore */ }
               setReviewAuthor('');
@@ -2062,7 +2047,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                   <div className="mmp-detail-right">
                     <h1 className="mmp-detail-title">{p.title}</h1>
                     <div className="mmp-detail-meta-bar">
-                      <span className="mmp-detail-rating-pill">★ {avgRating} · {allReviews.length} отз.</span>
+                      {avgRating && <span className="mmp-detail-rating-pill">★ {avgRating} · {allReviews.length} отз.</span>}
                       <span>🏭 {p.supplier}</span>
                       {p.code && <span className="mmp-spec-tag">Код: {p.code}</span>}
                     </div>
@@ -2135,60 +2120,6 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                         🌍 Сравнить цены и сроки доставки на всех {MARKETPLACES.length} площадках мира →
                       </button>
                     </div>
-
-                    {/* Отзывы о товаре */}
-                    <div className="mmp-detail-reviews">
-                      <div className="mmp-detail-reviews-head">
-                        <h4>⭐ Отзывы ({allReviews.length})</h4>
-                        <span className="mmp-detail-rating-pill">★ {avgRating} / 5.0</span>
-                      </div>
-
-                      <div className="mmp-detail-reviews-list">
-                        {allReviews.map((rev) => (
-                          <div key={rev.id} className="mmp-review-item">
-                            <div className="mmp-review-top">
-                              <strong>{rev.author}</strong>
-                              <span className="mmp-review-stars">{'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}</span>
-                            </div>
-                            <p>{rev.text}</p>
-                            <small>{rev.date}</small>
-                          </div>
-                        ))}
-                      </div>
-
-                      <form className="mmp-review-form" onSubmit={handleAddReview}>
-                        <h5>Оставить отзыв</h5>
-                        <div className="mmp-review-form-row">
-                          <input
-                            type="text"
-                            placeholder="Ваше имя (например, Марат, прораб)"
-                            value={reviewAuthor}
-                            onChange={(e) => setReviewAuthor(e.target.value)}
-                          />
-                          <div className="mmp-review-star-picker" role="radiogroup" aria-label="Оценка">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <button
-                                key={star}
-                                type="button"
-                                className={star <= reviewRating ? 'active' : ''}
-                                onClick={() => setReviewRating(star)}
-                                aria-label={`${star} звёзд`}
-                              >
-                                ★
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        <textarea
-                          rows={3}
-                          placeholder="Поделитесь опытом: качество материала, точность цены, доставка..."
-                          value={reviewText}
-                          onChange={(e) => setReviewText(e.target.value)}
-                          required
-                        />
-                        <button type="submit" className="mmp-review-submit">Опубликовать отзыв</button>
-                      </form>
-                    </div>
                   </div>
                 </div>
 
@@ -2210,6 +2141,66 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                     </div>
                   </div>
                 )}
+
+                {/* Отзывы о товаре — после рекомендаций */}
+                <div className="mmp-detail-reviews">
+                  <div className="mmp-detail-reviews-head">
+                    <h4>⭐ Отзывы ({allReviews.length})</h4>
+                    {avgRating && <span className="mmp-detail-rating-pill">★ {avgRating} / 5.0</span>}
+                  </div>
+
+                  {allReviews.length === 0 ? (
+                    <p className="mmp-detail-desc-text" style={{ color: '#9e96bd' }}>
+                      Отзывов пока нет — станьте первым, кто поделится впечатлением об этом материале.
+                    </p>
+                  ) : (
+                    <div className="mmp-detail-reviews-list">
+                      {allReviews.map((rev) => (
+                        <div key={rev.id} className="mmp-review-item">
+                          <div className="mmp-review-top">
+                            <strong>{rev.author}</strong>
+                            <span className="mmp-review-stars">{'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}</span>
+                          </div>
+                          <p>{rev.text}</p>
+                          <small>{rev.date}</small>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form className="mmp-review-form" onSubmit={handleAddReview}>
+                    <h5>Оставить отзыв</h5>
+                    <div className="mmp-review-form-row">
+                      <input
+                        type="text"
+                        placeholder="Ваше имя"
+                        value={reviewAuthor}
+                        onChange={(e) => setReviewAuthor(e.target.value)}
+                      />
+                      <div className="mmp-review-star-picker" role="radiogroup" aria-label="Оценка">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            className={star <= reviewRating ? 'active' : ''}
+                            onClick={() => setReviewRating(star)}
+                            aria-label={`${star} звёзд`}
+                          >
+                            ★
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <textarea
+                      rows={3}
+                      placeholder="Поделитесь опытом: качество материала, точность цены, доставка..."
+                      value={reviewText}
+                      onChange={(e) => setReviewText(e.target.value)}
+                      required
+                    />
+                    <button type="submit" className="mmp-review-submit">Опубликовать отзыв</button>
+                  </form>
+                </div>
               </>
             );
           })()}
