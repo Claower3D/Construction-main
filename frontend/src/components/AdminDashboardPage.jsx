@@ -167,16 +167,16 @@ const ROLE_CARDS = {
   ],
 
   admin: [
-    { id: 'adm-tree', title: 'Иерархия ролей (Древо)', icon: '🌳', desc: 'Визуальное древо ролей всех строительных организаций и компаний платформы', btnText: '🌳 Древо ролей', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
-    { id: 'adm-prices', title: 'Прайсы ЭСН РК', icon: '💰', desc: 'База 23 864+ позиций строительных расценок по 17 областям Казахстана', btnText: '💰 Открыть прайсы', btnGradient: 'linear-gradient(90deg, #f59e0b, #ea580c)' },
-    { id: 'adm-moderation', title: 'Модерация заявок', icon: '🛡️', desc: 'Очередь верификации подрядчиков, проверка документов и заказов', btnText: '🛡️ Модерация', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
-    { id: 'adm-regions', title: 'Региональные индексы', icon: '🗺️', desc: 'Коэффициенты удорожания стройматериалов по регионам РК', btnText: '🗺️ Индексы цен', btnGradient: 'linear-gradient(90deg, #7c3aed, #b9a4ff)' },
-    { id: 'adm-audit', title: 'Журнал действий', icon: '📜', desc: 'Полный аудит логов пользователей, изменений в сметах и AI-вызовов', btnText: '📜 Журнал логов', btnGradient: 'linear-gradient(90deg, #8b5cf6, #8b5cf6)' },
-    { id: 'adm-kpi', title: 'KPI Платформы', icon: '📊', desc: 'Метрики скорости расчётов, точности AI и загрузки серверов', btnText: '📊 Открыть KPI', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
-    { id: 'adm-analytics', title: 'Аналитика заходов (Гео)', icon: '🌍', desc: 'Статистика посещений сайта: страны, города, устройства, браузеры и источники', btnText: '🌍 Аналитика заходов', btnGradient: 'linear-gradient(90deg, #06b6d4, #6366f1)' },
-    { id: 'adm-disputes', title: 'Споры и арбитраж', icon: '⚖️', desc: 'Рассмотрение претензий по качеству работ и разблокировка эскроу', btnText: '⚖️ Разрешить спор', btnGradient: 'linear-gradient(90deg, #f59e0b, #ef4444)' },
-    { id: 'adm-contracts', title: 'Договоры подряда', icon: '📄', desc: 'Шаблоны договоров строительного подряда с поддержкой ЭЦП E-Gov', btnText: '📄 Реестр договоров', btnGradient: 'linear-gradient(90deg, #7c3aed, #10b981)' },
-    { id: 'adm-documents', title: 'Документы & Выгрузка Excel', icon: '📁', desc: 'Выгрузка актов КС-2/КС-3, счетов на оплату, ЭСФ и реестров договоров в Excel (.xlsx)', btnText: '📁 Открыть документы', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'adm-tree', title: 'Иерархия ролей (Древо)', icon: '🌳', iconImg: '/admin-icons/roles.webp', desc: 'Визуальное древо ролей всех строительных организаций и компаний платформы', btnText: '🌳 Древо ролей', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'adm-prices', title: 'Прайсы ЭСН РК', icon: '💰', iconImg: '/admin-icons/prices.webp', desc: 'База 23 864+ позиций строительных расценок по 17 областям Казахстана', btnText: '💰 Открыть прайсы', btnGradient: 'linear-gradient(90deg, #f59e0b, #ea580c)' },
+    { id: 'adm-moderation', title: 'Модерация заявок', icon: '🛡️', iconImg: '/vip-icons/shield.webp', desc: 'Очередь верификации подрядчиков, проверка документов и заказов', btnText: '🛡️ Модерация', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
+    { id: 'adm-regions', title: 'Региональные индексы', icon: '🗺️', iconImg: '/admin-icons/analytics.webp', desc: 'Коэффициенты удорожания стройматериалов по регионам РК', btnText: '🗺️ Индексы цен', btnGradient: 'linear-gradient(90deg, #7c3aed, #b9a4ff)' },
+    { id: 'adm-audit', title: 'Журнал действий', icon: '📜', iconImg: '/vip-icons/list.webp', desc: 'Полный аудит логов пользователей, изменений в сметах и AI-вызовов', btnText: '📜 Журнал логов', btnGradient: 'linear-gradient(90deg, #8b5cf6, #8b5cf6)' },
+    { id: 'adm-kpi', title: 'KPI Платформы', icon: '📊', iconImg: '/vip-icons/chart.webp', desc: 'Метрики скорости расчётов, точности AI и загрузки серверов', btnText: '📊 Открыть KPI', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'adm-analytics', title: 'Аналитика заходов (Гео)', icon: '🌍', iconImg: '/admin-icons/analytics.webp', desc: 'Статистика посещений сайта: страны, города, устройства, браузеры и источники', btnText: '🌍 Аналитика заходов', btnGradient: 'linear-gradient(90deg, #06b6d4, #6366f1)' },
+    { id: 'adm-disputes', title: 'Споры и арбитраж', icon: '⚖️', iconImg: '/admin-icons/disputes.webp', desc: 'Рассмотрение претензий по качеству работ и разблокировка эскроу', btnText: '⚖️ Разрешить спор', btnGradient: 'linear-gradient(90deg, #f59e0b, #ef4444)' },
+    { id: 'adm-contracts', title: 'Договоры подряда', icon: '📄', iconImg: '/vip-icons/docs.webp', desc: 'Шаблоны договоров строительного подряда с поддержкой ЭЦП E-Gov', btnText: '📄 Реестр договоров', btnGradient: 'linear-gradient(90deg, #7c3aed, #10b981)' },
+    { id: 'adm-documents', title: 'Документы & Выгрузка Excel', icon: '📁', iconImg: '/vip-icons/docs.webp', desc: 'Выгрузка актов КС-2/КС-3, счетов на оплату, ЭСФ и реестров договоров в Excel (.xlsx)', btnText: '📁 Открыть документы', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
   ],
 
   analyst: [
@@ -479,7 +479,11 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                   aria-current={selectedItemId === item.id ? 'page' : undefined}
                   onClick={() => handleSelectItem(item)}
                 >
-                  <span style={{ fontSize: '1.1rem' }} aria-hidden="true">{item.icon}</span>
+                  {item.iconImg ? (
+                    <img src={item.iconImg} alt="" className="qg-sidebar-icon3d" draggable="false" aria-hidden="true" />
+                  ) : (
+                    <span style={{ fontSize: '1.1rem' }} aria-hidden="true">{item.icon}</span>
+                  )}
                   <span>{item.title}</span>
                 </button>
               ))}
@@ -689,7 +693,13 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                         className="qg-tool"
                         style={{ '--role-color': activeRoleObj.color }}
                       >
-                        <span className="qg-tool-icon" aria-hidden="true">{card.icon}</span>
+                        <span className="qg-tool-icon" aria-hidden="true">
+                          {card.iconImg ? (
+                            <img src={card.iconImg} alt="" className="qg-tool-icon3d" draggable="false" />
+                          ) : (
+                            card.icon
+                          )}
+                        </span>
                         <span className="qg-tool-body">
                           <span className="qg-tool-title">{card.title}</span>
                           <span className="qg-tool-desc">{card.desc}</span>

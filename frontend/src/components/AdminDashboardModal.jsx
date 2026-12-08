@@ -1174,7 +1174,9 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
         {/* Header Bar */}
         <div className="admin-header">
           <div className="admin-title-wrap">
-            <span className="admin-icon">⚙️</span>
+            <span className="admin-icon" aria-hidden="true">
+              <img src="/admin-icons/settings.webp" alt="" className="admin-header-icon3d" draggable="false" />
+            </span>
             <div>
               <div className="admin-title">
                 {userRole === 'company' && currentUser?.name ? `${currentUser.name} ` : 'QazGost AI '}<span>Панель Администратора</span>
@@ -1198,38 +1200,48 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
         {/* MAIN NAVIGATION TABS */}
         <div className="admin-tabs-bar">
           <button className={`admin-tab-btn ${activeTab === 'overview' ? 'active' : ''}`} onClick={() => setActiveTab('overview')}>
-            <span>📊</span> Обзор
+            <img src="/vip-icons/chart.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>Обзор</span>
           </button>
           <button className={`admin-tab-btn ${activeTab === 'database' ? 'active' : ''}`} onClick={() => setActiveTab('database')}>
-            <span>🗄️</span> База данных
+            <img src="/admin-icons/database.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>База данных</span>
           </button>
           <button className={`admin-tab-btn ${activeTab === 'prices' ? 'active' : ''}`} onClick={() => setActiveTab('prices')}>
-            <span>💰</span> Цены
+            <img src="/admin-icons/prices.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>Цены</span>
             <span className="admin-tab-count">{pricesList.length}</span>
           </button>
           <button className={`admin-tab-btn ${activeTab === 'moderation' ? 'active' : ''}`} onClick={() => setActiveTab('moderation')}>
-            <span>🛡️</span> Модерация
+            <img src="/vip-icons/shield.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>Модерация</span>
             {moderationQueue.length > 0 && (
               <span className="admin-tab-count alert">{moderationQueue.length}</span>
             )}
           </button>
           <button className={`admin-tab-btn ${activeTab === 'users' ? 'active' : ''}`} onClick={() => setActiveTab('users')}>
-            <span>👥</span> Пользователи
+            <img src="/vip-icons/team.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>Пользователи</span>
           </button>
           <button className={`admin-tab-btn ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')}>
-            <span>⚙️</span> Настройки
+            <img src="/admin-icons/settings.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>Настройки</span>
           </button>
           <button className={`admin-tab-btn ${activeTab === 'roles' ? 'active' : ''}`} onClick={() => setActiveTab('roles')}>
-            <span>🔐</span> Роли
+            <img src="/admin-icons/roles.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>Роли</span>
           </button>
           <button className={`admin-tab-btn ${activeTab === 'disputes' ? 'active' : ''}`} onClick={() => setActiveTab('disputes')}>
-            <span>⚖️</span> Споры
+            <img src="/admin-icons/disputes.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>Споры</span>
           </button>
           <button className={`admin-tab-btn ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
-            <span>🌍</span> Аналитика (Гео)
+            <img src="/admin-icons/analytics.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>Аналитика (Гео)</span>
           </button>
           <button className={`admin-tab-btn ${activeTab === 'documents' ? 'active' : ''}`} onClick={() => setActiveTab('documents')}>
-            <span>📁</span> Документооборот
+            <img src="/vip-icons/docs.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
+            <span>Документооборот</span>
             <span className="admin-tab-count">{documentsList.length}</span>
           </button>
         </div>
@@ -1275,7 +1287,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
               <div className="admin-overview-grid">
                 <div className="admin-stat-card card-gold clickable-card" onClick={() => handleOverviewCategoryClick('Работы')}>
                   <div className="card-top-row">
-                    <span className="card-icon-emoji">🔧</span>
+                    <span className="card-icon-emoji"><img src="/material-icons/tools.webp" alt="" className="admin-card-icon3d" draggable="false" /></span>
                     <span className="target-chip">Цель: 20 000</span>
                   </div>
                   <div className="admin-stat-title">Работы (ЭСН РК)</div>
@@ -1285,7 +1297,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
 
                 <div className="admin-stat-card card-cyan clickable-card" onClick={() => handleOverviewCategoryClick('Материалы')}>
                   <div className="card-top-row">
-                    <span className="card-icon-emoji">🧱</span>
+                    <span className="card-icon-emoji"><img src="/material-icons/blocks.webp" alt="" className="admin-card-icon3d" draggable="false" /></span>
                     <span className="target-chip">Цель: 12 000</span>
                   </div>
                   <div className="admin-stat-title">Материалы</div>
@@ -1295,7 +1307,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
 
                 <div className="admin-stat-card card-purple clickable-card" onClick={() => handleOverviewCategoryClick('Техника')}>
                   <div className="card-top-row">
-                    <span className="card-icon-emoji">🚜</span>
+                    <span className="card-icon-emoji"><img src="/equipment-icons/all.webp" alt="" className="admin-card-icon3d" draggable="false" /></span>
                     <span className="target-chip chip-done">Цель: 1 000 (Достигнуто!)</span>
                   </div>
                   <div className="admin-stat-title">Спецтехника</div>

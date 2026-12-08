@@ -90,6 +90,47 @@
   font-weight: 700 !important;
   box-shadow: none !important;
 }
+.admin-modal-container.qg-admin-compact .admin-header-icon3d {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+.admin-modal-container.qg-admin-compact .admin-tab-icon3d {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex: 0 0 18px;
+  display: block;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+  transition: transform 0.16s ease;
+}
+.admin-modal-container.qg-admin-compact .admin-tab-btn:hover .admin-tab-icon3d,
+.admin-modal-container.qg-admin-compact .admin-tab-btn.active .admin-tab-icon3d {
+  transform: scale(1.1);
+}
+.admin-modal-container.qg-admin-compact .admin-card-icon3d {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
+}
+.qg-sidebar-icon3d {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+.qg-tool-icon3d {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
+}
 .admin-modal-container.qg-admin-compact .admin-tab-count {
   min-width: 18px !important;
   height: 18px !important;
