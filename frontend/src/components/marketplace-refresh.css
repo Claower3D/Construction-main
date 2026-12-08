@@ -35,11 +35,18 @@
 }
 
 /* ── Доступность: видимый фокус ── */
-.mmp-container :is(button, a, input, select, textarea, [tabindex]):focus-visible,
-.equipment-marketplace-container :is(button, a, input, select, textarea, [tabindex]):focus-visible,
-.cc-container :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+.mmp-container :is(button, a, select, [tabindex], input[type='checkbox'], input[type='radio']):focus-visible,
+.equipment-marketplace-container :is(button, a, select, [tabindex], input[type='checkbox'], input[type='radio']):focus-visible,
+.cc-container :is(button, a, select, [tabindex], input[type='checkbox'], input[type='radio']):focus-visible {
   outline: 2px solid var(--mkt-focus) !important;
   outline-offset: 2px;
+}
+
+.mmp-container :is(.mmp-search-bar, .msel-search-wrap) input:is(:focus, :focus-visible),
+.equipment-marketplace-container :is(.em-search-bar, .msel-search-wrap) input:is(:focus, :focus-visible),
+.cc-container :is(.cc-search-box, .msel-search-wrap) input:is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .mmp-container button:disabled,

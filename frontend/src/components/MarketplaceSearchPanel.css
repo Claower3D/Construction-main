@@ -21,7 +21,8 @@
   border: 1px solid rgba(189, 178, 230, 0.28); background: rgba(9, 7, 24, 0.85); color: #fff; font: inherit; font-size: 0.98rem;
 }
 .mps-input::placeholder { color: #756e96; }
-.mps-input:focus-visible, .mps-city-select:focus-visible { outline: 2px solid #f6c453; outline-offset: 1px; }
+.mps-input:focus, .mps-input:focus-visible { outline: none; border-color: rgba(246, 196, 83, 0.55); }
+.mps-city-select:focus-visible { outline: 2px solid #f6c453; outline-offset: 1px; }
 .mps-input-x {
   position: absolute; right: 10px; border: 0; background: rgba(255, 255, 255, 0.08); color: #cfc9e6;
   width: 26px; height: 26px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;

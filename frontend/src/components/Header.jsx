@@ -95,8 +95,6 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
   });
   const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
   const [citySearchQuery, setCitySearchQuery] = useState('');
-  const [isDetectingCity, setIsDetectingCity] = useState(false);
-  const [geoError, setGeoError] = useState('');
 
   // Слушаем изменения города из других компонентов
   useEffect(() => {
@@ -130,63 +128,70 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
     return nearest.name;
   }, []);
 
-  // GPS автоопределение города
-  const handleAutoDetectCity = useCallback(() => {
-    if (!navigator.geolocation) {
-      // GPS не поддерживается — ставим Алматы и открываем выбор
-      if (!selectedCity) {
-        setSelectedCity('Алматы');
-        localStorage.setItem('qazgost_city', 'Алматы');
-      }
-      setIsCityDropdownOpen(true);
+  // Мягкое определение города по часовому поясу (если геолокация недоступна/отклонена)
+  const detectCityByTimezone = useCallback(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const tzMap = {
+        'Asia/Aqtobe': 'Актобе',
+        'Asia/Atyrau': 'Атырау',
+        'Asia/Oral': 'Уральск',
+        'Asia/Qyzylorda': 'Кызылорда',
+        'Asia/Qostanay': 'Костанай',
+        'Asia/Aqtau': 'Актау',
+      };
+      return tzMap[tz] || null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  // Автоматическое определение города без кнопки GPS
+  const autoDetectCitySilently = useCallback(() => {
+    const applyCity = (cityName) => {
+      if (!cityName || localStorage.getItem('qazgost_city_manual')) return;
+      setSelectedCity(cityName);
+      localStorage.setItem('qazgost_city', cityName);
+      window.dispatchEvent(new CustomEvent('city_changed', { detail: { city: cityName } }));
+    };
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      const tzCity = detectCityByTimezone();
+      if (tzCity) applyCity(tzCity);
       return;
     }
-    setIsDetectingCity(true);
-    setGeoError('');
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        // Пробуем reverse geocoding через Nominatim
         fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=ru`)
           .then(r => r.json())
           .then(data => {
             const addr = data.address || {};
             const detectedCity = addr.city || addr.town || addr.village || addr.state || '';
-            // Проверяем, есть ли в нашем списке
             const matched = KZ_CITIES.find(c =>
               detectedCity.toLowerCase().includes(c.name.toLowerCase()) ||
               c.name.toLowerCase().includes(detectedCity.toLowerCase())
             );
-            const cityName = matched ? matched.name : findNearestCity(latitude, longitude);
-            setSelectedCity(cityName);
-            localStorage.setItem('qazgost_city', cityName);
-            setIsDetectingCity(false);
+            applyCity(matched ? matched.name : findNearestCity(latitude, longitude));
           })
           .catch(() => {
-            // Fallback: ближайший по координатам
-            const cityName = findNearestCity(latitude, longitude);
-            setSelectedCity(cityName);
-            localStorage.setItem('qazgost_city', cityName);
-            setIsDetectingCity(false);
+            applyCity(findNearestCity(latitude, longitude));
           });
       },
-      (err) => {
-        setIsDetectingCity(false);
-        // GPS отключён/запрещён — ставим Алматы по умолчанию и открываем список
-        if (!selectedCity) {
-          setSelectedCity('Алматы');
-          localStorage.setItem('qazgost_city', 'Алматы');
-        }
-        setIsCityDropdownOpen(true);
+      () => {
+        const tzCity = detectCityByTimezone();
+        if (tzCity) applyCity(tzCity);
       },
       { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 }
     );
-  }, [findNearestCity]);
+  }, [detectCityByTimezone, findNearestCity]);
 
   // Выбор города вручную
   const handleCitySelect = useCallback((cityName) => {
     setSelectedCity(cityName);
     localStorage.setItem('qazgost_city', cityName);
+    localStorage.setItem('qazgost_city_manual', '1');
     setIsCityDropdownOpen(false);
     // Оповещаем другие компоненты
     window.dispatchEvent(new CustomEvent('city_changed', { detail: { city: cityName } }));
@@ -194,10 +199,10 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
 
   // Автоопределение при первом заходе (если город ещё не выбран)
   useEffect(() => {
-    if (!selectedCity) {
-      handleAutoDetectCity();
+    if (!localStorage.getItem('qazgost_city') && !localStorage.getItem('qazgost_city_manual')) {
+      autoDetectCitySilently();
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [autoDetectCitySilently]);
 
   const loadNotifs = React.useCallback(() => {
     if (!currentUser) return;
@@ -606,28 +611,6 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
             <span style={{ fontSize: '0.65rem', opacity: 0.7, transform: isCityDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▼</span>
           </button>
 
-          {/* GPS Auto-detect button */}
-          <button
-            className="gps-btn"
-            onClick={handleAutoDetectCity}
-            disabled={isDetectingCity}
-            title="Автоопределение города по GPS"
-          >
-            {isDetectingCity ? <span style={{ animation: 'spin 1s linear infinite', display: 'inline-block' }}>⟳</span> : '⌖'}
-          </button>
-
-          {/* Geo Error tooltip */}
-          {geoError && (
-            <div style={{
-              position: 'absolute', top: 'calc(100% + 6px)', left: '50%', transform: 'translateX(-50%)',
-              background: 'rgba(239, 68, 68, 0.95)', color: '#fff',
-              padding: '4px 12px', borderRadius: '8px', fontSize: '0.72rem', fontWeight: 600,
-              whiteSpace: 'nowrap', zIndex: 100000, boxShadow: '0 4px 15px rgba(239, 68, 68, 0.4)'
-            }}>
-              ⚠️ {geoError}
-            </div>
-          )}
-
           {/* City Dropdown */}
           {isCityDropdownOpen && (
             <>
@@ -656,27 +639,11 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
                     <span style={{ fontSize: '1.1rem' }}>🏙️</span>
                     <strong style={{ color: '#fff', fontSize: '0.92rem', fontWeight: 900 }}>Города Казахстана</strong>
                   </div>
-                  <button
-                    onClick={handleAutoDetectCity}
-                    disabled={isDetectingCity}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: '5px',
-                      background: 'rgba(0, 229, 255, 0.15)', border: '1px solid rgba(0, 229, 255, 0.35)',
-                      color: '#00e5ff', padding: '4px 10px', borderRadius: '8px',
-                      fontSize: '0.74rem', fontWeight: 800, cursor: 'pointer'
-                    }}
-                  >
-                    {isDetectingCity ? (
-                      <><span style={{ animation: 'spin 1s linear infinite', display: 'inline-block' }}>⟳</span> GPS...</>
-                    ) : (
-                      <>📡 Авто GPS</>
-                    )}
-                  </button>
                 </div>
 
                 {/* Quick Search */}
                 <div style={{ padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                  <div style={{
+                  <div className="qg-city-search-box" style={{
                     display: 'flex', alignItems: 'center', gap: '8px',
                     background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',
                     borderRadius: '10px', padding: '6px 10px'
@@ -1012,17 +979,6 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
                     <span style={{ fontSize: '1rem' }}>📍</span>
                     <span>Регион: <strong style={{ color: '#00e5ff' }}>{selectedCity || 'Астана'}</strong></span>
                   </div>
-                  <button
-                    onClick={handleAutoDetectCity}
-                    disabled={isDetectingCity}
-                    style={{
-                      background: 'rgba(0, 229, 255, 0.18)', border: '1px solid rgba(0, 229, 255, 0.4)',
-                      color: '#00e5ff', padding: '4px 10px', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer',
-                      display: 'flex', alignItems: 'center', gap: '4px'
-                    }}
-                  >
-                    {isDetectingCity ? '⟳ GPS...' : '📡 GPS'}
-                  </button>
                 </div>
                 <select
                   value={selectedCity}

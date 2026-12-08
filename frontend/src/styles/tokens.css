@@ -142,9 +142,31 @@ body {
 .qg-num, .qg-price { font-variant-numeric: tabular-nums; }
 
 /* ════════════ Доступность ════════════ */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+:where(a, button, select, summary, [tabindex], input[type='checkbox'], input[type='radio']):focus-visible {
   outline: 2px solid var(--qg-cyan) !important;
   outline-offset: 2px !important;
+}
+
+/* Поисковые и встроенные текстовые поля не рисуют внутренний прямоугольный outline при фокусе */
+.qg-city-search-box:focus-within {
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+:is(
+  .qg-city-search-box,
+  .mmp-search-bar,
+  .em-search-bar,
+  .msel-search-wrap,
+  .cc-search-box,
+  .mps-search,
+  .lux-search,
+  .pro-search,
+  .pro-area-input
+) :is(input, textarea):is(:focus, :focus-visible),
+input[type='search']:is(:focus, :focus-visible) {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
 }
 
 .qg-skip-link {
