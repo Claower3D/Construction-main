@@ -6,6 +6,7 @@ import { getStatus } from '../services/api';
 import { authHeaders, getAuthToken } from '../services/platformUtils';
 import RoleHierarchyTreePage from './RoleHierarchyTreePage';
 import AdminTeamPanel from './AdminTeamPanel';
+import AdminGeoAnalyticsPanel from './AdminGeoAnalyticsPanel';
 import '../styles/admin-compact.css';
 
 // Documents & Invoices registry for Excel export
@@ -419,7 +420,9 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
     } else if (startTab === 'regions' || startTab === 'audit') {
       setActiveTab('settings');
       setSettingsSubTab(startTab);
-    } else if (startTab === 'kpi' || startTab === 'analytics' || startTab === 'overview') {
+    } else if (startTab === 'analytics' || startTab === 'visits') {
+      setActiveTab('analytics');
+    } else if (startTab === 'kpi' || startTab === 'overview') {
       setActiveTab('overview');
     } else if (startTab === 'users') {
       setActiveTab('users');
@@ -1222,6 +1225,9 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
           <button className={`admin-tab-btn ${activeTab === 'disputes' ? 'active' : ''}`} onClick={() => setActiveTab('disputes')}>
             <span>⚖️</span> Споры
           </button>
+          <button className={`admin-tab-btn ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
+            <span>🌍</span> Аналитика (Гео)
+          </button>
           <button className={`admin-tab-btn ${activeTab === 'documents' ? 'active' : ''}`} onClick={() => setActiveTab('documents')}>
             <span>📁</span> Документооборот
             <span className="admin-tab-count">{documentsList.length}</span>
@@ -1236,7 +1242,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
             </div>
           )}
           {/* Панель — макет: её данные живут в этой вкладке браузера, сервер их не знает */}
-          {activeTab !== 'disputes' && (
+          {activeTab !== 'disputes' && activeTab !== 'analytics' && (
           <DemoNotice title="Панель администратора пока макет">
             Сводка, очередь модерации, пользователи, документы и «живые» счётчики на этих вкладках — образцы.
             Они не загружаются с сервера, а правки цен, пользователей и документов на сервер не сохраняются.
@@ -2476,6 +2482,8 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
               </div>
             </div>
           )}
+
+          {activeTab === 'analytics' && <AdminGeoAnalyticsPanel />}
 
           {activeTab === 'roles' && (
             <div className="admin-tab-content">

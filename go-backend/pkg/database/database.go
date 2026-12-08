@@ -235,6 +235,29 @@ func runMigrations() error {
 			target TEXT NOT NULL DEFAULT '',
 			details TEXT NOT NULL DEFAULT ''
 		)`,
+		`CREATE TABLE IF NOT EXISTS site_visits (
+			id BIGSERIAL PRIMARY KEY,
+			visited_at TIMESTAMP NOT NULL DEFAULT NOW(),
+			visitor_id TEXT NOT NULL DEFAULT '',
+			session_id TEXT NOT NULL DEFAULT '',
+			user_id TEXT NOT NULL DEFAULT '',
+			country TEXT NOT NULL DEFAULT '',
+			country_code TEXT NOT NULL DEFAULT '',
+			city TEXT NOT NULL DEFAULT '',
+			city_source TEXT NOT NULL DEFAULT '',
+			region TEXT NOT NULL DEFAULT '',
+			path TEXT NOT NULL DEFAULT '/',
+			referrer TEXT NOT NULL DEFAULT '',
+			device_type TEXT NOT NULL DEFAULT '',
+			browser TEXT NOT NULL DEFAULT '',
+			os TEXT NOT NULL DEFAULT '',
+			lang TEXT NOT NULL DEFAULT '',
+			timezone TEXT NOT NULL DEFAULT '',
+			ip_hash TEXT NOT NULL DEFAULT ''
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_site_visits_at ON site_visits (visited_at DESC)`,
+		`CREATE INDEX IF NOT EXISTS idx_site_visits_country ON site_visits (country)`,
+		`CREATE INDEX IF NOT EXISTS idx_site_visits_city ON site_visits (city)`,
 	)
 
 	for _, m := range migrations {

@@ -161,6 +161,11 @@ func main() {
 	mux.HandleFunc("/api/v1/admin/companies", adminView(adminHnd.Companies))
 	mux.HandleFunc("/api/v1/admin/companies/", adminView(adminHnd.Companies))
 
+	// Аналитика заходов (гео по странам и городам, устройства, страницы)
+	analyticsHnd := handlers.NewAnalyticsHandler()
+	mux.HandleFunc("/api/v1/analytics/visit", optAuth(middleware.RateLimit(60, time.Minute, analyticsHnd.RecordVisit)))
+	mux.HandleFunc("/api/v1/admin/visits", adminView(middleware.RateLimit(60, time.Minute, analyticsHnd.AdminVisits)))
+
 	// Учебные примеры для своей модели дефектов
 	sampleHnd := handlers.NewDefectSampleHandler()
 	mux.HandleFunc("/api/v1/defect-samples", auth(middleware.RateLimit(40, time.Minute, sampleHnd.Save)))
@@ -392,7 +397,7 @@ func main() {
 // dbFreePrefixes: endpoints that work without PostgreSQL (price catalog, AI, health)
 var dbFreePrefixes = []string{
 	"/health", "/api/csrf-token", "/api/v1/prices", "/api/v1/marketplace/", "/api/v1/estimate/", "/api/v1/ai/", "/api/v1/engineering/",
-	"/api/v1/lidar/", "/api/v1/defect-scan", "/api/v1/analyze", "/api/v1/speech/", "/uploads/",
+	"/api/v1/lidar/", "/api/v1/defect-scan", "/api/v1/analyze", "/api/v1/speech/", "/api/v1/analytics/visit", "/uploads/",
 }
 
 // requireDB answers 503 instead of panicking (nil *sql.DB) when the server runs without a database

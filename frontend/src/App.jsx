@@ -20,6 +20,7 @@ import { categoriesData } from './data/categoriesData';
 import { LEGAL_PATHS } from './data/legal';
 import { getAuthToken, jwtExpiry } from './services/platformUtils';
 import { stripCityPrefix, withCityUrl, parseCityFromLocation, syncCityToHistory, getActiveCityName } from './utils/cityUrl';
+import { trackSiteVisit } from './utils/visitTracker';
 
 // Тяжёлые разделы грузятся отдельными чанками только при переходе в них
 // (раньше всё приложение, включая three.js и xlsx, приходило одним JS-файлом ~2,3 МБ).
@@ -164,6 +165,19 @@ export default function App() {
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Учёт заходов для гео-аналитики (страна, город, раздел)
+  useEffect(() => {
+    trackSiteVisit();
+  }, [currentView]);
+
+  useEffect(() => {
+    const onCityChanged = (e) => {
+      if (e?.detail?.city) trackSiteVisit(e.detail.city);
+    };
+    window.addEventListener('city_changed', onCityChanged);
+    return () => window.removeEventListener('city_changed', onCityChanged);
   }, []);
 
   // Save auth state to localStorage

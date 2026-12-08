@@ -180,6 +180,9 @@ func clientIP(r *http.Request) string {
 
 var cgnat = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
 
+// ClientIP — безопасное извлечение IP-адреса клиента за edge-прокси.
+func ClientIP(r *http.Request) string { return clientIP(r) }
+
 // TRUST_PROXY_HEADERS=1 — доверять заголовкам прокси, даже если он подключается с публичного адреса.
 var trustAllProxies = os.Getenv("TRUST_PROXY_HEADERS") == "1"
 
