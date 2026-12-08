@@ -1421,12 +1421,12 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
             </>)}
           </div>
 
-          <div className="mmp-main-layout">
-            {/* Mobile Bottom-Sheet Backdrop */}
-            {isFilterOpen && (
-              <div className="mmp-filter-backdrop" onClick={() => setIsFilterOpen(false)} />
-            )}
+          {/* Mobile Bottom-Sheet Backdrop (outside CSS grid so it never shifts columns) */}
+          {isFilterOpen && (
+            <div className="mmp-filter-backdrop" onClick={() => setIsFilterOpen(false)} />
+          )}
 
+          <div className={`mmp-main-layout ${isFilterOpen ? 'mmp-filters-hidden' : ''}`}>
             {/* Left Sidebar Filters */}
             <aside className={`mmp-sidebar ${isFilterOpen ? 'open-mobile' : ''}`}>
               <div className="mmp-sidebar-mobile-header">

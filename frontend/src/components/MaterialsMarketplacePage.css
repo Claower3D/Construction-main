@@ -609,6 +609,21 @@
 }
 
 /* Left Sidebar */
+.mmp-filter-backdrop {
+  display: none;
+}
+
+@media (min-width: 1025px) {
+  .mmp-container .mmp-main-layout.mmp-filters-hidden,
+  .mmp-main-layout.mmp-filters-hidden {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .mmp-main-layout.mmp-filters-hidden .mmp-sidebar {
+    display: none;
+  }
+}
+
 .mmp-sidebar {
   background: rgba(15, 18, 40, 0.55);
   backdrop-filter: blur(28px) saturate(200%);
@@ -1272,8 +1287,20 @@
     margin-bottom: 1rem !important;
   }
 
+  .mmp-filter-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 8, 20, 0.65);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 998;
+  }
+
   .mmp-sidebar.open-mobile {
     display: flex !important;
+    position: relative;
+    z-index: 999;
     animation: mmpSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
