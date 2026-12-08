@@ -1293,48 +1293,46 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
       {activeTab !== 'product' && (
         <>
-      {/* Top Control Bar: Back + Search + Quick Filters */}
+      {/* Top Control Bar: Back + Search + Quick Filters in ONE single row */}
       <div className="mmp-top-toolbar">
-        <div className="mmp-top-search-row">
-          {!hideHeader && (
-            <button className="mmp-back-btn" onClick={onBack} title="Назад к дашборду">
-              <span>←</span>
-              <span>Назад</span>
+        {!hideHeader && (
+          <button className="mmp-back-btn" onClick={onBack} title="Назад к дашборду">
+            <span>←</span>
+            <span>Назад</span>
+          </button>
+        )}
+        <div className="mmp-search-bar">
+          <span className="search-icon">🔍</span>
+          <input 
+            type="text" 
+            aria-label="Поиск материалов"
+            placeholder="Поиск материалов: цемент, арматура, кирпич..." 
+            value={searchQuery}
+            onChange={e => {
+              setSearchQuery(e.target.value);
+              if (activeTab !== 'catalog') setActiveTab('catalog');
+            }}
+          />
+          {searchQuery && (
+            <button type="button" className="mmp-search-clear" onClick={() => setSearchQuery('')}>✕</button>
+          )}
+          {searchQuery.trim() && (
+            <button
+              type="button"
+              className="mps-order-btn mps-order-btn--sm"
+              style={{ marginTop: 0, whiteSpace: 'nowrap' }}
+              onClick={() => openWorldSearch(searchQuery)}
+            >
+              🌍 {MARKETPLACES.length} площадок →
             </button>
           )}
-          <div className="mmp-search-bar">
-            <span className="search-icon">🔍</span>
-            <input 
-              type="text" 
-              aria-label="Поиск материалов"
-              placeholder="Поиск материалов: цемент, арматура, кирпич, гипсокартон..." 
-              value={searchQuery}
-              onChange={e => {
-                setSearchQuery(e.target.value);
-                if (activeTab !== 'catalog') setActiveTab('catalog');
-              }}
-            />
-            {searchQuery && (
-              <button type="button" className="mmp-search-clear" onClick={() => setSearchQuery('')}>✕</button>
-            )}
-            {searchQuery.trim() && (
-              <button
-                type="button"
-                className="mps-order-btn mps-order-btn--sm"
-                style={{ marginTop: 0, whiteSpace: 'nowrap' }}
-                onClick={() => openWorldSearch(searchQuery)}
-              >
-                🌍 Искать на {MARKETPLACES.length} площадках →
-              </button>
-            )}
-            <span className="search-results-count" aria-live="polite">
-              {catalog.status === 'loading' && apiMode ? 'Поиск…' : `Найдено: ${foundCount.toLocaleString('ru-RU')}`}
-            </span>
-          </div>
+          <span className="search-results-count" aria-live="polite">
+            {catalog.status === 'loading' && apiMode ? 'Поиск…' : foundCount.toLocaleString('ru-RU')}
+          </span>
         </div>
 
-        {/* WB / Ozon Quick Filter Strip */}
-        <div className="wb-quick-filter-strip">
+        {/* Inline Quick Filters */}
+        <div className="wb-quick-filter-strip mmp-inline-filters">
           <button 
             className={`wb-filter-chip ${isFilterOpen ? 'active' : ''}`}
             onClick={() => {

@@ -1477,35 +1477,52 @@
   }
 }
 
-/* ═══ Top Control Bar (Back + Search + Quick Filters above Banner) ═══ */
+/* ═══ Top Control Bar (Back + Search + Quick Filters in ONE row) ═══ */
 .mmp-top-toolbar {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.mmp-top-search-row {
-  display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: nowrap;
 }
 
-.mmp-top-search-row .mmp-back-btn {
+.mmp-top-toolbar .mmp-back-btn {
   flex: none;
   margin: 0;
-  height: 46px;
+  height: 44px;
+  white-space: nowrap;
 }
 
-.mmp-top-search-row .mmp-search-bar {
-  flex: 1;
-  min-width: 0;
+.mmp-top-toolbar .mmp-search-bar {
+  flex: 1 1 260px;
+  min-width: 200px;
   margin: 0 !important;
+  height: 44px;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
 }
 
-.mmp-top-toolbar .wb-quick-filter-strip {
+.mmp-top-toolbar .wb-quick-filter-strip.mmp-inline-filters {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   position: static !important;
+  width: auto !important;
+}
+
+.mmp-top-toolbar .mmp-inline-filters .wb-filter-chip,
+.mmp-top-toolbar .mmp-inline-filters .wb-quick-select-wrap {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  margin: 0;
 }
 
 @media (min-width: 1025px) {
@@ -1515,12 +1532,26 @@
   }
 }
 
-@media (max-width: 640px) {
-  .mmp-top-search-row {
+@media (max-width: 980px) {
+  .mmp-top-toolbar {
     flex-wrap: wrap;
   }
-  .mmp-top-search-row .mmp-back-btn {
+  .mmp-top-toolbar .wb-quick-filter-strip.mmp-inline-filters {
+    flex-wrap: wrap;
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .mmp-top-toolbar .mmp-back-btn {
     height: 38px;
+  }
+  .mmp-top-toolbar .mmp-search-bar {
+    height: 40px;
+  }
+  .mmp-top-toolbar .mmp-inline-filters .wb-filter-chip,
+  .mmp-top-toolbar .mmp-inline-filters .wb-quick-select-wrap {
+    height: 36px;
   }
 }
 
