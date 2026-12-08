@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { PAYMENTS_NOTE, noPrepaymentLabel } from '../services/walletEngine';
 import { createPlatformOrder } from '../services/orderSyncService';
@@ -1430,7 +1430,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           className={`mmp-mode-card is-gold ${activeTab === 'catalog' ? 'active' : ''}`}
           onClick={() => setActiveTab('catalog')}
         >
-          <span className="mmp-mode-icon" aria-hidden="true">🏪</span>
+          <span className="mmp-mode-icon" aria-hidden="true"><img src="/material-icons/all.webp" alt="" className="mmp-mode-icon3d" draggable="false" /></span>
           <span className="mmp-mode-body">
             <strong>Каталог материалов</strong>
             <small>10 000+ позиций РК</small>
@@ -1444,7 +1444,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           className={`mmp-mode-card is-cyan ${activeTab === 'world' ? 'active' : ''}`}
           onClick={() => setActiveTab('world')}
         >
-          <span className="mmp-mode-icon" aria-hidden="true">🌍</span>
+          <span className="mmp-mode-icon" aria-hidden="true"><img src="/vip-icons/inspect.webp" alt="" className="mmp-mode-icon3d" draggable="false" /></span>
           <span className="mmp-mode-body">
             <strong>Площадки мира</strong>
             <small>Kaspi, Ali, Temu · {MARKETPLACES.length}</small>
@@ -1459,7 +1459,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           className={`mmp-mode-card is-violet ${activeTab === 'ai_calc' ? 'active' : ''}`}
           onClick={() => setActiveTab('ai_calc')}
         >
-          <span className="mmp-mode-icon" aria-hidden="true">🤖</span>
+          <span className="mmp-mode-icon" aria-hidden="true"><img src="/vip-icons/ruler.webp" alt="" className="mmp-mode-icon3d" draggable="false" /></span>
           <span className="mmp-mode-body">
             <strong>AI-Калькулятор BOM</strong>
             <small>Расчёт расхода с ИИ</small>
@@ -1473,7 +1473,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           className={`mmp-mode-card is-amber ${activeTab === 'rfq' ? 'active' : ''}`}
           onClick={() => setActiveTab('rfq')}
         >
-          <span className="mmp-mode-icon" aria-hidden="true">📋</span>
+          <span className="mmp-mode-icon" aria-hidden="true"><img src="/vip-icons/lots.webp" alt="" className="mmp-mode-icon3d" draggable="false" /></span>
           <span className="mmp-mode-body">
             <strong>Оптовый тендер</strong>
             <small>Запрос цен у баз</small>
@@ -1487,7 +1487,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           className={`mmp-mode-card is-rose ${activeTab === 'supplier' ? 'active' : ''}`}
           onClick={() => setActiveTab('supplier')}
         >
-          <span className="mmp-mode-icon" aria-hidden="true">🏭</span>
+          <span className="mmp-mode-icon" aria-hidden="true"><img src="/vip-icons/building.webp" alt="" className="mmp-mode-icon3d" draggable="false" /></span>
           <span className="mmp-mode-body">
             <strong>Я поставщик</strong>
             <small>Добавить свои товары</small>
@@ -1499,7 +1499,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           className={`mmp-mode-card is-emerald ${cart.length > 0 ? 'has-items' : ''}`}
           onClick={() => setIsCartOpen(true)}
         >
-          <span className="mmp-mode-icon" aria-hidden="true">🛒</span>
+          <span className="mmp-mode-icon" aria-hidden="true"><img src="/vip-icons/docs.webp" alt="" className="mmp-mode-icon3d" draggable="false" /></span>
           <span className="mmp-mode-body">
             <strong>Корзина</strong>
             <small>{cart.length > 0 ? `${cart.length} поз. к заказу` : 'Оформление заказа'}</small>
@@ -2007,41 +2007,6 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                         {p.gost && <span className="mmp-card-gost">{p.gost}</span>}
                       </div>
                     </div>
-
-                    <div className="mmp-detail-specs-card">
-                      <h4>📝 Описание товара</h4>
-                      <p className="mmp-detail-desc-text">{descriptionText}</p>
-                    </div>
-
-                    <div className="mmp-detail-specs-card">
-                      <h4>💡 Рекомендации инженеров и снабженцев</h4>
-                      <ul className="mmp-detail-rec-list">
-                        {recommendations.map((rec, idx) => (
-                          <li key={idx}>{rec}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="mmp-detail-specs-card">
-                      <h4>📋 Все данные и характеристики</h4>
-                      <dl className="mmp-detail-specs">
-                        <div><dt>Наименование</dt><dd>{p.title}</dd></div>
-                        {p.code && <div><dt>Код позиции (ЭСН РК)</dt><dd>{p.code}</dd></div>}
-                        <div><dt>Поставщик / Источник</dt><dd>{p.supplier}</dd></div>
-                        <div><dt>Регион цен</dt><dd>{p.city || 'Вся РК'}{catalog.coefficient !== 1 && p.isApi ? ` (×${catalog.coefficient})` : ''}</dd></div>
-                        <div><dt>Единица измерения</dt><dd>{p.unit}</dd></div>
-                        {p.category && <div><dt>Категория</dt><dd>{p.category}</dd></div>}
-                        {p.gost && <div><dt>Стандарт</dt><dd>{p.gost}</dd></div>}
-                        {p.inStock !== undefined && <div><dt>Наличие на складе</dt><dd>{Number(p.inStock).toLocaleString('ru-RU')} {p.unit}</dd></div>}
-                        {p.weightKg ? <div><dt>Вес единицы</dt><dd>{p.weightKg} кг</dd></div> : null}
-                        {p.isOffer && (
-                          <div>
-                            <dt>Способ получения</dt>
-                            <dd>{p.delivery && p.pickup ? 'Доставка на объект или самовывоз' : p.delivery ? 'Доставка на объект' : 'Самовывоз со склада'}</dd>
-                          </div>
-                        )}
-                      </dl>
-                    </div>
                   </div>
 
                   <div className="mmp-detail-right">
@@ -2120,6 +2085,44 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                         🌍 Сравнить цены и сроки доставки на всех {MARKETPLACES.length} площадках мира →
                       </button>
                     </div>
+                  </div>
+                </div>
+
+                {/* Информация о товаре — на всю ширину, три равные колонки */}
+                <div className="mmp-detail-info-grid">
+                  <div className="mmp-detail-specs-card">
+                    <h4>📝 Описание товара</h4>
+                    <p className="mmp-detail-desc-text">{descriptionText}</p>
+                  </div>
+
+                  <div className="mmp-detail-specs-card">
+                    <h4>💡 Рекомендации</h4>
+                    <ul className="mmp-detail-rec-list">
+                      {recommendations.map((rec, idx) => (
+                        <li key={idx}>{rec}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mmp-detail-specs-card">
+                    <h4>📋 Характеристики</h4>
+                    <dl className="mmp-detail-specs">
+                      <div><dt>Наименование</dt><dd>{p.title}</dd></div>
+                      {p.code && <div><dt>Код (ЭСН РК)</dt><dd>{p.code}</dd></div>}
+                      <div><dt>Источник</dt><dd>{p.supplier}</dd></div>
+                      <div><dt>Регион цен</dt><dd>{p.city || 'Вся РК'}{catalog.coefficient !== 1 && p.isApi ? ` (×${catalog.coefficient})` : ''}</dd></div>
+                      <div><dt>Единица</dt><dd>{p.unit}</dd></div>
+                      {p.category && <div><dt>Категория</dt><dd>{p.category}</dd></div>}
+                      {p.gost && <div><dt>Стандарт</dt><dd>{p.gost}</dd></div>}
+                      {p.inStock !== undefined && <div><dt>На складе</dt><dd>{Number(p.inStock).toLocaleString('ru-RU')} {p.unit}</dd></div>}
+                      {p.weightKg ? <div><dt>Вес единицы</dt><dd>{p.weightKg} кг</dd></div> : null}
+                      {p.isOffer && (
+                        <div>
+                          <dt>Получение</dt>
+                          <dd>{p.delivery && p.pickup ? 'Доставка или самовывоз' : p.delivery ? 'Доставка на объект' : 'Самовывоз'}</dd>
+                        </div>
+                      )}
+                    </dl>
                   </div>
                 </div>
 
