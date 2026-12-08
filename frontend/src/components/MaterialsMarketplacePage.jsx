@@ -70,9 +70,12 @@ export function cartUnitPrice(item) {
 export default function MaterialsMarketplacePage({ onBack, hideHeader = false }) {
   const [activeTab, setActiveTab] = useState(() => {
     try {
-      return new URLSearchParams(window.location.search).get('product') ? 'product' : 'catalog';
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('product')) return 'product';
+      if (sp.get('tab') === 'cart') return 'cart';
+      return 'catalog';
     } catch { return 'catalog'; }
-  }); // 'catalog' | 'product' | 'ai_calc' | 'rfq' | 'my_orders' | 'world' | 'supplier'
+  }); // 'catalog' | 'product' | 'cart' | 'ai_calc' | 'rfq' | 'my_orders' | 'world' | 'supplier'
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [productLoading, setProductLoading] = useState(false);
   const [reviewAuthor, setReviewAuthor] = useState('');
@@ -117,6 +120,25 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       }
     } catch { /* ignore */ }
   }, []);
+
+  const openCartPage = useCallback(() => {
+    setActiveTab('cart');
+    try {
+      if (window.location.pathname === '/materials') {
+        window.history.replaceState({}, '', '/materials?tab=cart');
+      }
+    } catch { /* ignore */ }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const closeCartPage = useCallback(() => {
+    setActiveTab('catalog');
+    try {
+      if (window.location.pathname === '/materials' && window.location.search) {
+        window.history.replaceState({}, '', '/materials');
+      }
+    } catch { /* ignore */ }
+  }, []);
   const [offersReload, setOffersReload] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -133,9 +155,27 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
   // Quantities in card selectors: { [productId]: count }
   const [quantities, setQuantities] = useState({});
 
-  // Cart State: [ { ...product, count: number } ]
-  const [cart, setCart] = useState([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+  // Cart State: [ { ...product, count: number } ] + selected checkboxes
+  const [cart, setCart] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mmp_cart') || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+  });
+  const [selectedCartIds, setSelectedCartIds] = useState(() => {
+    try {
+      const savedSel = JSON.parse(localStorage.getItem('mmp_cart_selected') || 'null');
+      if (Array.isArray(savedSel)) return savedSel;
+      const savedCart = JSON.parse(localStorage.getItem('mmp_cart') || '[]');
+      return Array.isArray(savedCart) ? savedCart.map((c) => c.id) : [];
+    } catch { return []; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('mmp_cart', JSON.stringify(cart)); } catch { /* ignore */ }
+  }, [cart]);
+  useEffect(() => {
+    try { localStorage.setItem('mmp_cart_selected', JSON.stringify(selectedCartIds)); } catch { /* ignore */ }
+  }, [selectedCartIds]);
   const [isCheckoutModal, setIsCheckoutModal] = useState(false);
   const [checkoutName, setCheckoutName] = useState('');
   const [checkoutPhone, setCheckoutPhone] = useState('');
@@ -1195,11 +1235,13 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
     } else {
       setCart([...cart, { ...product, count: qty }]);
     }
+    setSelectedCartIds((prev) => (prev.includes(product.id) ? prev : [...prev, product.id]));
     showToast(`🛒 Добавлено в корзину: ${product.title} (${qty} ${product.unit})`);
   };
 
   const handleRemoveFromCart = (productId) => {
     setCart(cart.filter(c => c.id !== productId));
+    setSelectedCartIds((prev) => prev.filter((id) => id !== productId));
   };
 
   const handleCartQtyChange = (productId, delta) => {
@@ -1210,19 +1252,50 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
     }));
   };
 
+  const toggleCartSelect = (productId) => {
+    setSelectedCartIds((prev) => (
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
+    ));
+  };
+
+  const allCartSelected = cart.length > 0 && cart.every((c) => selectedCartIds.includes(c.id));
+
+  const toggleAllCartSelect = () => {
+    if (allCartSelected) {
+      setSelectedCartIds([]);
+    } else {
+      setSelectedCartIds(cart.map((c) => c.id));
+    }
+  };
+
+  const handleRemoveSelectedCart = () => {
+    const sel = new Set(selectedCartIds);
+    const removed = cart.filter((c) => sel.has(c.id)).length;
+    if (removed === 0) return;
+    setCart(cart.filter((c) => !sel.has(c.id)));
+    setSelectedCartIds([]);
+    showToast(`🗑️ Удалено позиций: ${removed}`);
+  };
+
   const handleClearCart = () => {
     setCart([]);
+    setSelectedCartIds([]);
     showToast('🗑️ Корзина очищена');
   };
 
-  // Cart Totals
+  // Только отмеченные чекбоксом товары участвуют в сумме, весе, транспорте и заказе
+  const selectedCartItems = useMemo(() => {
+    const sel = new Set(selectedCartIds);
+    return cart.filter((item) => sel.has(item.id));
+  }, [cart, selectedCartIds]);
+
   const cartSubtotal = useMemo(() => {
-    return cart.reduce((acc, item) => acc + (cartUnitPrice(item) * item.count), 0);
-  }, [cart]);
+    return selectedCartItems.reduce((acc, item) => acc + (cartUnitPrice(item) * item.count), 0);
+  }, [selectedCartItems]);
 
   const cartWeightKg = useMemo(() => {
-    return cart.reduce((acc, item) => acc + ((item.weightKg || 10) * item.count), 0);
-  }, [cart]);
+    return selectedCartItems.reduce((acc, item) => acc + ((item.weightKg || 10) * item.count), 0);
+  }, [selectedCartItems]);
 
   const recommendedVehicle = useMemo(() => {
     if (cartWeightKg <= 1500) return { name: 'Газель 1.5т (городская доставка)', cost: 12000, icon: '🚐' };
@@ -1231,7 +1304,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
     return { name: 'Еврофура 20-25т (межгород / опт)', cost: 85000, icon: '🚜' };
   }, [cartWeightKg]);
 
-  const cartTotalWithDelivery = cartSubtotal + (cart.length > 0 ? recommendedVehicle.cost : 0);
+  const cartTotalWithDelivery = cartSubtotal + (selectedCartItems.length > 0 ? recommendedVehicle.cost : 0);
 
   // AI BOM Calculator Trigger
   const handleRunAiBOMCalc = () => {
@@ -1276,8 +1349,11 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
   const handleCheckoutSubmit = (e) => {
     e.preventDefault();
-    if (cart.length === 0) return;
-    const badLine = cart.find(c => !parseQty(c.count, c.unit).ok || !(c.price > 0));
+    if (selectedCartItems.length === 0) {
+      showToast('⚠️ Отметьте галочкой хотя бы 1 товар для заказа');
+      return;
+    }
+    const badLine = selectedCartItems.find(c => !parseQty(c.count, c.unit).ok || !(c.price > 0));
     if (badLine) { showToast(`⚠️ Проверьте количество и цену: «${badLine.title}»`); return; }
     if (!checkoutName.trim() || !checkoutPhone.trim() || !checkoutAddress.trim()) {
       showToast('⚠️ Укажите имя, телефон и адрес доставки');
@@ -1290,18 +1366,18 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
     // 2. Dispatch Platform Order to Manager CRM and Shared Orders
     const newOrder = createPlatformOrder({
-      title: `Поставка стройматериалов (${cart.length} наим., ${(cartWeightKg / 1000).toFixed(1)} т)`,
+      title: `Поставка стройматериалов (${selectedCartItems.length} наим., ${(cartWeightKg / 1000).toFixed(1)} т)`,
       category: 'Стройматериалы',
       amount: totalCost,
       budget: `${totalCost.toLocaleString()} ₸`,
       clientName: checkoutName || 'Заказчик',
       clientPhone: checkoutPhone || '+7 (707) 123-45-67',
       city: selectedCity === 'all' ? 'Алматы' : selectedCity,
-      description: `Заказ стройматериалов на объект: ${checkoutAddress}. Состав: ${cart.map(c => `${c.title} (${c.count} ${c.unit} × ${cartUnitPrice(c)} ₸${c.isOffer ? `, поставщик ${c.supplier}` : ', справочная цена'})`).join(', ')}. Транспорт: ${recommendedVehicle.name}. Оплата: ${noPrepaymentLabel(paymentMethod)}`,
+      description: `Заказ стройматериалов на объект: ${checkoutAddress}. Состав: ${selectedCartItems.map(c => `${c.title} (${c.count} ${c.unit} × ${cartUnitPrice(c)} ₸${c.isOffer ? `, поставщик ${c.supplier}` : ', справочная цена'})`).join(', ')}. Транспорт: ${recommendedVehicle.name}. Оплата: ${noPrepaymentLabel(paymentMethod)}`,
       type: 'materials',
       status: 'new',
       paymentMethod: noPrepaymentLabel(paymentMethod),
-      materials: cart,
+      materials: selectedCartItems,
     });
 
     // Also persist in legacy materials list
@@ -1312,10 +1388,12 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       console.error(err);
     }
 
-    setCart([]);
+    // Удаляем из корзины только оформленные товары — неотмеченные остаются лежать
+    const orderedIds = new Set(selectedCartItems.map((c) => c.id));
+    setCart((prev) => prev.filter((c) => !orderedIds.has(c.id)));
+    setSelectedCartIds((prev) => prev.filter((id) => !orderedIds.has(id)));
     setIsCheckoutModal(false);
-    setIsCartOpen(false);
-    showToast(`🎉 Заказ ${newOrder.id} оформлен и отправлен Менеджеру на комплектацию! 🧱`);
+    showToast(`🎉 Заказ ${newOrder.id} (${selectedCartItems.length} поз.) оформлен и отправлен Менеджеру! 🧱`);
   };
 
   const handleRfqSubmit = (e) => {
@@ -1331,7 +1409,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       <MarketBackdrop variant="materials" />
       {toastMessage && <div className="mmp-toast">{toastMessage}</div>}
 
-      {activeTab !== 'product' && (
+      {activeTab !== 'product' && activeTab !== 'cart' && (
         <>
       {/* Top Control Bar: Back + Search + Quick Filters in ONE single row */}
       <div className="mmp-top-toolbar">
@@ -1536,7 +1614,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
         <button
           type="button"
           className={`mmp-mode-card is-emerald ${cart.length > 0 ? 'has-items' : ''}`}
-          onClick={() => setIsCartOpen(true)}
+          onClick={openCartPage}
         >
           <span className="mmp-mode-icon" aria-hidden="true"><img src="/vip-icons/docs.webp" alt="" className="mmp-mode-icon3d" draggable="false" /></span>
           <span className="mmp-mode-body">
@@ -2021,7 +2099,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                     <button
                       type="button"
                       className="mmp-detail-util-btn mmp-detail-cart-btn"
-                      onClick={() => setIsCartOpen(true)}
+                      onClick={openCartPage}
                     >
                       🛒 Корзина{cart.length > 0 ? ` (${cart.length})` : ''}
                     </button>
@@ -2320,7 +2398,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                   className="mmp-btn-add-cart"
                   onClick={() => {
                     showToast('🛒 Все рассчитанные позиции добавлены в корзину!');
-                    setIsCartOpen(true);
+                    openCartPage();
                   }}
                   style={{ padding: '10px 20px' }}
                 >
@@ -2396,113 +2474,188 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       )}
 
       {/* ─────────────────────────────────────────────────────────── */}
-      {/* SLIDE-OVER CART DRAWER (portal to body so it sits above header/footer/widgets) */}
+      {/* STANDALONE CART PAGE WITH SELECTABLE CHECKBOXES             */}
       {/* ─────────────────────────────────────────────────────────── */}
-      {isCartOpen && createPortal(
-        <div className="mmp-modal-backdrop" onClick={() => setIsCartOpen(false)}>
-          <div className="mmp-cart-drawer" onClick={e => e.stopPropagation()}>
-            <div className="mmp-cart-header">
-              <h3>
-                <span>🛒</span>
-                <span>Корзина заказа</span>
-                {cart.length > 0 && <span style={{ fontSize: '.82rem', color: '#a39cc2', marginLeft: 6 }}>({cart.length} поз.)</span>}
-              </h3>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                {cart.length > 0 && (
-                  <button 
-                    onClick={handleClearCart}
-                    style={{ background: 'rgba(239,68,68,.12)', border: '1px solid rgba(239,68,68,.3)', color: '#ef4444', padding: '6px 12px', borderRadius: '8px', fontSize: '.78rem', fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    🗑️ Очистить
-                  </button>
-                )}
-                <button className="mmp-btn-close-cart" onClick={() => setIsCartOpen(false)}>✕</button>
-              </div>
+      {activeTab === 'cart' && (
+        <div className="mmp-content mmp-cart-page">
+          <div className="mmp-detail-topbar">
+            <div className="mmp-detail-nav-left">
+              <button type="button" className="mmp-detail-back-btn" onClick={closeCartPage}>
+                ← Вернуться в каталог
+              </button>
+              <nav className="mmp-detail-crumbs" aria-label="Навигация">
+                <span>Стройматериалы</span>
+                <span>/</span>
+                <strong>Корзина заказа</strong>
+              </nav>
             </div>
+            <div className="mmp-detail-topbar-actions">
+              <span className="mmp-cart-count-pill">
+                В корзине: {cart.length} · Выбрано: {selectedCartItems.length}
+              </span>
+            </div>
+          </div>
 
-            <div className="mmp-cart-items-list">
-              {cart.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#a39cc2' }}>
-                  <span style={{ fontSize: '3rem', display: 'block', marginBottom: '1rem' }}>🛒</span>
-                  <strong>Ваша корзина пуста</strong>
-                  <p style={{ fontSize: '0.85rem', margin: '0.5rem 0 0 0' }}>Выберите товары из каталога и добавьте их в корзину.</p>
-                </div>
-              ) : (
-                cart.map(item => (
-                  <div key={item.id} className="mmp-cart-item">
-                    <img src={item.image} alt={item.title} />
-                    <div className="mmp-ci-info">
-                      <div className="mmp-ci-title">{item.title}</div>
-                      <div style={{ fontSize: '.75rem', color: '#8a82a8', marginBottom: 4 }}>
-                        {item.supplier} • {item.city}
-                      </div>
-                      <div className="mmp-ci-price">
-                        {Math.round(cartUnitPrice(item) * item.count).toLocaleString('ru-RU')} ₸
-                        <span style={{ fontSize: '0.72rem', color: '#a39cc2', marginLeft: '6px' }}>
-                          ({item.count} × {cartUnitPrice(item).toLocaleString('ru-RU')} ₸/{item.unit}{cartUnitPrice(item) < item.price ? ', опт' : ''})
-                        </span>
-                      </div>
-                      {/* Qty Controls */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
-                        <button 
-                          onClick={() => handleCartQtyChange(item.id, -1)}
-                          style={{ width: 28, height: 28, borderRadius: 7, background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)', color: '#fff', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.9rem' }}
-                        >−</button>
-                        <span style={{ minWidth: 32, textAlign: 'center', fontWeight: 800, color: '#fff', fontSize: '.92rem' }}>{item.count}</span>
-                        <button 
-                          onClick={() => handleCartQtyChange(item.id, 1)}
-                          style={{ width: 28, height: 28, borderRadius: 7, background: 'rgba(16,185,129,.15)', border: '1px solid rgba(16,185,129,.3)', color: '#6ee7b7', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '.9rem' }}
-                        >+</button>
-                        <span style={{ fontSize: '.72rem', color: '#8a82a8', marginLeft: 4 }}>
-                          {item.unit} • {((item.weightKg || 10) * item.count)} кг
-                        </span>
-                      </div>
-                    </div>
-                    <button 
-                      onClick={() => handleRemoveFromCart(item.id)}
-                      style={{ background: 'transparent', border: 'none', color: '#ef4444', fontSize: '1.2rem', cursor: 'pointer', padding: '4px', flexShrink: 0 }}
-                      title="Удалить"
-                    >
-                      ✕
+          {cart.length === 0 ? (
+            <div className="mmp-cart-empty-page">
+              <img src="/vip-icons/docs.webp" alt="" className="mmp-cart-empty-icon" draggable="false" />
+              <h2>Ваша корзина пока пуста</h2>
+              <p>Добавьте нужные строительные материалы из каталога — вы сможете отметить галочками только те позиции, которые хотите заказать прямо сейчас.</p>
+              <button type="button" className="mmp-btn-checkout" style={{ maxWidth: 280 }} onClick={closeCartPage}>
+                🏪 Перейти в каталог →
+              </button>
+            </div>
+          ) : (
+            <div className="mmp-cart-page-grid">
+              <div className="mmp-cart-items-col">
+                <div className="mmp-cart-select-bar">
+                  <label className="mmp-cart-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={allCartSelected}
+                      onChange={toggleAllCartSelect}
+                    />
+                    <span className="mmp-cart-checkmark" aria-hidden="true">✓</span>
+                    <span>
+                      Выбрать все ({selectedCartItems.length} из {cart.length})
+                    </span>
+                  </label>
+
+                  <div className="mmp-cart-bulk-actions">
+                    {selectedCartItems.length > 0 && (
+                      <button type="button" className="mmp-cart-del-sel" onClick={handleRemoveSelectedCart}>
+                        🗑️ Удалить выбранные ({selectedCartItems.length})
+                      </button>
+                    )}
+                    <button type="button" className="mmp-cart-clear-all" onClick={handleClearCart}>
+                      Очистить корзину
                     </button>
                   </div>
-                ))
-              )}
-            </div>
-
-            {cart.length > 0 && (
-              <div className="mmp-cart-footer">
-                <div className="mmp-cart-total-row">
-                  <span>Стоимость товаров ({cart.reduce((s, c) => s + c.count, 0)} ед.):</span>
-                  <strong>{cartSubtotal.toLocaleString()} ₸</strong>
                 </div>
 
-                <div className="mmp-cart-total-row">
-                  <span>Общая масса груза:</span>
-                  <span><strong>{cartWeightKg >= 1000 ? (cartWeightKg / 1000).toFixed(2) + ' т' : cartWeightKg + ' кг'}</strong></span>
-                </div>
+                <div className="mmp-cart-page-list">
+                  {cart.map((item) => {
+                    const isSelected = selectedCartIds.includes(item.id);
+                    const unitPrice = cartUnitPrice(item);
+                    const lineTotal = Math.round(unitPrice * item.count);
+                    return (
+                      <article key={item.id} className={`mmp-cart-page-card ${isSelected ? 'is-selected' : 'is-unselected'}`}>
+                        <label className="mmp-cart-checkbox-label mmp-cart-item-check" title={isSelected ? 'Снять отметку с товара' : 'Выбрать товар для заказа'}>
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleCartSelect(item.id)}
+                          />
+                          <span className="mmp-cart-checkmark" aria-hidden="true">✓</span>
+                        </label>
 
-                <div className="mmp-cart-total-row">
-                  <span>Транспорт: {recommendedVehicle.icon} {recommendedVehicle.name}</span>
-                  <strong>{recommendedVehicle.cost.toLocaleString()} ₸</strong>
-                </div>
+                        <button type="button" className="mmp-cart-page-thumb" onClick={() => openProductDetail(item)}>
+                          {item.image ? <img src={item.image} alt={item.title} /> : <span>📦</span>}
+                        </button>
 
-                <div className="mmp-cart-total-row main">
-                  <span>Итого к оплате:</span>
-                  <strong>{cartTotalWithDelivery.toLocaleString()} ₸</strong>
-                </div>
+                        <div className="mmp-cart-page-info">
+                          <button type="button" className="mmp-cart-page-title" onClick={() => openProductDetail(item)}>
+                            {item.title}
+                          </button>
+                          <div className="mmp-cart-page-meta">
+                            <span>🏭 {item.supplier}</span>
+                            {item.city && <span>📍 {item.city}</span>}
+                            {item.code && <span className="mmp-spec-tag">Код: {item.code}</span>}
+                          </div>
+                          <div className="mmp-cart-page-unit">
+                            {unitPrice.toLocaleString('ru-RU')} ₸ / {item.unit}
+                            {unitPrice < item.price && <span className="mmp-cart-wholesale-tag">Оптовая цена</span>}
+                            <span> · {((item.weightKg || 10) * item.count).toLocaleString('ru-RU')} кг</span>
+                          </div>
+                        </div>
 
-                <button 
-                  className="mmp-btn-checkout"
-                  onClick={() => setIsCheckoutModal(true)}
-                >
-                  ⚡ Оформить заказ и доставку
-                </button>
+                        <div className="mmp-cart-page-right">
+                          <div className="mmp-qty-control">
+                            <button type="button" className="mmp-qty-btn" aria-label="Уменьшить количество" onClick={() => handleCartQtyChange(item.id, -1)}>−</button>
+                            <span className="mmp-cart-qty-num">{item.count}</span>
+                            <button type="button" className="mmp-qty-btn" aria-label="Увеличить количество" onClick={() => handleCartQtyChange(item.id, 1)}>+</button>
+                          </div>
+
+                          <strong className="mmp-cart-page-sum">{lineTotal.toLocaleString('ru-RU')} ₸</strong>
+
+                          <button
+                            type="button"
+                            className="mmp-cart-item-del"
+                            onClick={() => handleRemoveFromCart(item.id)}
+                            title="Удалить из корзины"
+                            aria-label={`Удалить ${item.title}`}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
               </div>
-            )}
-          </div>
-        </div>,
-        document.body
+
+              <aside className="mmp-cart-summary-col">
+                <div className="mmp-cart-summary-card">
+                  <h3>📦 Ваш заказ</h3>
+
+                  <div className="mmp-cart-total-row">
+                    <span>Выбрано позиций:</span>
+                    <strong>{selectedCartItems.length} из {cart.length}</strong>
+                  </div>
+
+                  <div className="mmp-cart-total-row">
+                    <span>Объём (ед.):</span>
+                    <strong>{selectedCartItems.reduce((s, c) => s + c.count, 0).toLocaleString('ru-RU')} ед.</strong>
+                  </div>
+
+                  <div className="mmp-cart-total-row">
+                    <span>Стоимость материалов:</span>
+                    <strong>{cartSubtotal.toLocaleString('ru-RU')} ₸</strong>
+                  </div>
+
+                  <div className="mmp-cart-total-row">
+                    <span>Общая масса груза:</span>
+                    <strong>{cartWeightKg >= 1000 ? `${(cartWeightKg / 1000).toFixed(2)} т` : `${cartWeightKg.toLocaleString('ru-RU')} кг`}</strong>
+                  </div>
+
+                  <div className="mmp-cart-total-row">
+                    <span>Транспорт:</span>
+                    <strong>{selectedCartItems.length > 0 ? `${recommendedVehicle.icon} ${recommendedVehicle.name}` : '—'}</strong>
+                  </div>
+
+                  <div className="mmp-cart-total-row">
+                    <span>Доставка транспортом:</span>
+                    <strong>{selectedCartItems.length > 0 ? `${recommendedVehicle.cost.toLocaleString('ru-RU')} ₸` : '0 ₸'}</strong>
+                  </div>
+
+                  <div className="mmp-cart-total-row main">
+                    <span>Итого к оплате:</span>
+                    <strong>{cartTotalWithDelivery.toLocaleString('ru-RU')} ₸</strong>
+                  </div>
+
+                  <p className="mmp-cart-summary-note">
+                    {selectedCartItems.length === 0
+                      ? 'Отметьте галочками товары слева, чтобы оформить заказ на нужные позиции.'
+                      : 'Остальные (неотмеченные) товары останутся лежать в корзине для следующего заказа.'}
+                  </p>
+
+                  <button
+                    type="button"
+                    className="mmp-btn-checkout"
+                    disabled={selectedCartItems.length === 0}
+                    onClick={() => setIsCheckoutModal(true)}
+                  >
+                    ⚡ Оформить выбранные ({selectedCartItems.length})
+                  </button>
+
+                  <button type="button" className="mmp-sidebar-reset-btn" onClick={closeCartPage}>
+                    ← Добавить ещё товары
+                  </button>
+                </div>
+              </aside>
+            </div>
+          )}
+        </div>
       )}
 
       {/* ─────────────────────────────────────────────────────────── */}
@@ -2555,14 +2708,16 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', color: '#a39cc2', marginBottom: '0.3rem' }}>Способ оплаты:</label>
-                <select 
-                  value={paymentMethod} 
-                  onChange={e => setPaymentMethod(e.target.value)}
-                  style={{ width: '100%', background: 'rgba(10,14,28,0.8)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '10px', borderRadius: '8px' }}
-                >
-                  <option value="kaspi">Kaspi или перевод поставщику после подтверждения</option>
-                  <option value="invoice">Безналичный расчёт по счёту с НДС (для юрлиц)</option>
-                </select>
+                <MarketSelect
+                  variant="field"
+                  ariaLabel="Способ оплаты"
+                  value={paymentMethod}
+                  options={[
+                    { value: 'kaspi', label: 'Kaspi или перевод поставщику после подтверждения' },
+                    { value: 'invoice', label: 'Безналичный расчёт по счёту с НДС (для юрлиц)' },
+                  ]}
+                  onChange={setPaymentMethod}
+                />
               </div>
 
               <div style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(167, 139, 250, 0.08))', border: '1px solid rgba(16, 185, 129, 0.35)', padding: '12px 16px', borderRadius: '12px', marginTop: '0.5rem' }}>
