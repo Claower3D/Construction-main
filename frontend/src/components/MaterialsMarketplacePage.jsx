@@ -7,6 +7,7 @@ import { MARKETPLACE_PRODUCTS } from '../data/marketplaceProducts';
 import './MaterialsMarketplacePage.css';
 import './marketplace-refresh.css';
 import MarketBackdrop from './MarketBackdrop';
+import MarketSelect from './MarketSelect';
 import { SupplierPanel, useMaterialOffers } from './MaterialOffersPanel';
 import MarketplaceSearchPanel from './MarketplaceSearchPanel';
 import { MARKETPLACES, searchUrl, estimateDelivery } from '../data/marketplaces';
@@ -305,6 +306,45 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
     { id: 'paint', name: 'ЛКМ и краски', sub: 'Краски, грунтовки, лаки', icon: '🎨', img: '/material-icons/paint.webp', label: '🎨 ЛКМ и краски' },
     { id: 'flooring', name: 'Напольные', sub: 'Ламинат, плитка, керамогранит', icon: '🪵', img: '/material-icons/flooring.webp', label: '🪵 Напольные покрытия' },
   ];
+
+  const categorySelectOptions = useMemo(() => (
+    categories.map((c) => ({
+      value: c.id,
+      label: c.name,
+      img: c.img,
+      meta: c.id === 'all' ? '10 000+' : '',
+    }))
+  ), []);
+
+  const regionNames = useMemo(() => (
+    regions
+      ? Object.keys(regions).filter((r) => r !== 'default').sort((a, b) => a.localeCompare(b, 'ru'))
+      : ['Алматы', 'Астана', 'Шымкент', 'Караганда']
+  ), [regions]);
+
+  const regionQuickOptions = useMemo(() => ([
+    { value: 'all', label: 'Все регионы' },
+    ...regionNames.map((r) => ({
+      value: r,
+      label: r,
+      meta: regions && regions[r] !== 1 ? `×${regions[r]}` : '',
+    })),
+  ]), [regionNames, regions]);
+
+  const regionSidebarOptions = useMemo(() => ([
+    { value: 'all', label: 'Все регионы (базовые цены)' },
+    ...regionNames.map((r) => ({
+      value: r,
+      label: r,
+      meta: regions && regions[r] !== 1 ? `×${regions[r]}` : '',
+    })),
+  ]), [regionNames, regions]);
+
+  const sortOptions = useMemo(() => ([
+    { value: 'popular', label: 'По популярности', icon: '⚡' },
+    { value: 'price_asc', label: 'Сначала дешевле', icon: '📉' },
+    { value: 'price_desc', label: 'Сначала дороже', icon: '📈' },
+  ]), []);
 
   const products = [
     // 1. Цемент и смеси
@@ -1347,24 +1387,23 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
             })()}
           </button>
 
-          <div className="wb-quick-select-wrap">
-            <span>📍</span>
-            <select aria-label="Регион цен" value={selectedCity} onChange={e => { setSelectedCity(e.target.value); if (activeTab !== 'catalog') setActiveTab('catalog'); }}>
-              <option value="all">Все регионы</option>
-              {(regions ? Object.keys(regions).filter(r => r !== 'default').sort((a, b) => a.localeCompare(b, 'ru')) : ['Алматы', 'Астана', 'Шымкент', 'Караганда']).map(r => (
-                <option key={r} value={r}>{r}{regions && regions[r] !== 1 ? ` (×${regions[r]})` : ''}</option>
-              ))}
-            </select>
-          </div>
+          <MarketSelect
+            ariaLabel="Регион цен"
+            icon="📍"
+            value={selectedCity}
+            options={regionQuickOptions}
+            searchable
+            searchPlaceholder="Найти город…"
+            onChange={(val) => { setSelectedCity(val); if (activeTab !== 'catalog') setActiveTab('catalog'); }}
+          />
 
-          <div className="wb-quick-select-wrap">
-            <span>⚡</span>
-            <select aria-label="Сортировка" value={sortBy} onChange={e => { setSortBy(e.target.value); if (activeTab !== 'catalog') setActiveTab('catalog'); }}>
-              <option value="popular">По популярности</option>
-              <option value="price_asc">Сначала дешевле</option>
-              <option value="price_desc">Сначала дороже</option>
-            </select>
-          </div>
+          <MarketSelect
+            ariaLabel="Сортировка"
+            value={sortBy}
+            options={sortOptions}
+            align="right"
+            onChange={(val) => { setSortBy(val); if (activeTab !== 'catalog') setActiveTab('catalog'); }}
+          />
 
           {!apiMode && (<>
           <button 
@@ -1537,31 +1576,29 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               <div className="mmp-sidebar-drag-handle" />
               <div className="mmp-filter-group">
                 <label>🏷️ Категория</label>
-                <select 
-                  className="mmp-select"
-                  aria-label="Категория материалов"
+                <MarketSelect
+                  variant="field"
+                  ariaLabel="Категория материалов"
                   value={selectedCategory}
-                  onChange={e => setSelectedCategory(e.target.value)}
-                >
-                  {categories.map(c => (
-                    <option key={c.id} value={c.id}>{c.label}</option>
-                  ))}
-                </select>
+                  options={categorySelectOptions}
+                  searchable
+                  searchPlaceholder="Найти категорию…"
+                  onChange={setSelectedCategory}
+                />
               </div>
 
               <div className="mmp-filter-group">
                 <label>📍 Регион цен</label>
-                <select 
-                  className="mmp-select"
-                  aria-label="Регион цен"
+                <MarketSelect
+                  variant="field"
+                  icon="📍"
+                  ariaLabel="Регион цен"
                   value={selectedCity}
-                  onChange={e => setSelectedCity(e.target.value)}
-                >
-                  <option value="all">Все регионы (базовые цены)</option>
-                  {(regions ? Object.keys(regions).filter(r => r !== 'default').sort((a, b) => a.localeCompare(b, 'ru')) : ['Алматы', 'Астана', 'Шымкент', 'Караганда']).map(r => (
-                    <option key={r} value={r}>{r}{regions && regions[r] !== 1 ? ` — коэффициент ×${regions[r]}` : ''}</option>
-                  ))}
-                </select>
+                  options={regionSidebarOptions}
+                  searchable
+                  searchPlaceholder="Найти город…"
+                  onChange={setSelectedCity}
+                />
               </div>
 
               {!apiMode && (<>
@@ -1711,16 +1748,13 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               {/* Sort selector bar inside results */}
               <div className="mmp-sort-bar">
                 <span>Сортировка:</span>
-                <select 
-                  className="mmp-select-sm"
-                  aria-label="Сортировка результатов"
+                <MarketSelect
+                  ariaLabel="Сортировка результатов"
                   value={sortBy}
-                  onChange={e => setSortBy(e.target.value)}
-                >
-                  <option value="popular">⚡ По популярности</option>
-                  <option value="price_asc">📉 Сначала дешевле</option>
-                  <option value="price_desc">📈 Сначала дороже</option>
-                </select>
+                  options={sortOptions}
+                  align="right"
+                  onChange={setSortBy}
+                />
               </div>
 
               {sortPartial && (

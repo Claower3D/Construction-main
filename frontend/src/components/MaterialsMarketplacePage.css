@@ -805,6 +805,11 @@
   color: #a39cc2;
 }
 
+.mmp-sort-bar .msel-root--pill .msel-trigger {
+  height: 38px;
+  font-size: 0.82rem;
+}
+
 .mmp-select-sm {
   background: rgba(10, 14, 28, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.15);

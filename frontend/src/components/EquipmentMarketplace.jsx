@@ -5,6 +5,7 @@ import { localDateKey, authHeaders, jsonAuthHeaders, getAuthToken, responseError
 import './EquipmentMarketplace.css';
 import './marketplace-refresh.css';
 import MarketBackdrop from './MarketBackdrop';
+import MarketSelect from './MarketSelect';
 import { FleetPanel, BookingsPanel, equipmentPlaceholder } from './EquipmentAccountPanels';
 import './marketplace-lux.css';
 import { MACHINE_GROUPS, guessMachineGroup } from './vip/vipSchedule';
@@ -957,33 +958,45 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
               )}
             </button>
 
-            <div className="wb-quick-select-wrap">
-              <span>📍</span>
-              <select aria-label="Город" value={location} onChange={e => setLocation(e.target.value)}>
-                <option value="all">Все города</option>
-                {EQ_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </div>
+            <MarketSelect
+              ariaLabel="Город"
+              icon="📍"
+              value={location}
+              options={[
+                { value: 'all', label: 'Все города' },
+                ...EQ_CITIES.map((c) => ({ value: c, label: c })),
+              ]}
+              searchable
+              searchPlaceholder="Найти город…"
+              onChange={setLocation}
+            />
 
-            <div className="wb-quick-select-wrap">
-              <span>⏱️</span>
-              <select aria-label="Тариф" value={tariff} onChange={e => setTariff(e.target.value)}>
-                <option value="all">Все тарифы</option>
-                <option value="hourly">Почасовая</option>
-                <option value="shift">Посменная</option>
-                <option value="trip">За рейс</option>
-              </select>
-            </div>
+            <MarketSelect
+              ariaLabel="Тариф"
+              icon="⏱️"
+              value={tariff}
+              options={[
+                { value: 'all', label: 'Все тарифы' },
+                { value: 'hourly', label: 'Почасовая' },
+                { value: 'shift', label: 'Посменная' },
+                { value: 'trip', label: 'За рейс' },
+              ]}
+              onChange={setTariff}
+            />
 
-            <div className="wb-quick-select-wrap">
-              <span aria-hidden="true">⇅</span>
-              <select aria-label="Сортировка" value={sortBy} onChange={e => setSortBy(e.target.value)}>
-                <option value="popular">Сначала новые</option>
-                <option value="price_asc">Сначала дешевле</option>
-                <option value="price_desc">Сначала дороже</option>
-                <option value="rating_desc">По рейтингу</option>
-              </select>
-            </div>
+            <MarketSelect
+              ariaLabel="Сортировка"
+              icon="⇅"
+              value={sortBy}
+              align="right"
+              options={[
+                { value: 'popular', label: 'Сначала новые' },
+                { value: 'price_asc', label: 'Сначала дешевле' },
+                { value: 'price_desc', label: 'Сначала дороже' },
+                { value: 'rating_desc', label: 'По рейтингу' },
+              ]}
+              onChange={setSortBy}
+            />
 
             <button 
               className={`wb-filter-chip ${freeToday ? 'active' : ''}`}
@@ -1007,22 +1020,23 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
               </div>
               <div className="filter-group">
                 <label>📁 Категория</label>
-                <select 
-                  aria-label="Категория"
-                  value={category} 
-                  onChange={e => setCategory(e.target.value)} 
-                  className="em-select"
-                >
-                  <option value="all">Все категории</option>
-                  <option value="earth">⛏️ Землеройная</option>
-                  <option value="lift">🏗️ Подъёмная</option>
-                  <option value="loader">🚜 Погрузчики</option>
-                  <option value="road">🛣️ Дорожная</option>
-                  <option value="concrete">🧱 Бетон/раствор</option>
-                  <option value="transport">🚚 Транспорт</option>
-                  <option value="drill">⛑️ Буровая</option>
-                  <option value="power">⚡ Энергетика</option>
-                </select>
+                <MarketSelect
+                  variant="field"
+                  ariaLabel="Категория"
+                  value={category}
+                  options={[
+                    { value: 'all', label: 'Все категории', icon: '📦' },
+                    { value: 'earth', label: 'Землеройная', icon: '⛏️' },
+                    { value: 'lift', label: 'Подъёмная', icon: '🏗️' },
+                    { value: 'loader', label: 'Погрузчики', icon: '🚜' },
+                    { value: 'road', label: 'Дорожная', icon: '🛣️' },
+                    { value: 'concrete', label: 'Бетон/раствор', icon: '🧱' },
+                    { value: 'transport', label: 'Транспорт', icon: '🚚' },
+                    { value: 'drill', label: 'Буровая', icon: '⛑️' },
+                    { value: 'power', label: 'Энергетика', icon: '⚡' },
+                  ]}
+                  onChange={setCategory}
+                />
               </div>
 
               <div className="filter-group">
@@ -1049,10 +1063,19 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
 
               <div className="filter-group">
                 <label>📍 Локация</label>
-                <select aria-label="Локация" value={location} onChange={e => setLocation(e.target.value)} className="em-select">
-                  <option value="all">Все города</option>
-                  {EQ_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
+                <MarketSelect
+                  variant="field"
+                  icon="📍"
+                  ariaLabel="Локация"
+                  value={location}
+                  searchable
+                  searchPlaceholder="Найти город…"
+                  options={[
+                    { value: 'all', label: 'Все города' },
+                    ...EQ_CITIES.map((c) => ({ value: c, label: c })),
+                  ]}
+                  onChange={setLocation}
+                />
                 
                 <div className="slider-group">
                   <div className="slider-labels">

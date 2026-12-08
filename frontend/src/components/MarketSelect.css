@@ -1,0 +1,304 @@
+.msel-root {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.msel-root--field {
+  display: flex;
+  width: 100%;
+}
+
+.msel-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: inherit;
+  color: #f3f0ff;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  text-align: left;
+  min-width: 0;
+}
+
+/* Pill variant (top toolbar & quick filters) */
+.msel-root--pill .msel-trigger {
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(189, 178, 230, 0.22);
+  background: rgba(21, 18, 44, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.msel-root--pill .msel-trigger:hover {
+  border-color: rgba(242, 184, 75, 0.5);
+  background: rgba(31, 26, 62, 0.9);
+}
+
+.msel-root--pill.is-open .msel-trigger {
+  border-color: rgba(242, 184, 75, 0.78);
+  background: rgba(34, 28, 68, 0.96);
+  box-shadow: 0 0 0 3px rgba(242, 184, 75, 0.14);
+}
+
+/* Field variant (left sidebar & full-width inputs) */
+.msel-root--field .msel-trigger {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(189, 178, 230, 0.18);
+  background: rgba(15, 13, 34, 0.88);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.msel-root--field .msel-trigger:hover {
+  border-color: rgba(189, 178, 230, 0.36);
+}
+
+.msel-root--field.is-open .msel-trigger {
+  border-color: rgba(242, 184, 75, 0.75);
+  box-shadow: 0 0 0 3px rgba(242, 184, 75, 0.12);
+}
+
+.msel-trigger-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.msel-trigger-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.msel-trigger-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msel-trigger-meta {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(242, 184, 75, 0.15);
+  border: 1px solid rgba(242, 184, 75, 0.32);
+  color: #f6c453;
+  flex-shrink: 0;
+}
+
+.msel-chevron {
+  flex-shrink: 0;
+  color: #a8a0c7;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease;
+}
+
+.msel-root.is-open .msel-chevron {
+  transform: rotate(180deg);
+  color: #f6c453;
+}
+
+@media (max-width: 640px) {
+  .msel-root--pill .msel-trigger {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 0.8rem;
+  }
+}
+
+/* ── Floating Glass Popover (Portaled to body) ── */
+.msel-popover {
+  position: fixed;
+  z-index: 100050;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid rgba(242, 184, 75, 0.3);
+  background: linear-gradient(165deg, rgba(25, 21, 52, 0.96), rgba(13, 11, 30, 0.97));
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 24px 56px -12px rgba(4, 3, 14, 0.88),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 0 28px -10px rgba(242, 184, 75, 0.25);
+  animation: mselPopIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.msel-popover.is-up {
+  animation-name: mselPopUp;
+}
+
+@keyframes mselPopIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mselPopUp {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.msel-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 2px 6px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(189, 178, 230, 0.16);
+  background: rgba(8, 7, 20, 0.65);
+  color: #9e96bd;
+}
+
+.msel-search-wrap:focus-within {
+  border-color: rgba(242, 184, 75, 0.5);
+  color: #f6c453;
+}
+
+.msel-search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.84rem;
+}
+
+.msel-search-input::placeholder {
+  color: #7c749c;
+}
+
+.msel-search-clear {
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  color: #cbc5e3;
+  font-size: 0.68rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.msel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(189, 178, 230, 0.25) transparent;
+}
+
+.msel-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.msel-list::-webkit-scrollbar-thumb {
+  background: rgba(189, 178, 230, 0.24);
+  border-radius: 999px;
+}
+
+.msel-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(242, 184, 75, 0.48);
+}
+
+.msel-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #dcd6f5;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.msel-option:hover {
+  background: rgba(167, 139, 250, 0.14);
+  color: #ffffff;
+}
+
+.msel-option.is-selected {
+  background: linear-gradient(135deg, rgba(242, 184, 75, 0.2), rgba(167, 139, 250, 0.16));
+  border-color: rgba(242, 184, 75, 0.42);
+  color: #ffe39b;
+  font-weight: 800;
+}
+
+.msel-option-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.msel-option-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.msel-option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msel-option-meta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #b4abd4;
+  flex-shrink: 0;
+}
+
+.msel-option.is-selected .msel-option-meta {
+  background: rgba(242, 184, 75, 0.22);
+  color: #ffd97d;
+}
+
+.msel-option-check {
+  width: 14px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #f6c453;
+  flex-shrink: 0;
+}
+
+.msel-empty {
+  padding: 18px 12px;
+  text-align: center;
+  color: #8f88b0;
+  font-size: 0.84rem;
+}
