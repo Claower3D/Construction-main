@@ -287,7 +287,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
   const categories = [
     { id: 'all', name: 'Все материалы', sub: '10 000+ позиций РК', icon: '📦', img: '/material-icons/all.webp', label: '📦 Все материалы' },
-    { id: 'zhbi', name: 'ЖБИ и кольца', sub: 'Кольца, плиты, люки', icon: '🏗️', img: '/material-icons/zhbi.webp', label: '🏗️ ЖБИ, кольца, люки' },
+    { id: 'zhbi', name: 'Канализация', sub: 'Кольца, люки, плиты ЖБИ', icon: '🏗️', img: '/material-icons/zhbi.webp', label: '🏗️ Канализация (кольца, люки, ЖБИ)' },
     { id: 'cement', name: 'Цемент и смеси', sub: 'Цемент, штукатурка, клей', icon: '🧱', img: '/material-icons/cement.webp', label: '🧱 Цемент и смеси' },
     { id: 'blocks', name: 'Кирпич и блоки', sub: 'Кирпич, газоблок, пеноблок', icon: '🧱', img: '/material-icons/blocks.webp', label: '🧱 Кирпич и блоки' },
     { id: 'metal', name: 'Арматура и металл', sub: 'Арматура, трубы, швеллер', icon: '🔩', img: '/material-icons/metal.webp', label: '🔩 Арматура и металл' },
@@ -297,7 +297,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
     { id: 'drywall', name: 'Гипсокартон', sub: 'ГКЛ, профили, потолки', icon: '📐', img: '/material-icons/drywall.webp', label: '📐 Гипсокартон и отделка' },
     { id: 'electric', name: 'Электрика', sub: 'Кабель, автоматы, щитки', icon: '⚡', img: '/material-icons/electric.webp', label: '⚡ Электрика и кабель' },
     { id: 'plumbing', name: 'Сантехника', sub: 'Смесители, ППР, фитинги', icon: '🚿', img: '/material-icons/plumbing.webp', label: '🚿 Сантехника и трубы' },
-    { id: 'sewer', name: 'Канализация', sub: 'Трубы ПВХ, септики, дренаж', icon: '🔧', img: '/material-icons/sewer.webp', label: '🔧 Канализация' },
+    { id: 'sewer', name: 'Трубы и дренаж', sub: 'Трубы ПВХ, септики, дренаж', icon: '🔧', img: '/material-icons/sewer.webp', label: '🔧 Трубы и дренаж' },
     { id: 'water', name: 'Водоснабжение', sub: 'Насосы, фильтры, ПНД', icon: '💧', img: '/material-icons/water.webp', label: '💧 Водоснабжение' },
     { id: 'heating', name: 'Отопление', sub: 'Котлы, радиаторы, тёплый пол', icon: '🔥', img: '/material-icons/heating.webp', label: '🔥 Отопление' },
     { id: 'tools', name: 'Инструменты', sub: 'Электроинструмент, расходники', icon: '🛠️', img: '/material-icons/tools.webp', label: '🛠️ Инструменты' },
