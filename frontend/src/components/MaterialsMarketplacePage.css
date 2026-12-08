@@ -2665,3 +2665,196 @@
     border-top: 1px dashed rgba(189, 178, 230, 0.14);
   }
 }
+
+/* ═══ AI BOM Calculator: 3 Procurement Tiers (Эконом / Среднее / Качественное) ═══ */
+.mmp-ai-result-wrap {
+  margin-top: 1.5rem;
+  background: rgba(10, 15, 30, 0.72);
+  padding: 1.35rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mmp-ai-tiers-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mmp-ai-tiers-head h4 {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.mmp-ai-tiers-head span {
+  color: #9e96bd;
+  font-size: 0.8rem;
+}
+
+.mmp-ai-tiers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 1.4rem;
+}
+
+.mmp-ai-tier-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 15px;
+  border-radius: 15px;
+  border: 1px solid rgba(189, 178, 230, 0.18);
+  background: rgba(24, 20, 52, 0.75);
+  color: #e9e5f7;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mmp-ai-tier-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(242, 184, 75, 0.45);
+  background: rgba(32, 26, 68, 0.86);
+}
+
+.mmp-ai-tier-card.is-econom.active {
+  border-color: rgba(52, 211, 153, 0.75);
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.2), rgba(20, 18, 44, 0.94));
+  box-shadow: 0 10px 26px -12px rgba(16, 185, 129, 0.55);
+}
+
+.mmp-ai-tier-card.is-standard.active {
+  border-color: rgba(246, 196, 83, 0.85);
+  background: linear-gradient(155deg, rgba(246, 196, 83, 0.2), rgba(24, 20, 52, 0.94));
+  box-shadow: 0 10px 26px -12px rgba(246, 196, 83, 0.55);
+}
+
+.mmp-ai-tier-card.is-premium.active {
+  border-color: rgba(167, 139, 250, 0.85);
+  background: linear-gradient(155deg, rgba(139, 92, 246, 0.24), rgba(20, 16, 48, 0.94));
+  box-shadow: 0 10px 26px -12px rgba(139, 92, 246, 0.55);
+}
+
+.mmp-ai-tier-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mmp-ai-tier-icon {
+  font-size: 1.25rem;
+}
+
+.mmp-ai-tier-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbc5e3;
+}
+
+.mmp-ai-tier-card.is-econom.active .mmp-ai-tier-badge {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+}
+
+.mmp-ai-tier-card.is-standard.active .mmp-ai-tier-badge {
+  background: rgba(246, 196, 83, 0.24);
+  color: #fde68a;
+}
+
+.mmp-ai-tier-card.is-premium.active .mmp-ai-tier-badge {
+  background: rgba(167, 139, 250, 0.26);
+  color: #ddd6fe;
+}
+
+.mmp-ai-tier-title {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.mmp-ai-tier-sub {
+  font-size: 0.76rem;
+  color: #9e96bd;
+}
+
+.mmp-ai-tier-price {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #f6c453;
+  margin-top: 2px;
+}
+
+.mmp-ai-tier-advice {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #d6d0ed;
+}
+
+.mmp-ai-bom-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+
+.mmp-ai-bom-qty {
+  font-size: 0.8rem;
+  color: #a39cc2;
+  margin-top: 2px;
+}
+
+.mmp-ai-bom-spec {
+  font-size: 0.78rem;
+  color: #7ef2e2;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.mmp-ai-bom-cost {
+  color: #10b981;
+  font-size: 1.12rem;
+  white-space: nowrap;
+}
+
+.mmp-ai-insights {
+  margin: 0 0 1.2rem;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  color: #b7b0d6;
+  font-size: 0.82rem;
+}
+
+.mmp-ai-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 1rem;
+}
+
+@media (max-width: 900px) {
+  .mmp-ai-tiers-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

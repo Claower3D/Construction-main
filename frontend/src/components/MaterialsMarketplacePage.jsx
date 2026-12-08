@@ -314,6 +314,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
   // AI BOM Calculator State
   const [calcArea, setCalcArea] = useState(100);
   const [calcType, setCalcType] = useState('walls'); // 'walls' | 'foundation' | 'screed' | 'roof'
+  const [bomTier, setBomTier] = useState('standard'); // 'econom' | 'standard' | 'premium'
   const [aiBOMResult, setAiBOMResult] = useState(null);
 
   // RFQ Form State
@@ -1311,43 +1312,241 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
 
   // AI BOM Calculator Trigger
   const handleRunAiBOMCalc = () => {
-    const area = parseFloat(calcArea) || 100;
-    let resItems = [];
+    const area = Math.max(1, parseFloat(calcArea) || 100);
+    let baseItems = [];
+    let tierAdvice = {};
 
     if (calcType === 'walls') {
-      resItems = [
-        { name: 'Газоблок 600×300×200 D500', count: Math.round(area * 8.3), unit: 'шт', cost: Math.round(area * 8.3 * 980) },
-        { name: 'Клей для газоблока (мешок 25кг)', count: Math.round(area * 0.4), unit: 'мешков', cost: Math.round(area * 0.4 * 2850) },
-        { name: 'Арматурная сетка кладочная 50×50', count: Math.round(area * 0.5), unit: 'рулонов', cost: Math.round(area * 0.5 * 6500) }
+      baseItems = [
+        {
+          id: 'bom-gasblock',
+          category: 'blocks',
+          image: '/images/products/blocks.jpg',
+          weightKg: 18,
+          name: 'Газоблок 600×300×200',
+          count: Math.max(1, Math.round(area * 8.3)),
+          unit: 'шт',
+          basePrice: 980,
+          specs: {
+            econom: 'D400 (II сорт / прямая отгрузка с завода без поддонов)',
+            standard: 'D500 ГОСТ (заводской блок ровной геометрии)',
+            premium: 'Автоклавный Ytong / Экотон D500–D600 повышенной прочности',
+          },
+        },
+        {
+          id: 'bom-glue',
+          category: 'cement',
+          image: '/images/products/cement.jpg',
+          weightKg: 25,
+          name: 'Клей для газоблока (25 кг)',
+          count: Math.max(1, Math.round(area * 0.4)),
+          unit: 'мешков',
+          basePrice: 2850,
+          specs: {
+            econom: 'Базовый цементно-песчаный клей (локальный завод РК)',
+            standard: 'Клей AlinEX / Alina Pro тонкошовный морозостойкий',
+            premium: 'Клей-пена + армированный полимерный клей Knauf / Weber',
+          },
+        },
+        {
+          id: 'bom-mesh',
+          category: 'metal',
+          image: '/images/products/metal.jpg',
+          weightKg: 12,
+          name: 'Арматурная сетка кладочная 50×50',
+          count: Math.max(1, Math.round(area * 0.5)),
+          unit: 'рулонов',
+          basePrice: 6500,
+          specs: {
+            econom: 'Сетка Ø3 мм (чёрная проволока, локальный прокат)',
+            standard: 'Сетка Ø4 мм ГОСТ (шаг 50×50 мм, карта/рулон)',
+            premium: 'Оцинкованная сетка Ø4–5 мм или базальтовая сетка',
+          },
+        },
       ];
+      tierAdvice = {
+        econom: 'Берите газоблок напрямую со склада завода самовывозом или сборной машиной, клей — локального производства. Подходит для хозпостроек и перегородок.',
+        standard: 'Оптимально для жилого дома: заводской D500 с паспортом + тонкошовный клей снижает мостики холода и экономит до 20% раствора.',
+        premium: 'Максимальная теплоэффективность и геометрия ±1 мм: автоклавный блок премиум-серии, полимерный клей и оцинкованная/базальтовая кладочная сетка.',
+      };
     } else if (calcType === 'foundation') {
-      resItems = [
-        { name: 'Товарный бетон М-350 (В25)', count: Math.round(area * 0.35 * 10) / 10, unit: 'м³', cost: Math.round(area * 0.35 * 24500) },
-        { name: 'Арматура А500С Ø12 мм', count: Math.round(area * 0.035 * 100) / 100, unit: 'тонн', cost: Math.round(area * 0.035 * 365000) },
-        { name: 'Вязальная проволока 1.2 мм', count: Math.round(area * 0.2), unit: 'кг', cost: Math.round(area * 0.2 * 850) }
+      baseItems = [
+        {
+          id: 'bom-concrete',
+          category: 'bulk',
+          image: '/images/products/bulk.jpg',
+          weightKg: 2400,
+          name: 'Товарный бетон',
+          count: Math.max(0.5, Math.round(area * 0.35 * 10) / 10),
+          unit: 'м³',
+          basePrice: 24500,
+          specs: {
+            econom: 'М-250 / М-300 (В22.5) прямой заказ с ближайшего РБУ',
+            standard: 'Товарный бетон М-350 (В25) с паспортом качества и миксером',
+            premium: 'М-400 (В30) П4 W8 F200 с гидрофобными присадками и бетононасосом',
+          },
+        },
+        {
+          id: 'bom-rebar',
+          category: 'metal',
+          image: '/images/products/metal.jpg',
+          weightKg: 1000,
+          name: 'Арматура А500С',
+          count: Math.max(0.1, Math.round(area * 0.035 * 100) / 100),
+          unit: 'тонн',
+          basePrice: 365000,
+          specs: {
+            econom: 'Ø10–12 мм (мерная/немерная длина со скидкой металлобазы)',
+            standard: 'Арматура А500С Ø12 мм ГОСТ 34028 (сертификат плавки)',
+            premium: 'А500С Ø14 мм сертифицированная (Арселор / НЛМК) + усиление углов',
+          },
+        },
+        {
+          id: 'bom-wire',
+          category: 'fasteners',
+          image: '/images/products/fasteners.jpg',
+          weightKg: 1,
+          name: 'Вязальная проволока 1.2 мм',
+          count: Math.max(1, Math.round(area * 0.2)),
+          unit: 'кг',
+          basePrice: 850,
+          specs: {
+            econom: 'Проволока ТО 1.2 мм в бухтах (без упаковки)',
+            standard: 'Отожжённая проволока 1.2 мм ГОСТ 3282 в катушках',
+            premium: 'Оцинкованная проволока 1.2 мм + фиксаторы защитного слоя',
+          },
+        },
       ];
+      tierAdvice = {
+        econom: 'Заказывайте бетон с ближайшего РБУ без бетононасоса (лоток) и берите немерную арматуру на перехлёст. Допустимо для лёгких пристроек и заборов.',
+        standard: 'Надёжный фундамент по СНиП РК: бетон М-350 (В25) с обязательным вибрированием, сертифицированная арматура А500С Ø12 и проверка осадки конуса.',
+        premium: 'Повышенная водонепроницаемость и запас прочности для многоэтажных или сложных грунтов: бетон W8 с пластификатором, Ø14 и фиксаторы арматуры.',
+      };
     } else {
-      resItems = [
-        { name: 'Цемент М500 Д0 (50 кг)', count: Math.round(area * 0.6), unit: 'мешков', cost: Math.round(area * 0.6 * 2450) },
-        { name: 'Песок мытый строительный', count: Math.round(area * 0.1 * 10) / 10, unit: 'м³', cost: Math.round(area * 0.1 * 5500) },
-        { name: 'Фиброволокно армирующее', count: Math.round(area * 0.05 * 10) / 10, unit: 'кг', cost: Math.round(area * 0.05 * 2200) }
+      baseItems = [
+        {
+          id: 'bom-cement',
+          category: 'cement',
+          image: '/images/products/cement.jpg',
+          weightKg: 50,
+          name: 'Цемент (мешок 50 кг)',
+          count: Math.max(1, Math.round(area * 0.6)),
+          unit: 'мешков',
+          basePrice: 2450,
+          specs: {
+            econom: 'Цемент М400 Д20 (прямой паллетный закуп)',
+            standard: 'Портландцемент М500 Д0 ГОСТ свежего помола',
+            premium: 'М500 Д0 + готовый выравнивающий состав / наливной пол',
+          },
+        },
+        {
+          id: 'bom-sand',
+          category: 'bulk',
+          image: '/images/products/bulk.jpg',
+          weightKg: 1500,
+          name: 'Песок строительный',
+          count: Math.max(0.5, Math.round(area * 0.1 * 10) / 10),
+          unit: 'м³',
+          basePrice: 5500,
+          specs: {
+            econom: 'Карьерный сеяный песок (без доп. промывки)',
+            standard: 'Мытый речной песок фракции 1.5–2.5 мм (без глины)',
+            premium: 'Кварцевый мытый песок фракционированный (в биг-бэгах)',
+          },
+        },
+        {
+          id: 'bom-fiber',
+          category: 'insulation',
+          image: '/images/products/insulation.jpg',
+          weightKg: 1,
+          name: 'Фиброволокно и пластификатор',
+          count: Math.max(0.5, Math.round(area * 0.05 * 10) / 10),
+          unit: 'кг',
+          basePrice: 2200,
+          specs: {
+            econom: 'Полипропиленовая фибра 12 мм (базовый расход 0.6 кг/м³)',
+            standard: 'Фиброволокно + пластификатор для тёплого пола',
+            premium: 'Микрофибра + демпферная лента + праймер глубокого проникновения',
+          },
+        },
       ];
+      tierAdvice = {
+        econom: 'Цемент М400 + карьерный песок самосвалом минимизируют бюджет. Обязательно увлажняйте стяжку первые 3 дня от трещин.',
+        standard: 'Мытый речной песок и М500 Д0 исключают усадку и пыление; фибра заменяет дорогостоящую сетку при толщине до 60 мм.',
+        premium: 'Максимальная ровность под ламинат/кварцвинил и идеальная теплоотдача для тёплого пола за счёт пластификатора, кварцевого песка и грунтовки.',
+      };
     }
 
-    const totalCost = resItems.reduce((acc, i) => acc + i.cost, 0);
+    const mult = { econom: 0.85, standard: 1, premium: 1.25 };
+    const resItems = baseItems.map((item) => {
+      const prices = {
+        econom: Math.round(item.basePrice * mult.econom),
+        standard: Math.round(item.basePrice * mult.standard),
+        premium: Math.round(item.basePrice * mult.premium),
+      };
+      const costs = {
+        econom: Math.round(item.count * prices.econom),
+        standard: Math.round(item.count * prices.standard),
+        premium: Math.round(item.count * prices.premium),
+      };
+      return {
+        ...item,
+        prices,
+        costs,
+        cost: costs.standard,
+      };
+    });
+
+    const totals = {
+      econom: resItems.reduce((s, i) => s + i.costs.econom, 0),
+      standard: resItems.reduce((s, i) => s + i.costs.standard, 0),
+      premium: resItems.reduce((s, i) => s + i.costs.premium, 0),
+    };
+
+    const tiers = [
+      {
+        key: 'econom',
+        badge: '−15% к рынку',
+        title: 'Дешёвое (Эконом)',
+        icon: '💸',
+        subtitle: 'Минимум затрат на черновые этапы',
+        advice: tierAdvice.econom,
+        total: totals.econom,
+      },
+      {
+        key: 'standard',
+        badge: 'Оптимальный выбор',
+        title: 'Среднее (Стандарт)',
+        icon: '⚖️',
+        subtitle: 'Баланс цены и качества по СНиП РК',
+        advice: tierAdvice.standard,
+        total: totals.standard,
+      },
+      {
+        key: 'premium',
+        badge: '+25% ресурс',
+        title: 'Качественное (Премиум)',
+        icon: '🏆',
+        subtitle: 'Топ-бренды и максимальная прочность',
+        advice: tierAdvice.premium,
+        total: totals.premium,
+      },
+    ];
 
     setAiBOMResult({
       area,
       calcType,
       items: resItems,
-      totalCost,
+      totalCost: totals.standard,
+      totals,
+      tiers,
       insights: [
         `✅ Расчёт произведен по нормам СНиП РК для объекта ${area} м².`,
         `📦 Резерв на подрезку и технологические потери: +5%.`,
         `🚚 Рекомендуемый транспорт для доставки всей партии: ${area > 80 ? 'Камаз 15т' : 'Валдай 5т'}.`
       ]
     });
-    showToast('✨ AI-Спецификация материалов успешно рассчитана!');
+    showToast('✨ AI-Спецификация и 3 стратегии закупа рассчитаны!');
   };
 
   const handleCheckoutSubmit = (e) => {
@@ -2366,11 +2565,17 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           <div className="mmp-ai-grid">
             <div className="mmp-ai-input-group">
               <label>Тип конструкции:</label>
-              <select value={calcType} onChange={e => setCalcType(e.target.value)}>
-                <option value="walls">🧱 Возведение стен (газоблок + клей)</option>
-                <option value="foundation">🏗️ Заливка монолитного фундамента</option>
-                <option value="screed">📐 Стяжка пола и выравнивание</option>
-              </select>
+              <MarketSelect
+                variant="field"
+                ariaLabel="Тип конструкции"
+                value={calcType}
+                options={[
+                  { value: 'walls', label: 'Возведение стен (газоблок + клей)', icon: '🧱' },
+                  { value: 'foundation', label: 'Заливка монолитного фундамента', icon: '🏗️' },
+                  { value: 'screed', label: 'Стяжка пола и выравнивание', icon: '📐' },
+                ]}
+                onChange={setCalcType}
+              />
             </div>
 
             <div className="mmp-ai-input-group">
@@ -2385,40 +2590,117 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           </div>
 
           <button className="mmp-ai-btn-calc" onClick={handleRunAiBOMCalc}>
-            ⚡ Рассчитать спецификацию материалов
+            ⚡ Рассчитать спецификацию и рекомендации
           </button>
 
           {aiBOMResult && (
-            <div style={{ marginTop: '1.5rem', background: 'rgba(10, 15, 30, 0.7)', padding: '1.25rem', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <h4 style={{ margin: '0 0 1rem 0', color: '#10b981' }}>
-                📦 Рекомендуемая ведомость материалов на {aiBOMResult.area} м²:
+            <div className="mmp-ai-result-wrap">
+              {/* 3 категории рекомендаций по закупу */}
+              <div className="mmp-ai-tiers-head">
+                <h4>💡 Рекомендации AI по закупу — выберите категорию:</h4>
+                <span>Нажмите на вариант, чтобы пересчитать ведомость</span>
+              </div>
+
+              <div className="mmp-ai-tiers-grid" role="radiogroup" aria-label="Категория закупа">
+                {(aiBOMResult.tiers || []).map((t) => {
+                  const active = bomTier === t.key;
+                  return (
+                    <button
+                      key={t.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={`mmp-ai-tier-card is-${t.key} ${active ? 'active' : ''}`}
+                      onClick={() => setBomTier(t.key)}
+                    >
+                      <div className="mmp-ai-tier-top">
+                        <span className="mmp-ai-tier-icon" aria-hidden="true">{t.icon}</span>
+                        <span className="mmp-ai-tier-badge">{t.badge}</span>
+                      </div>
+                      <strong className="mmp-ai-tier-title">{t.title}</strong>
+                      <span className="mmp-ai-tier-sub">{t.subtitle}</span>
+                      <div className="mmp-ai-tier-price">{fmtPrice(t.total)}</div>
+                      <p className="mmp-ai-tier-advice">{t.advice}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <h4 style={{ margin: '0.5rem 0 0.85rem 0', color: '#10b981' }}>
+                📦 Рекомендуемая ведомость материалов на {aiBOMResult.area} м² ({(aiBOMResult.tiers || []).find(t => t.key === bomTier)?.title || 'Среднее'}):
               </h4>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
-                {aiBOMResult.items.map((it, idx) => (
-                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.03)', padding: '10px 14px', borderRadius: '8px' }}>
-                    <div>
-                      <strong>{it.name}</strong>
-                      <div style={{ fontSize: '0.8rem', color: '#a39cc2' }}>Количество: {it.count} {it.unit}</div>
+                {aiBOMResult.items.map((it, idx) => {
+                  const rowCost = it.costs?.[bomTier] ?? it.cost;
+                  const unitPrice = it.prices?.[bomTier];
+                  const specText = it.specs?.[bomTier];
+                  return (
+                    <div key={idx} className="mmp-ai-bom-row">
+                      <div>
+                        <strong>{it.name}</strong>
+                        <div className="mmp-ai-bom-qty">
+                          Количество: {it.count} {it.unit}
+                          {unitPrice ? ` · ~${fmtPrice(unitPrice)} / ${it.unit}` : ''}
+                        </div>
+                        {specText && <div className="mmp-ai-bom-spec">✓ {specText}</div>}
+                      </div>
+                      <strong className="mmp-ai-bom-cost">{fmtPrice(rowCost)}</strong>
                     </div>
-                    <strong style={{ color: '#10b981', fontSize: '1.1rem' }}>{fmtPrice(it.cost)}</strong>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1rem' }}>
+              {Array.isArray(aiBOMResult.insights) && (
+                <ul className="mmp-ai-insights">
+                  {aiBOMResult.insights.map((line, i) => <li key={i}>{line}</li>)}
+                </ul>
+              )}
+
+              <div className="mmp-ai-footer">
                 <div>
-                  <span style={{ color: '#a39cc2' }}>Ориентировочный бюджет:</span>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#b9a4ff' }}>{fmtPrice(aiBOMResult.totalCost)}</div>
+                  <span style={{ color: '#a39cc2' }}>Ориентировочный бюджет ({(aiBOMResult.tiers || []).find(t => t.key === bomTier)?.title}):</span>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#b9a4ff' }}>
+                    {fmtPrice(aiBOMResult.totals?.[bomTier] ?? aiBOMResult.totalCost)}
+                  </div>
                 </div>
 
                 <button 
                   className="mmp-btn-add-cart"
                   onClick={() => {
-                    showToast('🛒 Все рассчитанные позиции добавлены в корзину!');
+                    const tierLabel = (aiBOMResult.tiers || []).find((t) => t.key === bomTier)?.title || bomTier;
+                    const newItems = aiBOMResult.items.map((it, idx) => {
+                      const price = it.prices?.[bomTier] ?? Math.round((it.cost || 0) / Math.max(1, it.count));
+                      return {
+                        id: `${it.id || `bom-${idx}`}-${bomTier}`,
+                        title: `${it.name} (${tierLabel})`,
+                        supplier: `AI-Спецификация QazGost · ${tierLabel}`,
+                        city: selectedCity === 'all' ? 'Вся РК' : selectedCity,
+                        price,
+                        unit: it.unit,
+                        category: it.category || 'cement',
+                        image: it.image || '/images/products/cement.jpg',
+                        weightKg: it.weightKg || 20,
+                        count: it.count,
+                      };
+                    });
+                    setCart((prev) => {
+                      const map = new Map(prev.map((c) => [c.id, { ...c }]));
+                      for (const item of newItems) {
+                        const cur = map.get(item.id);
+                        if (cur) {
+                          cur.count = Math.round((cur.count + item.count) * 100) / 100;
+                        } else {
+                          map.set(item.id, item);
+                        }
+                      }
+                      return Array.from(map.values());
+                    });
+                    setSelectedCartIds((prev) => Array.from(new Set([...prev, ...newItems.map((x) => x.id)])));
+                    showToast(`🛒 Спецификация (${tierLabel}) добавлена в корзину!`);
                     openCartPage();
                   }}
-                  style={{ padding: '10px 20px' }}
+                  style={{ padding: '12px 22px' }}
                 >
                   🛒 Добавить всю спецификацию в заказ
                 </button>
