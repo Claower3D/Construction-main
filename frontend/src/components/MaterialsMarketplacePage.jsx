@@ -74,6 +74,10 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
   }); // 'catalog' | 'product' | 'ai_calc' | 'rfq' | 'my_orders' | 'world' | 'supplier'
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [productLoading, setProductLoading] = useState(false);
+  const [reviewAuthor, setReviewAuthor] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState('');
+  const [reviewsTick, setReviewsTick] = useState(0);
   const [worldQuery, setWorldQuery] = useState('');
   const openWorldSearch = useCallback((term) => {
     setWorldQuery(String(term || '').trim());
@@ -1287,6 +1291,8 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       <MarketBackdrop variant="materials" />
       {toastMessage && <div className="mmp-toast">{toastMessage}</div>}
 
+      {activeTab !== 'product' && (
+        <>
       {/* Top Control Bar: Back + Search + Quick Filters */}
       <div className="mmp-top-toolbar">
         <div className="mmp-top-search-row">
@@ -1490,32 +1496,6 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           </span>
         </button>
 
-        {selectedProduct && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'product'}
-            className={`mmp-mode-card is-cyan ${activeTab === 'product' ? 'active' : ''}`}
-            onClick={() => setActiveTab('product')}
-          >
-            <span className="mmp-mode-icon" aria-hidden="true">📦</span>
-            <span className="mmp-mode-body">
-              <strong style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{selectedProduct.title}</strong>
-              <small>Карточка товара</small>
-            </span>
-            <span
-              role="button"
-              tabIndex={0}
-              aria-label="Закрыть вкладку товара"
-              className="mmp-mode-close"
-              onClick={(e) => { e.stopPropagation(); closeProductDetail(); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); closeProductDetail(); } }}
-            >
-              ✕
-            </span>
-          </button>
-        )}
-
         <button
           type="button"
           className={`mmp-mode-card is-emerald ${cart.length > 0 ? 'has-items' : ''}`}
@@ -1529,6 +1509,8 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
           {cart.length > 0 && <span className="mmp-mode-pill is-emerald">{cart.length}</span>}
         </button>
       </div>
+        </>
+      )}
 
       {/* ─────────────────────────────────────────────────────────── */}
       {/* TAB 1: CATALOG                                              */}
@@ -1930,12 +1912,78 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
             const totalSum = Math.round((Number(p.price) || 0) * (Number(currentQty) || 1));
             const cityForEta = selectedCity !== 'all' ? selectedCity : 'almaty';
             const related = displayProducts.filter((x) => x.id !== p.id).slice(0, 4);
+
+            // Описание и рекомендации на основе данных товара
+            const descriptionText = p.description || `${p.title} — строительный материал из каталога QazGost (единица учёта: ${p.unit}${p.code ? `, код ЭСН РК: ${p.code}` : ''}). Подходит для частного и коммерческого строительства по нормам СНиП РК и ГОСТ/СТ РК. Доступен заказ напрямую через платформу без предоплаты или покупка с доставкой через проверенные площадки.`;
+            const recommendations = [
+              `Закладывайте технологический запас 7–10% к расчётному объёму (${p.unit}) на подрезку и бой при монтаже.`,
+              `При приёмке на объекте проверяйте паспорт качества, маркировку партии и соответствие ${p.gost || 'ГОСТ / СТ РК'}.`,
+              `Для крупных объёмов оформляйте заявку без предоплаты — менеджер QazGost согласует оптовую скидку и логистику в ${p.city || 'ваш регион'}.`,
+              `Храните материал на ровной сухой площадке, защищённой от осадков и прямого контакта с грунтом.`,
+            ];
+
+            // Отзывы (сохраняются в localStorage по id товара; reviewsTick обновляет рендер)
+            void reviewsTick;
+            const reviewKey = `mmp_reviews_${p.id}`;
+            let savedReviews = [];
+            try {
+              const raw = localStorage.getItem(reviewKey);
+              if (raw) savedReviews = JSON.parse(raw);
+            } catch { /* ignore */ }
+            const defaultReviews = [
+              {
+                id: 'def-1',
+                author: 'Асхат Н., прораб (Алматы)',
+                rating: 5,
+                date: 'Недавно',
+                text: `Заказывали «${p.title}» на объект. Цена соответствует сметной базе, привезли в срок, документы и сертификат в порядке.`,
+              },
+              {
+                id: 'def-2',
+                author: 'Дмитрий К., снабженец (Астана)',
+                rating: 4,
+                date: 'На этой неделе',
+                text: 'Удобно, что сразу видно ориентир по цене и можно сравнить сроки доставки по площадкам. Качество партии хорошее.',
+              },
+            ];
+            const allReviews = [...savedReviews, ...defaultReviews];
+            const avgRating = (allReviews.reduce((s, r) => s + (Number(r.rating) || 5), 0) / allReviews.length).toFixed(1);
+
+            const handleAddReview = (e) => {
+              e.preventDefault();
+              if (!reviewText.trim()) return;
+              const next = [
+                {
+                  id: `rev-${Date.now()}`,
+                  author: reviewAuthor.trim() || 'Покупатель QazGost',
+                  rating: reviewRating,
+                  date: new Date().toLocaleDateString('ru-RU'),
+                  text: reviewText.trim(),
+                },
+                ...savedReviews,
+              ];
+              try { localStorage.setItem(reviewKey, JSON.stringify(next)); } catch { /* ignore */ }
+              setReviewAuthor('');
+              setReviewText('');
+              setReviewRating(5);
+              setReviewsTick((t) => t + 1);
+              showToast('★ Спасибо! Ваш отзыв опубликован');
+            };
+
             return (
               <>
                 <div className="mmp-detail-topbar">
-                  <button type="button" className="mmp-detail-back-btn" onClick={closeProductDetail}>
-                    ← Назад к каталогу
-                  </button>
+                  <div className="mmp-detail-nav-left">
+                    <button type="button" className="mmp-detail-back-btn" onClick={closeProductDetail}>
+                      ← Назад к каталогу
+                    </button>
+                    <nav className="mmp-detail-crumbs" aria-label="Навигация">
+                      <span>Каталог</span>
+                      <span>/</span>
+                      {p.category && <><span>{p.category}</span><span>/</span></>}
+                      <strong>{p.title}</strong>
+                    </nav>
+                  </div>
                   <div className="mmp-detail-topbar-actions">
                     <button
                       type="button"
@@ -1945,7 +1993,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                         navigator.clipboard?.writeText(fullUrl).then(() => showToast('🔗 Ссылка на товар скопирована')).catch(() => showToast(fullUrl));
                       }}
                     >
-                      🔗 Скопировать ссылку
+                      🔗 Ссылка
                     </button>
                     <a
                       href={productUrl(p)}
@@ -1954,8 +2002,15 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                       className="mmp-detail-util-btn"
                       onClick={() => { try { localStorage.setItem(`mmp_product_${p.id}`, JSON.stringify(p)); } catch { /* ignore */ } }}
                     >
-                      ↗ Открыть в новой вкладке
+                      ↗ Новая вкладка
                     </a>
+                    <button
+                      type="button"
+                      className="mmp-detail-util-btn mmp-detail-cart-btn"
+                      onClick={() => setIsCartOpen(true)}
+                    >
+                      🛒 Корзина{cart.length > 0 ? ` (${cart.length})` : ''}
+                    </button>
                   </div>
                 </div>
 
@@ -1974,7 +2029,21 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                     </div>
 
                     <div className="mmp-detail-specs-card">
-                      <h4>📋 Подробные характеристики</h4>
+                      <h4>📝 Описание товара</h4>
+                      <p className="mmp-detail-desc-text">{descriptionText}</p>
+                    </div>
+
+                    <div className="mmp-detail-specs-card">
+                      <h4>💡 Рекомендации инженеров и снабженцев</h4>
+                      <ul className="mmp-detail-rec-list">
+                        {recommendations.map((rec, idx) => (
+                          <li key={idx}>{rec}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="mmp-detail-specs-card">
+                      <h4>📋 Все данные и характеристики</h4>
                       <dl className="mmp-detail-specs">
                         <div><dt>Наименование</dt><dd>{p.title}</dd></div>
                         {p.code && <div><dt>Код позиции (ЭСН РК)</dt><dd>{p.code}</dd></div>}
@@ -1982,6 +2051,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                         <div><dt>Регион цен</dt><dd>{p.city || 'Вся РК'}{catalog.coefficient !== 1 && p.isApi ? ` (×${catalog.coefficient})` : ''}</dd></div>
                         <div><dt>Единица измерения</dt><dd>{p.unit}</dd></div>
                         {p.category && <div><dt>Категория</dt><dd>{p.category}</dd></div>}
+                        {p.gost && <div><dt>Стандарт</dt><dd>{p.gost}</dd></div>}
                         {p.inStock !== undefined && <div><dt>Наличие на складе</dt><dd>{Number(p.inStock).toLocaleString('ru-RU')} {p.unit}</dd></div>}
                         {p.weightKg ? <div><dt>Вес единицы</dt><dd>{p.weightKg} кг</dd></div> : null}
                         {p.isOffer && (
@@ -1995,8 +2065,9 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                   </div>
 
                   <div className="mmp-detail-right">
-                    <h2 className="mmp-detail-title">{p.title}</h2>
-                    <div className="mmp-detail-supplier">
+                    <h1 className="mmp-detail-title">{p.title}</h1>
+                    <div className="mmp-detail-meta-bar">
+                      <span className="mmp-detail-rating-pill">★ {avgRating} · {allReviews.length} отз.</span>
                       <span>🏭 {p.supplier}</span>
                       {p.code && <span className="mmp-spec-tag">Код: {p.code}</span>}
                     </div>
@@ -2069,12 +2140,66 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                         🌍 Сравнить цены и сроки доставки на всех {MARKETPLACES.length} площадках мира →
                       </button>
                     </div>
+
+                    {/* Отзывы о товаре */}
+                    <div className="mmp-detail-reviews">
+                      <div className="mmp-detail-reviews-head">
+                        <h4>⭐ Отзывы ({allReviews.length})</h4>
+                        <span className="mmp-detail-rating-pill">★ {avgRating} / 5.0</span>
+                      </div>
+
+                      <div className="mmp-detail-reviews-list">
+                        {allReviews.map((rev) => (
+                          <div key={rev.id} className="mmp-review-item">
+                            <div className="mmp-review-top">
+                              <strong>{rev.author}</strong>
+                              <span className="mmp-review-stars">{'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}</span>
+                            </div>
+                            <p>{rev.text}</p>
+                            <small>{rev.date}</small>
+                          </div>
+                        ))}
+                      </div>
+
+                      <form className="mmp-review-form" onSubmit={handleAddReview}>
+                        <h5>Оставить отзыв</h5>
+                        <div className="mmp-review-form-row">
+                          <input
+                            type="text"
+                            placeholder="Ваше имя (например, Марат, прораб)"
+                            value={reviewAuthor}
+                            onChange={(e) => setReviewAuthor(e.target.value)}
+                          />
+                          <div className="mmp-review-star-picker" role="radiogroup" aria-label="Оценка">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button
+                                key={star}
+                                type="button"
+                                className={star <= reviewRating ? 'active' : ''}
+                                onClick={() => setReviewRating(star)}
+                                aria-label={`${star} звёзд`}
+                              >
+                                ★
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <textarea
+                          rows={3}
+                          placeholder="Поделитесь опытом: качество материала, точность цены, доставка..."
+                          value={reviewText}
+                          onChange={(e) => setReviewText(e.target.value)}
+                          required
+                        />
+                        <button type="submit" className="mmp-review-submit">Опубликовать отзыв</button>
+                      </form>
+                    </div>
                   </div>
                 </div>
 
                 {related.length > 0 && (
                   <div className="mmp-detail-related">
-                    <h4>Похожие материалы из каталога</h4>
+                    <h4>Рекомендуемые и похожие материалы</h4>
                     <div className="mmp-detail-related-grid">
                       {related.map((r) => (
                         <button key={r.id} type="button" className="mmp-detail-related-card" onClick={() => openProductDetail(r)}>

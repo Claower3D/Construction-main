@@ -1973,3 +1973,222 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Product Detail: Breadcrumbs, Description, Recommendations, Reviews */
+.mmp-detail-nav-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mmp-detail-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #9e96bd;
+  font-size: 0.82rem;
+}
+
+.mmp-detail-crumbs strong {
+  color: #ece9f8;
+  font-weight: 700;
+}
+
+.mmp-detail-cart-btn {
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #6ee7b7 !important;
+}
+
+.mmp-detail-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: #b7b0d6;
+  font-size: 0.9rem;
+}
+
+.mmp-detail-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(242, 184, 75, 0.16);
+  border: 1px solid rgba(242, 184, 75, 0.4);
+  color: #f2b84b;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.mmp-detail-desc-text {
+  margin: 0;
+  color: #d6d0ed;
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.mmp-detail-rec-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  color: #d6d0ed;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.mmp-detail-rec-list li::marker {
+  color: #2dd4bf;
+}
+
+.mmp-detail-reviews {
+  padding: 20px 22px;
+  border-radius: 18px;
+  border: 1px solid rgba(189, 178, 230, 0.18);
+  background: rgba(20, 17, 44, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mmp-detail-reviews-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mmp-detail-reviews-head h4 {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.mmp-detail-reviews-list {
+  display: grid;
+  gap: 10px;
+}
+
+.mmp-review-item {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(189, 178, 230, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mmp-review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.mmp-review-top strong {
+  color: #fff;
+  font-size: 0.88rem;
+}
+
+.mmp-review-stars {
+  color: #f2b84b;
+  letter-spacing: 1px;
+  font-size: 0.9rem;
+}
+
+.mmp-review-item p {
+  margin: 0 0 6px;
+  color: #d6d0ed;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.mmp-review-item small {
+  color: #8f88b0;
+  font-size: 0.76rem;
+}
+
+.mmp-review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(189, 178, 230, 0.14);
+}
+
+.mmp-review-form h5 {
+  margin: 0;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.mmp-review-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.mmp-review-form input,
+.mmp-review-form textarea {
+  flex: 1 1 200px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(189, 178, 230, 0.2);
+  background: rgba(10, 14, 28, 0.75);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  outline: none;
+}
+
+.mmp-review-form input:focus,
+.mmp-review-form textarea:focus {
+  border-color: rgba(242, 184, 75, 0.55);
+}
+
+.mmp-review-star-picker {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.mmp-review-star-picker button {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.25);
+  font-size: 1.35rem;
+  cursor: pointer;
+  padding: 0 2px;
+  transition: color 0.14s ease, transform 0.14s ease;
+}
+
+.mmp-review-star-picker button.active,
+.mmp-review-star-picker button:hover {
+  color: #f2b84b;
+  transform: scale(1.1);
+}
+
+.mmp-review-submit {
+  align-self: flex-start;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(242, 184, 75, 0.5);
+  background: linear-gradient(135deg, rgba(242, 184, 75, 0.25), rgba(167, 139, 250, 0.2));
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mmp-review-submit:hover {
+  filter: brightness(1.1);
+}
