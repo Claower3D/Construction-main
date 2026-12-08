@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { PAYMENTS_NOTE, noPrepaymentLabel } from '../services/walletEngine';
 import { createPlatformOrder } from '../services/orderSyncService';
 import { localDateKey, authHeaders, jsonAuthHeaders, getAuthToken, responseError, getStoredCurrentUser } from '../services/platformUtils';
@@ -8,31 +9,6 @@ import MarketBackdrop from './MarketBackdrop';
 import MarketSelect from './MarketSelect';
 import { FleetPanel, BookingsPanel, equipmentPlaceholder } from './EquipmentAccountPanels';
 import './marketplace-lux.css';
-import { MACHINE_GROUPS, guessMachineGroup } from './vip/vipSchedule';
-import { MachineArt } from './vip/VipVisuals';
-
-// Подгруппы техники — те же, что в модуле «Строительство зданий» (краны, манипуляторы, автовышки…),
-// и ещё несколько для видов техники, которых там нет.
-const MARKET_GROUPS = [
-  ...MACHINE_GROUPS.filter((g) => g.id !== 'other').map((g) => ({ ...g, art: g.id })),
-  { id: 'loader', label: 'Погрузчики', art: 'earth' },
-  { id: 'road', label: 'Дорожная техника', art: 'earth' },
-  { id: 'concrete', label: 'Бетонная техника', art: 'truck' },
-  { id: 'drill', label: 'Буровая техника', art: 'other' },
-  { id: 'power', label: 'Генераторы и энергетика', art: 'other' },
-  { id: 'other', label: 'Прочая техника', art: 'other' },
-];
-function marketGroup(item) {
-  const name = String(item.title || item.name || '').toLowerCase();
-  if (/погрузчик/.test(name) && !/экскаватор-погрузчик/.test(name)) return 'loader';
-  if (/бетон|миксер|раствор/.test(name)) return 'concrete';
-  if (/бур|ямобур/.test(name)) return 'drill';
-  if (/каток|грейдер|асфальт|фрез/.test(name)) return 'road';
-  if (/генератор|компрессор|электростанц|дгу/.test(name)) return 'power';
-  const g = guessMachineGroup(name);
-  if (g !== 'other') return g;
-  return ['loader', 'road', 'concrete', 'drill', 'power'].includes(item.category) ? item.category : item.category === 'lift' ? 'crane' : item.category === 'transport' ? 'truck' : item.category === 'earth' ? 'earth' : 'other';
-}
 
 // ── Спецтехника с сервера: GET /api/v1/equipment?category=&city=&q= ──
 const EQ_CATEGORY_API = { earth: 'землерой', lift: 'грузоподъ', loader: 'погруз', road: 'дорож', concrete: 'бетон', transport: 'самосвал', drill: 'буров', power: 'энерг' };
@@ -98,7 +74,17 @@ function mapServerEquipment(e) {
 }
 
 export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
-  const [activeTab, setActiveTab] = useState('marketplace');
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('item') ? 'detail' : 'marketplace';
+    } catch { return 'marketplace'; }
+  });
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [itemLoading, setItemLoading] = useState(false);
+  const [reviewAuthor, setReviewAuthor] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState('');
+  const [reviewsTick, setReviewsTick] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [tariff, setTariff] = useState('all'); // 'all' | 'hourly' | 'shift' | 'trip'
@@ -137,25 +123,66 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
   }, [searchQuery]);
   
   const [toastMessage, setToastMessage] = useState(null);
+  const [showAllCats, setShowAllCats] = useState(true);
 
-  const topTabs = [
-    { id: 'marketplace', label: '🏪 Маркетплейс' },
-    { id: 'fleet', label: '🚜 Мой парк' },
-    { id: 'ads', label: '📥 Заявки на технику' },
-    { id: 'rentals', label: '📦 Мои аренды' }
-  ];
+  const equipmentCategories = useMemo(() => ([
+    { id: 'all', name: 'Вся техника', sub: 'Экскаваторы, краны, катки', img: '/equipment-icons/all.webp' },
+    { id: 'earth', name: 'Землеройная', sub: 'Экскаваторы, бульдозеры', img: '/equipment-icons/earth.webp' },
+    { id: 'lift', name: 'Краны и подъём', sub: 'Автокраны, вышки, КМУ', img: '/equipment-icons/lift.webp' },
+    { id: 'loader', name: 'Погрузчики', sub: 'Фронтальные, мини, телескопы', img: '/equipment-icons/loader.webp' },
+    { id: 'road', name: 'Дорожная', sub: 'Катки, грейдеры, фрезы', img: '/equipment-icons/road.webp' },
+    { id: 'concrete', name: 'Бетон и раствор', sub: 'Бетононасосы, миксеры', img: '/equipment-icons/concrete.webp' },
+    { id: 'transport', name: 'Самосвалы', sub: 'Самосвалы, тягачи, тралы', img: '/equipment-icons/transport.webp' },
+    { id: 'drill', name: 'Буровая', sub: 'Ямобуры, сваебойные', img: '/equipment-icons/drill.webp' },
+    { id: 'power', name: 'Энергетика', sub: 'ДГУ, генераторы, компрессоры', img: '/equipment-icons/power.webp' },
+  ]), []);
 
-  const categoryChips = [
-    { id: 'all', label: '🪄 Все категории' },
-    { id: 'earth', label: '⛏️ Землеройная' },
-    { id: 'lift', label: '🏗️ Подъёмная' },
-    { id: 'loader', label: '🚜 Погрузчики' },
-    { id: 'road', label: '🛣️ Дорожная' },
-    { id: 'concrete', label: '🧱 Бетон/раствор' },
-    { id: 'transport', label: '🚚 Транспорт' },
-    { id: 'drill', label: '⛑️ Буровая' },
-    { id: 'power', label: '⚡ Энергетика' }
-  ];
+  const categorySelectOptions = useMemo(() => (
+    equipmentCategories.map((c) => ({
+      value: c.id,
+      label: c.name,
+      img: c.img,
+    }))
+  ), [equipmentCategories]);
+
+  const sortOptions = useMemo(() => ([
+    { value: 'popular', label: 'Сначала новые', icon: '⚡' },
+    { value: 'price_asc', label: 'Сначала дешевле', icon: '📉' },
+    { value: 'price_desc', label: 'Сначала дороже', icon: '📈' },
+    { value: 'rating_desc', label: 'По рейтингу', icon: '★' },
+  ]), []);
+
+  const itemUrl = useCallback((it) => {
+    if (!it) return '/equipment';
+    const params = new URLSearchParams();
+    params.set('item', String(it.id));
+    if (it.title) params.set('q', String(it.title));
+    return `/equipment?${params.toString()}`;
+  }, []);
+
+  const openEquipmentDetail = useCallback((it) => {
+    if (!it) return;
+    try { localStorage.setItem(`em_item_${it.id}`, JSON.stringify(it)); } catch { /* ignore */ }
+    setSelectedItem(it);
+    setActiveTab('detail');
+    try {
+      const nextUrl = itemUrl(it);
+      if (window.location.pathname === '/equipment') {
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch { /* ignore */ }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [itemUrl]);
+
+  const closeEquipmentDetail = useCallback(() => {
+    setSelectedItem(null);
+    setActiveTab('marketplace');
+    try {
+      if (window.location.pathname === '/equipment' && window.location.search) {
+        window.history.replaceState({}, '', '/equipment');
+      }
+    } catch { /* ignore */ }
+  }, []);
 
   const fullEquipmentList = [
     // Землеройная (earth)
@@ -745,6 +772,40 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
     return [...formattedCustom, ...fullEquipmentList.map(e => ({ ...e, isDemo: true, distanceKm: null }))];
   }, [customList, eqApiMode, eqApi.items]);
 
+  // Если открыли карточку спецтехники по URL /equipment?item=... (в т.ч. в новой вкладке)
+  useEffect(() => {
+    let params;
+    try { params = new URLSearchParams(window.location.search); } catch { return; }
+    const itemId = params.get('item');
+    if (!itemId) return;
+    // 1. Кэш из localStorage
+    try {
+      const cached = localStorage.getItem(`em_item_${itemId}`);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.id) {
+          setSelectedItem(parsed);
+          setActiveTab('detail');
+          return;
+        }
+      }
+    } catch { /* ignore */ }
+    // 2. Поиск среди уже загруженных (API или демо)
+    const hit = combinedEquipment.find((x) => String(x.id) === String(itemId));
+    if (hit) {
+      setSelectedItem(hit);
+      setActiveTab('detail');
+      return;
+    }
+    if (eqApi.status === 'loading') {
+      setItemLoading(true);
+      setActiveTab('detail');
+      return;
+    }
+    setItemLoading(false);
+    setActiveTab('marketplace');
+  }, [combinedEquipment, eqApi.status]);
+
   // Real-time Dynamic Filtering Engine
   const filteredEquipment = useMemo(() => {
     return combinedEquipment.filter(item => {
@@ -798,16 +859,6 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
       return 0;
     });
   }, [combinedEquipment, searchQuery, category, tariff, location, freeToday, withOperator, delivery, priceMax, sortBy]);
-
-  // Подгруппы: вся найденная техника разложена по разделам; нажатие на подгруппу оставляет только её
-  const [eqGroup, setEqGroup] = useState('all');
-  const eqGroups = useMemo(() => {
-    const by = {};
-    filteredEquipment.forEach((it) => { const g = marketGroup(it); (by[g] = by[g] || []).push(it); });
-    return MARKET_GROUPS.filter((g) => by[g.id]).map((g) => ({ ...g, items: by[g.id] }));
-  }, [filteredEquipment]);
-  const activeGroup = eqGroups.some((g) => g.id === eqGroup) ? eqGroup : 'all';
-  const eqSections = activeGroup === 'all' ? eqGroups : eqGroups.filter((g) => g.id === activeGroup);
 
   const handlePlaceSubmit = async (e) => {
     e.preventDefault();
@@ -874,71 +925,176 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
         </div>
       )}
 
-      {!hideHeader && (
-        <div className="em-header" style={{ padding: '0.85rem 1.25rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-          {onBack && (
-            <button 
-              onClick={onBack}
-              style={{
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-                color: '#fff',
-                padding: '0.5rem 1rem',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                fontSize: '0.9rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                whiteSpace: 'nowrap'
-              }}
-              title="Назад"
-            >
-              ← Назад
-            </button>
-          )}
-          <div className="em-tabs" style={{ margin: 0 }}>
-            {topTabs.map(tab => (
-              <button 
-                key={tab.id}
-                className={`em-tab ${activeTab === tab.id ? 'active' : ''}`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                {tab.label}
+      {activeTab !== 'detail' && (
+        <>
+          {/* Top Control Bar: Back + Search + Quick Filters in ONE row */}
+          <div className="em-top-toolbar">
+            {!hideHeader && onBack && (
+              <button className="em-back-btn" onClick={onBack} title="Назад к дашборду">
+                <span>←</span>
+                <span>Назад</span>
               </button>
-            ))}
-          </div>
-        </div>
-      )}
+            )}
+            <div className="em-search-bar">
+              <span className="search-icon">🔍</span>
+              <input
+                type="text"
+                aria-label="Поиск спецтехники"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (activeTab !== 'marketplace') setActiveTab('marketplace');
+                }}
+                placeholder="Искать по спецтехнике, модели или характеристикам (Hitachi, 25т)..."
+              />
+              {searchQuery && (
+                <button type="button" className="em-search-clear" onClick={() => setSearchQuery('')}>✕</button>
+              )}
+              <span className="search-results-count" aria-live="polite">
+                {eqApi.status === 'loading' ? 'Поиск…' : filteredEquipment.length.toLocaleString('ru-RU')}
+              </span>
+            </div>
 
-      {activeTab === 'marketplace' && !hideHeader && (
-        <section className="mk-hero mk-hero--equipment" aria-labelledby="mk-eq-title">
-          <div className="mk-hero-copy">
-            <h2 id="mk-eq-title">Аренда спецтехники</h2>
-            <p>Экскаваторы, краны, самосвалы и бетононасосы по сменам и часам. Бронь без предоплаты: дату резервирует владелец, оплату вы согласуете с ним напрямую.</p>
+            <div className="wb-quick-filter-strip em-inline-filters">
+              <button
+                className={`wb-filter-chip ${isFilterOpen ? 'active' : ''}`}
+                onClick={() => {
+                  if (activeTab !== 'marketplace') setActiveTab('marketplace');
+                  setIsFilterOpen(!isFilterOpen);
+                }}
+              >
+                <span>🎛️ Фильтры</span>
+                {(category !== 'all' || tariff !== 'all' || location !== 'all' || freeToday || withOperator) && (
+                  <span className="wb-active-dot" style={{ color: '#b9a4ff' }}>●</span>
+                )}
+              </button>
+
+              <MarketSelect
+                ariaLabel="Город"
+                icon="📍"
+                value={location}
+                options={[
+                  { value: 'all', label: 'Все города' },
+                  ...EQ_CITIES.map((c) => ({ value: c, label: c })),
+                ]}
+                searchable
+                searchPlaceholder="Найти город…"
+                onChange={(val) => { setLocation(val); if (activeTab !== 'marketplace') setActiveTab('marketplace'); }}
+              />
+
+              <MarketSelect
+                ariaLabel="Тариф"
+                icon="⏱️"
+                value={tariff}
+                options={[
+                  { value: 'all', label: 'Все тарифы' },
+                  { value: 'hourly', label: 'Почасовая' },
+                  { value: 'shift', label: 'Посменная' },
+                  { value: 'trip', label: 'За рейс' },
+                ]}
+                onChange={(val) => { setTariff(val); if (activeTab !== 'marketplace') setActiveTab('marketplace'); }}
+              />
+
+              <MarketSelect
+                ariaLabel="Сортировка"
+                icon="⇅"
+                value={sortBy}
+                align="right"
+                options={sortOptions}
+                onChange={(val) => { setSortBy(val); if (activeTab !== 'marketplace') setActiveTab('marketplace'); }}
+              />
+            </div>
           </div>
-          <dl className="mk-hero-stats">
-            <div><dt>объявлений</dt><dd className="qg-num">{filteredEquipment.length}</dd></div>
-            <div><dt>оплата</dt><dd>владельцу</dd></div>
-            <div><dt>доставка</dt><dd>на объект</dd></div>
-          </dl>
-        </section>
+
+          {!hideHeader && (
+            <section className="mk-hero mk-hero--equipment" aria-labelledby="mk-eq-title">
+              <div className="mk-hero-copy">
+                <h2 id="mk-eq-title">Аренда спецтехники</h2>
+                <p>Экскаваторы, краны, самосвалы и бетононасосы по сменам и часам. Бронь без предоплаты: дату резервирует владелец, оплату вы согласуете с ним напрямую.</p>
+              </div>
+              <dl className="mk-hero-stats">
+                <div><dt>объявлений</dt><dd className="qg-num">{filteredEquipment.length}</dd></div>
+                <div><dt>оплата</dt><dd>владельцу</dd></div>
+                <div><dt>доставка</dt><dd>на объект</dd></div>
+              </dl>
+            </section>
+          )}
+
+          {/* Navigation Tickets with 3D Icons */}
+          <div className="em-mode-grid" role="tablist" aria-label="Разделы аренды спецтехники">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'marketplace'}
+              className={`em-mode-card is-gold ${activeTab === 'marketplace' ? 'active' : ''}`}
+              onClick={() => setActiveTab('marketplace')}
+            >
+              <span className="em-mode-icon" aria-hidden="true"><img src="/equipment-icons/all.webp" alt="" className="em-mode-icon3d" draggable="false" /></span>
+              <span className="em-mode-body">
+                <strong>Маркетплейс</strong>
+                <small>По сменам и часам</small>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'fleet'}
+              className={`em-mode-card is-cyan ${activeTab === 'fleet' ? 'active' : ''}`}
+              onClick={() => setActiveTab('fleet')}
+            >
+              <span className="em-mode-icon" aria-hidden="true"><img src="/vip-icons/machines.webp" alt="" className="em-mode-icon3d" draggable="false" /></span>
+              <span className="em-mode-body">
+                <strong>Мой парк</strong>
+                <small>Управление техникой</small>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'ads'}
+              className={`em-mode-card is-violet ${activeTab === 'ads' ? 'active' : ''}`}
+              onClick={() => setActiveTab('ads')}
+            >
+              <span className="em-mode-icon" aria-hidden="true"><img src="/vip-icons/lots.webp" alt="" className="em-mode-icon3d" draggable="false" /></span>
+              <span className="em-mode-body">
+                <strong>Заявки на технику</strong>
+                <small>Входящие брони</small>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'rentals'}
+              className={`em-mode-card is-amber ${activeTab === 'rentals' ? 'active' : ''}`}
+              onClick={() => setActiveTab('rentals')}
+            >
+              <span className="em-mode-icon" aria-hidden="true"><img src="/vip-icons/docs.webp" alt="" className="em-mode-icon3d" draggable="false" /></span>
+              <span className="em-mode-body">
+                <strong>Мои аренды</strong>
+                <small>История и статусы</small>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="em-mode-card is-emerald"
+              onClick={() => { setPlaceError(null); setShowPlaceModal(true); }}
+            >
+              <span className="em-mode-icon" aria-hidden="true"><img src="/vip-icons/upload.webp" alt="" className="em-mode-icon3d" draggable="false" /></span>
+              <span className="em-mode-body">
+                <strong>Разместить технику</strong>
+                <small>Сдать в аренду</small>
+              </span>
+            </button>
+          </div>
+        </>
       )}
 
       {activeTab === 'marketplace' && (
         <div className="em-content">
-          {/* Search Bar */}
-          <div className="em-search-bar">
-            <span className="search-icon">🔍</span>
-            <input 
-              type="text" 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Искать по спецтехнике, модели или характеристикам (например: Hitachi, 25т)..." 
-            />
-            <span className="search-results-count" aria-live="polite">{eqApi.status === 'loading' ? 'Поиск…' : `Найдено: ${filteredEquipment.length}`}</span>
-          </div>
-
           {!eqApiMode && (
             <div className="mkt-notice mkt-notice--warn" role="status">
               <span>Каталог спецтехники недоступен ({eqApi.error}). Показаны демо-объявления: цены и статусы условные, бронирование недоступно.</span>
@@ -946,72 +1102,12 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
             </div>
           )}
 
-          {/* WB / Ozon Quick Filter Strip */}
-          <div className="wb-quick-filter-strip">
-            <button 
-              className={`wb-filter-chip ${isFilterOpen ? 'active' : ''}`}
-              onClick={() => setIsFilterOpen(!isFilterOpen)}
-            >
-              <span>🎛️ Фильтры</span>
-              {(category !== 'all' || tariff !== 'all' || location !== 'all' || freeToday || withOperator) && (
-                <span className="wb-active-dot" style={{ color: '#b9a4ff' }}>●</span>
-              )}
-            </button>
+          {/* Mobile Bottom-Sheet Backdrop (outside CSS grid so it never shifts columns) */}
+          {isFilterOpen && (
+            <div className="em-filter-backdrop" onClick={() => setIsFilterOpen(false)} />
+          )}
 
-            <MarketSelect
-              ariaLabel="Город"
-              icon="📍"
-              value={location}
-              options={[
-                { value: 'all', label: 'Все города' },
-                ...EQ_CITIES.map((c) => ({ value: c, label: c })),
-              ]}
-              searchable
-              searchPlaceholder="Найти город…"
-              onChange={setLocation}
-            />
-
-            <MarketSelect
-              ariaLabel="Тариф"
-              icon="⏱️"
-              value={tariff}
-              options={[
-                { value: 'all', label: 'Все тарифы' },
-                { value: 'hourly', label: 'Почасовая' },
-                { value: 'shift', label: 'Посменная' },
-                { value: 'trip', label: 'За рейс' },
-              ]}
-              onChange={setTariff}
-            />
-
-            <MarketSelect
-              ariaLabel="Сортировка"
-              icon="⇅"
-              value={sortBy}
-              align="right"
-              options={[
-                { value: 'popular', label: 'Сначала новые' },
-                { value: 'price_asc', label: 'Сначала дешевле' },
-                { value: 'price_desc', label: 'Сначала дороже' },
-                { value: 'rating_desc', label: 'По рейтингу' },
-              ]}
-              onChange={setSortBy}
-            />
-
-            <button 
-              className={`wb-filter-chip ${freeToday ? 'active' : ''}`}
-              aria-pressed={freeToday}
-              onClick={() => setFreeToday(!freeToday)}
-            >
-              <span>⚡ Свободны сегодня</span>
-            </button>
-
-            <button type="button" className="wb-filter-chip mkt-chip-accent" onClick={() => { setPlaceError(null); setShowPlaceModal(true); }}>
-              <span>➕ Разместить технику</span>
-            </button>
-          </div>
-
-          <div className="em-main-layout">
+          <div className={`em-main-layout ${isFilterOpen ? 'em-filters-hidden' : ''}`}>
             {/* Sidebar Controls */}
             <aside className={`em-sidebar ${isFilterOpen ? 'open-mobile' : ''}`}>
               <div className="mmp-sidebar-mobile-header">
@@ -1024,17 +1120,9 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                   variant="field"
                   ariaLabel="Категория"
                   value={category}
-                  options={[
-                    { value: 'all', label: 'Все категории', icon: '📦' },
-                    { value: 'earth', label: 'Землеройная', icon: '⛏️' },
-                    { value: 'lift', label: 'Подъёмная', icon: '🏗️' },
-                    { value: 'loader', label: 'Погрузчики', icon: '🚜' },
-                    { value: 'road', label: 'Дорожная', icon: '🛣️' },
-                    { value: 'concrete', label: 'Бетон/раствор', icon: '🧱' },
-                    { value: 'transport', label: 'Транспорт', icon: '🚚' },
-                    { value: 'drill', label: 'Буровая', icon: '⛑️' },
-                    { value: 'power', label: 'Энергетика', icon: '⚡' },
-                  ]}
+                  options={categorySelectOptions}
+                  searchable
+                  searchPlaceholder="Найти категорию…"
                   onChange={setCategory}
                 />
               </div>
@@ -1128,23 +1216,90 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
 
               <button 
                 className="em-submit-btn"
-                onClick={() => showToast(`🔍 Найдено объявлений: ${filteredEquipment.length}`)}
+                onClick={() => { setIsFilterOpen(false); showToast(`🔍 Найдено объявлений: ${filteredEquipment.length}`); }}
               >
                 Показать {filteredEquipment.length} объявлений
               </button>
+              <button
+                type="button"
+                className="mmp-sidebar-reset-btn"
+                onClick={() => {
+                  setCategory('all');
+                  setSearchQuery('');
+                  setTariff('all');
+                  setLocation('all');
+                  setFreeToday(false);
+                  setWithOperator(false);
+                  setDelivery('all');
+                  setPriceMax(100000);
+                  setSortBy('popular');
+                  showToast('🔄 Фильтры сброшены');
+                }}
+              >
+                🔄 Сбросить фильтры
+              </button>
             </aside>
 
-            {/* Results Grid & Chips */}
+            {/* Results Grid & 3D Category Tiles */}
             <div className="em-results">
-              <div className="em-chips">
-                <button className={`em-chip em-chip--group ${activeGroup === 'all' ? 'active' : ''}`} aria-pressed={activeGroup === 'all'} onClick={() => setEqGroup('all')}>
-                  Вся техника <b>{filteredEquipment.length}</b>
-                </button>
-                {eqGroups.map((g) => (
-                  <button key={g.id} className={`em-chip em-chip--group ${activeGroup === g.id ? 'active' : ''}`} aria-pressed={activeGroup === g.id} onClick={() => setEqGroup(activeGroup === g.id ? 'all' : g.id)}>
-                    <MachineArt group={g.art} />{g.label} <b>{g.items.length}</b>
+              {/* Visual 3D Category Cards */}
+              <div className="em-cat-panel">
+                <div className="mmp-cat-panel-head">
+                  <span>Категории спецтехники</span>
+                  <button
+                    type="button"
+                    className="mmp-cat-toggle"
+                    onClick={() => setShowAllCats((v) => !v)}
+                  >
+                    {showAllCats ? 'Свернуть ▴' : `Показать все ${equipmentCategories.length} категорий ▾`}
                   </button>
-                ))}
+                </div>
+                <div className="em-cat-grid" role="group" aria-label="Категории спецтехники">
+                  {(showAllCats ? equipmentCategories : equipmentCategories.slice(0, 6)).map((cat) => (
+                    <button
+                      type="button"
+                      key={cat.id}
+                      className={`em-cat-card ${category === cat.id ? 'active' : ''}`}
+                      aria-pressed={category === cat.id}
+                      onClick={() => setCategory(cat.id)}
+                    >
+                      <img src={cat.img} alt="" className="em-cat-icon3d" loading="lazy" draggable="false" />
+                      <span className="em-cat-name">{cat.name}</span>
+                      <span className="em-cat-sub">{cat.sub}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="em-results-toolbar">
+                <div className="em-quick-toggles">
+                  <button
+                    type="button"
+                    className={`wb-filter-chip ${freeToday ? 'active' : ''}`}
+                    aria-pressed={freeToday}
+                    onClick={() => setFreeToday(!freeToday)}
+                  >
+                    <span>⚡ Свободны сегодня</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`wb-filter-chip ${withOperator ? 'active' : ''}`}
+                    aria-pressed={withOperator}
+                    onClick={() => setWithOperator(!withOperator)}
+                  >
+                    <span>👷 С оператором</span>
+                  </button>
+                </div>
+                <div className="mmp-sort-bar">
+                  <span>Сортировка:</span>
+                  <MarketSelect
+                    ariaLabel="Сортировка результатов"
+                    value={sortBy}
+                    options={sortOptions}
+                    align="right"
+                    onChange={setSortBy}
+                  />
+                </div>
               </div>
 
               {eqApi.status === 'loading' && eqApiMode ? (
@@ -1184,48 +1339,34 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                   </button>
                 </div>
               ) : (
-                <div className="em-groups">
-                  {eqSections.map((sec) => (
-                  <section key={sec.id} className="em-group-sec" aria-label={sec.label}>
-                    {activeGroup === 'all' && <h3 className="em-group-head"><MachineArt group={sec.art} />{sec.label} <span>({sec.items.length})</span></h3>}
-                    <div className="em-grid">
-                  {sec.items.map((item) => (
+                <div className="em-grid">
+                  {filteredEquipment.map((item) => (
                     <article className={`em-card luxury-em-card ${item.isDemo ? 'is-demo' : ''}`} key={item.id}>
-                      <div className="em-card-image luxury-image-container">
-                        <div className="em-card-blueprint-grid"></div>
-                        <div className="em-brand-watermark">
-                          {item.category === 'earth' && 'HEAVY EXCAVATION CORP'}
-                          {item.category === 'lift' && 'CRANE SYSTEMS PRO'}
-                          {item.category === 'loader' && 'WHEEL & TELE LOADER'}
-                          {item.category === 'road' && 'ROADWAY ROADBUILDING'}
-                          {item.category === 'concrete' && 'CONCRETE PUMPING TECH'}
-                          {item.category === 'transport' && 'HEAVY TRANSPORT LOGISTICS'}
-                          {item.category === 'drill' && 'GEOTECH DRILLING RIG'}
-                          {item.category === 'power' && 'GENERATOR & POWER GRID'}
-                        </div>
-                        
-                        <div className="em-card-main-visual" style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0, overflow: 'hidden' }}>
-                          <img 
-                            src={item.image || item.backupImage || EQ_PLACEHOLDER_IMG} 
-                            alt={item.title} 
-                            loading="lazy" 
-                            style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease', filter: 'brightness(0.88) contrast(1.1)' }}
-                            className="em-machine-photo"
-                            onError={(e) => {
-                              if (e.target.getAttribute('data-tried') !== 'true' && item.backupImage) {
-                                e.target.setAttribute('data-tried', 'true');
-                                e.target.src = item.backupImage;
-                              }
-                            }}
-                          />
-                          {item.distanceKm ? (
-                            <div className="em-gps-distance-pill" style={{ position: 'absolute', bottom: '8px', left: '10px', background: 'rgba(8, 12, 22, 0.85)', padding: '3px 8px', borderRadius: '6px', fontSize: '0.72rem', color: '#b9a4ff', fontWeight: '800', border: '1px solid rgba(185, 164, 255, 0.3)' }}>
-                              📍 {item.distanceKm} км от вас
-                            </div>
-                          ) : null}
-                          {item.isDemo && <span className="mkt-badge mkt-badge--demo mkt-badge--corner">Демо</span>}
-                        </div>
-
+                      <a
+                        href={itemUrl(item)}
+                        className="em-card-image luxury-image-container em-card-img-link"
+                        onClick={(e) => {
+                          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+                            e.preventDefault();
+                            openEquipmentDetail(item);
+                          } else {
+                            try { localStorage.setItem(`em_item_${item.id}`, JSON.stringify(item)); } catch { /* ignore */ }
+                          }
+                        }}
+                      >
+                        <img
+                          src={item.image || item.backupImage || EQ_PLACEHOLDER_IMG}
+                          alt={item.title}
+                          loading="lazy"
+                          className="em-machine-photo"
+                          onError={(e) => {
+                            if (e.target.getAttribute('data-tried') !== 'true' && item.backupImage) {
+                              e.target.setAttribute('data-tried', 'true');
+                              e.target.src = item.backupImage;
+                            }
+                          }}
+                        />
+                        {item.isDemo && <span className="mkt-badge mkt-badge--demo mkt-badge--corner">Демо</span>}
                         <div className="em-telemetry-badge-top">
                           {item.availableToday ? (
                             <span className="em-status-pill available">
@@ -1236,22 +1377,32 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                               ● {item.status || 'Занят'}
                             </span>
                           )}
-                          {item.rating ? (
-                            <span className="em-rating-badge" title={`${item.reviewsCount} отзывов`}>★ {item.rating.toFixed(1)}{item.reviewsCount ? ` (${item.reviewsCount})` : ''}</span>
-                          ) : (
-                            <span className="em-rating-badge muted">Нет отзывов</span>
+                          {(item.cityName || item.tags?.find(t => t.type === 'location')?.label) && (
+                            <span className="em-rating-badge muted">
+                              📍 {item.cityName || item.tags?.find(t => t.type === 'location')?.label}
+                            </span>
                           )}
                         </div>
-                      </div>
-                      
-                      <div className="em-card-content luxury-content">
-                        <div className="em-card-category-strip">
-                          <span className="em-cat-tag">{item.categoryName || EQ_CATEGORY_LABEL[item.category] || 'Спецтехника'}</span>
-                          {item.ownerName && <span className="em-gps-tag">{item.ownerName}</span>}
-                        </div>
+                      </a>
 
-                        <h3 className="em-card-title" title={item.title}>{item.title}</h3>
-                        
+                      <div className="em-card-content luxury-content">
+                        <h3 className="em-card-title" title={item.title}>
+                          <a
+                            href={itemUrl(item)}
+                            className="mmp-card-title-link"
+                            onClick={(e) => {
+                              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+                                e.preventDefault();
+                                openEquipmentDetail(item);
+                              } else {
+                                try { localStorage.setItem(`em_item_${item.id}`, JSON.stringify(item)); } catch { /* ignore */ }
+                              }
+                            }}
+                          >
+                            {item.title}
+                          </a>
+                        </h3>
+
                         <div className="em-price-cockpit">
                           <div className="em-main-price mkt-price-tag">
                             {item.rawPrice > 0 ? (
@@ -1264,17 +1415,9 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                             )}
                           </div>
                         </div>
-                        
-                        <div className="em-card-tags">
-                          {item.tags.map((tag, tIndex) => (
-                            <span key={tIndex} className={`em-tag ${tag.type}`}>
-                              {tag.icon ? `${tag.icon} ` : ''}{tag.label}
-                            </span>
-                          ))}
-                        </div>
 
                         <div className="em-card-actions">
-                          <button 
+                          <button
                             type="button"
                             className="em-btn-primary luxury-book-btn"
                             disabled={item.isDemo || !(item.rawPrice > 0) || item.bookable === false}
@@ -1291,27 +1434,356 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                             <span>{item.bookable === false ? 'На ремонте' : item.availableToday ? '⚡ Забронировать' : '📅 Выбрать даты'}</span>
                           </button>
                           {item.ownerPhone ? (
-                            <a className="em-btn-secondary luxury-compare-btn" href={`tel:${item.ownerPhone.replace(/[^\d+]/g, '')}`}>📞 Позвонить</a>
-                          ) : (
-                            <button
-                              type="button"
-                              className="em-btn-secondary luxury-compare-btn"
-                              onClick={() => showToast(getAuthToken() ? 'Владелец не указал телефон — забронируйте, он свяжется с вами' : '🔐 Телефон владельца виден после входа')}
-                            >
-                              📞 Контакты
-                            </button>
-                          )}
+                            <a className="em-btn-secondary luxury-compare-btn" href={`tel:${item.ownerPhone.replace(/[^\d+]/g, '')}`} title="Позвонить">📞</a>
+                          ) : null}
+                        </div>
+
+                        <div className="mmp-card-more-row">
+                          <button type="button" className="mmp-card-more-btn" onClick={() => openEquipmentDetail(item)}>
+                            <span>Подробнее</span>
+                            <span aria-hidden="true">→</span>
+                          </button>
+                          <a
+                            href={itemUrl(item)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mmp-card-newtab-btn"
+                            title="Открыть карточку техники в новой вкладке"
+                            aria-label={`Открыть «${item.title}» в новой вкладке`}
+                            onClick={() => { try { localStorage.setItem(`em_item_${item.id}`, JSON.stringify(item)); } catch { /* ignore */ } }}
+                          >
+                            ↗
+                          </a>
                         </div>
                       </div>
                     </article>
-                  ))}
-                    </div>
-                  </section>
                   ))}
                 </div>
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Standalone Equipment Detail Page (no banner/tabs) */}
+      {activeTab === 'detail' && (
+        <div className="em-content mmp-detail-page">
+          {itemLoading && !selectedItem ? (
+            <div className="mkt-empty" role="status">
+              <h3>Загрузка карточки спецтехники…</h3>
+            </div>
+          ) : !selectedItem ? (
+            <div className="mkt-empty" role="status">
+              <h3>Спецтехника не выбрана</h3>
+              <button type="button" className="mkt-btn-secondary" onClick={closeEquipmentDetail}>← Вернуться в каталог</button>
+            </div>
+          ) : (() => {
+            const item = selectedItem;
+            const cityLabel = item.cityName || item.tags?.find((t) => t.type === 'location')?.label || 'Вся РК';
+            const related = filteredEquipment.filter((x) => x.id !== item.id).slice(0, 4);
+            const descriptionText = item.description || `${item.title} — доступная для аренды строительная спецтехника (${item.categoryName || EQ_CATEGORY_LABEL[item.category] || 'Спецтехника'}). ${item.hasOperator ? 'Подаётся с опытным аттестованным оператором/машинистом.' : 'Доступна в аренду без экипажа.'} ${item.hasDelivery ? 'Возможна оперативная подача тралом или своим ходом на объект по GPS.' : 'Условия подачи и самовывоза согласовываются с владельцем.'}`;
+            const recommendations = [
+              'Перед началом смены подготовьте подъездные пути и ровную площадку с достаточным запасом по габаритам и несущей способности грунта.',
+              'При работе крановой и подъёмной техники убедитесь в отсутствии ЛЭП и воздушных коммуникаций в зоне вылета стрелы.',
+              'Бронируйте технику без предоплаты заранее на 1–2 дня, чтобы гарантировать подачу к утренней смене (08:00).',
+              'Сверяйте фактические моточасы и сменный рапорт в конце рабочего дня напрямую с машинистом.',
+            ];
+
+            // Отзывы: только реальные (без фейков)
+            void reviewsTick;
+            const reviewKey = `em_reviews_${item.id}`;
+            let savedReviews = [];
+            try {
+              const raw = localStorage.getItem(reviewKey);
+              if (raw) savedReviews = JSON.parse(raw);
+            } catch { /* ignore */ }
+            const totalReviewsCount = savedReviews.length + (item.reviewsCount || 0);
+            const avgRating = savedReviews.length > 0
+              ? (savedReviews.reduce((s, r) => s + (Number(r.rating) || 5), 0) / savedReviews.length).toFixed(1)
+              : (item.rating ? item.rating.toFixed(1) : null);
+
+            const handleAddReview = (e) => {
+              e.preventDefault();
+              if (!reviewText.trim()) return;
+              const next = [
+                {
+                  id: `rev-${Date.now()}`,
+                  author: reviewAuthor.trim() || 'Арендатор QazGost',
+                  rating: reviewRating,
+                  date: new Date().toLocaleDateString('ru-RU'),
+                  text: reviewText.trim(),
+                },
+                ...savedReviews,
+              ];
+              try { localStorage.setItem(reviewKey, JSON.stringify(next)); } catch { /* ignore */ }
+              setReviewAuthor('');
+              setReviewText('');
+              setReviewRating(5);
+              setReviewsTick((t) => t + 1);
+              showToast('★ Спасибо! Ваш отзыв опубликован');
+            };
+
+            return (
+              <>
+                <div className="mmp-detail-topbar">
+                  <div className="mmp-detail-nav-left">
+                    <button type="button" className="mmp-detail-back-btn" onClick={closeEquipmentDetail}>
+                      ← Назад к каталогу
+                    </button>
+                    <nav className="mmp-detail-crumbs" aria-label="Навигация">
+                      <span>Спецтехника</span>
+                      <span>/</span>
+                      <span>{item.categoryName || EQ_CATEGORY_LABEL[item.category] || 'Техника'}</span>
+                      <span>/</span>
+                      <strong>{item.title}</strong>
+                    </nav>
+                  </div>
+                  <div className="mmp-detail-topbar-actions">
+                    <button
+                      type="button"
+                      className="mmp-detail-util-btn"
+                      onClick={() => {
+                        const fullUrl = `${window.location.origin}${itemUrl(item)}`;
+                        navigator.clipboard?.writeText(fullUrl).then(() => showToast('🔗 Ссылка на технику скопирована')).catch(() => showToast(fullUrl));
+                      }}
+                    >
+                      🔗 Ссылка
+                    </button>
+                    <a
+                      href={itemUrl(item)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mmp-detail-util-btn"
+                      onClick={() => { try { localStorage.setItem(`em_item_${item.id}`, JSON.stringify(item)); } catch { /* ignore */ } }}
+                    >
+                      ↗ Новая вкладка
+                    </a>
+                    <button
+                      type="button"
+                      className="mmp-detail-util-btn mmp-detail-cart-btn"
+                      onClick={() => setActiveTab('rentals')}
+                    >
+                      📦 Мои аренды
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mmp-detail-grid">
+                  <div className="mmp-detail-left">
+                    <div className="mmp-detail-media">
+                      <img
+                        src={item.image || item.backupImage || EQ_PLACEHOLDER_IMG}
+                        alt={item.title}
+                        onError={(e) => {
+                          if (e.target.getAttribute('data-tried') !== 'true' && item.backupImage) {
+                            e.target.setAttribute('data-tried', 'true');
+                            e.target.src = item.backupImage;
+                          }
+                        }}
+                      />
+                      <div className="mmp-detail-badges">
+                        {item.availableToday ? (
+                          <span className="em-status-pill available">
+                            <span className="pulse-green-dot" aria-hidden="true"></span> {item.status || 'Доступен'}
+                          </span>
+                        ) : (
+                          <span className="em-status-pill busy">● {item.status || 'Занят'}</span>
+                        )}
+                        {item.isDemo && <span className="mkt-badge mkt-badge--demo">Демо</span>}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mmp-detail-right">
+                    <h1 className="mmp-detail-title">{item.title}</h1>
+                    <div className="mmp-detail-meta-bar">
+                      {avgRating && <span className="mmp-detail-rating-pill">★ {avgRating} · {totalReviewsCount} отз.</span>}
+                      <span>📍 {cityLabel}</span>
+                      {item.ownerName && <span>🏭 {item.ownerName}</span>}
+                      {item.plateNumber && <span className="mmp-spec-tag">🔖 {item.plateNumber}</span>}
+                    </div>
+
+                    <div className="mmp-detail-buy-box">
+                      <div className="mmp-detail-price-line">
+                        {item.rawPrice > 0 ? (
+                          <>
+                            <strong className="mmp-detail-price">{item.rawPrice.toLocaleString('ru-RU')} ₸</strong>
+                            <span className="mmp-detail-unit">за {item.unit}</span>
+                          </>
+                        ) : (
+                          <strong className="mmp-detail-price">Цена по запросу</strong>
+                        )}
+                      </div>
+                      <p className="mmp-detail-note">
+                        Бронь без предоплаты · {item.hasOperator ? 'С оператором' : 'Без оператора'} · {item.hasDelivery ? 'Доставка на объект' : 'Самовывоз'}
+                      </p>
+
+                      <div className="mmp-detail-buy-controls">
+                        <button
+                          type="button"
+                          className="mmp-btn-add-cart mmp-detail-add-btn"
+                          disabled={item.isDemo || !(item.rawPrice > 0) || item.bookable === false}
+                          onClick={() => {
+                            setBookingError(null);
+                            if (!item.availableToday) {
+                              const d = new Date(); d.setDate(d.getDate() + 1);
+                              setBookingDate(localDateKey(d));
+                            }
+                            setBookingItem(item);
+                          }}
+                        >
+                          <span>{item.bookable === false ? 'На ремонте' : item.availableToday ? '⚡ Забронировать технику' : '📅 Выбрать свободные даты'}</span>
+                        </button>
+
+                        {item.ownerPhone ? (
+                          <a className="em-btn-secondary luxury-compare-btn" style={{ padding: '11px 18px' }} href={`tel:${item.ownerPhone.replace(/[^\d+]/g, '')}`}>
+                            📞 {item.ownerPhone}
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            className="em-btn-secondary luxury-compare-btn"
+                            style={{ padding: '11px 18px' }}
+                            onClick={() => showToast(getAuthToken() ? 'Телефон не указан — оформите бронь, владелец свяжется с вами' : '🔐 Телефон владельца виден после входа')}
+                          >
+                            📞 Контакты владельца
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mmp-detail-stores">
+                      <div className="mmp-detail-stores-head">
+                        <h4>🛡️ Условия подачи и оплаты</h4>
+                        <span>{cityLabel}</span>
+                      </div>
+                      <div className="mmp-detail-stores-grid">
+                        <div className="mmp-detail-store-card">
+                          <div className="mmp-detail-store-name">⚡ Бронь без предоплаты</div>
+                          <div className="mmp-detail-store-eta">Оплата владельцу напрямую (Kaspi / безнал с НДС)</div>
+                        </div>
+                        <div className="mmp-detail-store-card">
+                          <div className="mmp-detail-store-name">👷 Экипаж и ГСМ</div>
+                          <div className="mmp-detail-store-eta">{item.hasOperator ? 'Опытный оператор включён в смену' : 'Аренда без экипажа / по договорённости'}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Описание, Рекомендации и Характеристики — 3 колонки на всю ширину */}
+                <div className="mmp-detail-info-grid">
+                  <div className="mmp-detail-specs-card">
+                    <h4>📝 Описание техники</h4>
+                    <p className="mmp-detail-desc-text">{descriptionText}</p>
+                  </div>
+
+                  <div className="mmp-detail-specs-card">
+                    <h4>💡 Рекомендации</h4>
+                    <ul className="mmp-detail-rec-list">
+                      {recommendations.map((rec, idx) => (
+                        <li key={idx}>{rec}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mmp-detail-specs-card">
+                    <h4>📋 Характеристики</h4>
+                    <dl className="mmp-detail-specs">
+                      <div><dt>Модель</dt><dd>{item.title}</dd></div>
+                      <div><dt>Категория</dt><dd>{item.categoryName || EQ_CATEGORY_LABEL[item.category] || 'Спецтехника'}</dd></div>
+                      <div><dt>Город</dt><dd>{cityLabel}</dd></div>
+                      <div><dt>Статус</dt><dd>{item.status || (item.availableToday ? 'Доступен' : 'Занят')}</dd></div>
+                      <div><dt>Тариф</dt><dd>{item.rawPrice > 0 ? `${item.rawPrice.toLocaleString('ru-RU')} ₸ / ${item.unit}` : 'По запросу'}</dd></div>
+                      <div><dt>Экипаж</dt><dd>{item.hasOperator ? 'С оператором' : 'Без оператора'}</dd></div>
+                      <div><dt>Доставка</dt><dd>{item.hasDelivery ? 'Доставка на объект' : 'Самовывоз'}</dd></div>
+                      {item.plateNumber && <div><dt>Госномер</dt><dd>{item.plateNumber}</dd></div>}
+                      {item.ownerName && <div><dt>Владелец</dt><dd>{item.ownerName}</dd></div>}
+                    </dl>
+                  </div>
+                </div>
+
+                {related.length > 0 && (
+                  <div className="mmp-detail-related">
+                    <h4>Рекомендуемая и похожая техника</h4>
+                    <div className="mmp-detail-related-grid">
+                      {related.map((r) => (
+                        <button key={r.id} type="button" className="mmp-detail-related-card" onClick={() => openEquipmentDetail(r)}>
+                          <div className="mmp-detail-related-img">
+                            <img src={r.image || r.backupImage || EQ_PLACEHOLDER_IMG} alt={r.title} loading="lazy" />
+                          </div>
+                          <div className="mmp-detail-related-body">
+                            <strong>{r.title}</strong>
+                            <span>{r.rawPrice > 0 ? `${r.rawPrice.toLocaleString('ru-RU')} ₸ / ${r.unit}` : 'Цена по запросу'}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Отзывы — после рекомендаций, без фейков */}
+                <div className="mmp-detail-reviews">
+                  <div className="mmp-detail-reviews-head">
+                    <h4>⭐ Отзывы ({totalReviewsCount})</h4>
+                    {avgRating && <span className="mmp-detail-rating-pill">★ {avgRating} / 5.0</span>}
+                  </div>
+
+                  {savedReviews.length === 0 ? (
+                    <p className="mmp-detail-desc-text" style={{ color: '#9e96bd' }}>
+                      Отзывов пока нет — станьте первым, кто поделится опытом аренды этой техники.
+                    </p>
+                  ) : (
+                    <div className="mmp-detail-reviews-list">
+                      {savedReviews.map((rev) => (
+                        <div key={rev.id} className="mmp-review-item">
+                          <div className="mmp-review-top">
+                            <strong>{rev.author}</strong>
+                            <span className="mmp-review-stars">{'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}</span>
+                          </div>
+                          <p>{rev.text}</p>
+                          <small>{rev.date}</small>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form className="mmp-review-form" onSubmit={handleAddReview}>
+                    <h5>Оставить отзыв</h5>
+                    <div className="mmp-review-form-row">
+                      <input
+                        type="text"
+                        placeholder="Ваше имя"
+                        value={reviewAuthor}
+                        onChange={(e) => setReviewAuthor(e.target.value)}
+                      />
+                      <div className="mmp-review-star-picker" role="radiogroup" aria-label="Оценка">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            className={star <= reviewRating ? 'active' : ''}
+                            onClick={() => setReviewRating(star)}
+                            aria-label={`${star} звёзд`}
+                          >
+                            ★
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <textarea
+                      rows={3}
+                      placeholder="Поделитесь опытом: состояние техники, пунктуальность подачи, работа оператора..."
+                      value={reviewText}
+                      onChange={(e) => setReviewText(e.target.value)}
+                      required
+                    />
+                    <button type="submit" className="mmp-review-submit">Опубликовать отзыв</button>
+                  </form>
+                </div>
+              </>
+            );
+          })()}
         </div>
       )}
 
@@ -1326,8 +1798,8 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
         <BookingsPanel role="renter" reloadKey={eqReload} showToast={showToast} onBrowse={() => setActiveTab('marketplace')} />
       )}
 
-      {/* Booking Modal with Wallet & Escrow & Manager/Executor Dispatch */}
-      {bookingItem && (
+      {/* Booking Modal with Wallet & Escrow & Manager/Executor Dispatch (portaled above everything) */}
+      {bookingItem && createPortal(
         <div className="em-modal-overlay" onClick={() => setBookingItem(null)}>
           <div className="em-modal-box" style={{ maxWidth: '560px', width: '100%', background: '#0b1329', border: '1px solid rgba(185, 164, 255, 0.4)', borderRadius: '20px', padding: '24px', boxShadow: '0 25px 60px rgba(0,0,0,0.85)' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
@@ -1426,15 +1898,16 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
 
             <div style={{ marginBottom: '16px' }}>
               <label style={{ display: 'block', fontSize: '0.8rem', color: '#a39cc2', marginBottom: '4px' }}>Способ оплаты:</label>
-              <select 
-                aria-label="Способ оплаты"
-                value={bookingPaymentMethod} 
-                onChange={e => setBookingPaymentMethod(e.target.value)}
-                style={{ width: '100%', background: 'rgba(21,18,42,0.8)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '8px 12px', borderRadius: '8px' }}
-              >
-                <option value="kaspi">Kaspi или перевод владельцу после смены</option>
-                <option value="invoice">Безналичный расчёт по счёту с НДС (для юрлиц)</option>
-              </select>
+              <MarketSelect
+                variant="field"
+                ariaLabel="Способ оплаты"
+                value={bookingPaymentMethod}
+                options={[
+                  { value: 'kaspi', label: 'Kaspi или перевод владельцу после смены' },
+                  { value: 'invoice', label: 'Безналичный расчёт по счёту с НДС (для юрлиц)' },
+                ]}
+                onChange={setBookingPaymentMethod}
+              />
             </div>
 
             {bookingError && <p className="mkt-form-error" role="alert" style={{ marginBottom: '10px' }}>{bookingError}</p>}
@@ -1517,11 +1990,12 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
               {bookingSending ? 'Оформляем…' : '🚀 Забронировать'}
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── Размещение техники (POST /api/v1/equipment) ── */}
-      {showPlaceModal && (
+      {showPlaceModal && createPortal(
         <div className="em-modal-overlay mkt-modal-overlay" onClick={() => setShowPlaceModal(false)}>
           <form className="mkt-modal" role="dialog" aria-modal="true" aria-labelledby="place-eq-title" onClick={e => e.stopPropagation()} onSubmit={handlePlaceSubmit} noValidate>
             <div className="mkt-modal-head">
@@ -1537,9 +2011,13 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
             </label>
             <label className="mkt-field">
               <span>Категория</span>
-              <select value={placeForm.category} onChange={e => setPlaceForm(f => ({ ...f, category: e.target.value }))}>
-                {EQ_CATEGORY_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <MarketSelect
+                variant="field"
+                ariaLabel="Категория"
+                value={placeForm.category}
+                options={EQ_CATEGORY_OPTIONS.map((c) => ({ value: c, label: c }))}
+                onChange={(val) => setPlaceForm((f) => ({ ...f, category: val }))}
+              />
             </label>
             <div className="mkt-field-row">
               <label className="mkt-field">
@@ -1554,9 +2032,16 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
             <div className="mkt-field-row">
               <label className="mkt-field">
                 <span>Город</span>
-                <select value={placeForm.city} onChange={e => setPlaceForm(f => ({ ...f, city: e.target.value }))}>
-                  {EQ_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
+                <MarketSelect
+                  variant="field"
+                  icon="📍"
+                  ariaLabel="Город"
+                  value={placeForm.city}
+                  searchable
+                  searchPlaceholder="Найти город…"
+                  options={EQ_CITIES.map((c) => ({ value: c, label: c }))}
+                  onChange={(val) => setPlaceForm((f) => ({ ...f, city: val }))}
+                />
               </label>
               <label className="mkt-field">
                 <span>Госномер</span>
@@ -1593,7 +2078,8 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
               <button type="submit" className="mkt-btn-primary" disabled={placing}>{placing ? 'Публикация…' : 'Опубликовать'}</button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
