@@ -1,4 +1,5 @@
 ﻿import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { PAYMENTS_NOTE, noPrepaymentLabel } from '../services/walletEngine';
 import { createPlatformOrder } from '../services/orderSyncService';
 import { authHeaders, responseError } from '../services/platformUtils';
@@ -1923,9 +1924,9 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       )}
 
       {/* ─────────────────────────────────────────────────────────── */}
-      {/* SLIDE-OVER CART DRAWER                                      */}
+      {/* SLIDE-OVER CART DRAWER (portal to body so it sits above header/footer/widgets) */}
       {/* ─────────────────────────────────────────────────────────── */}
-      {isCartOpen && (
+      {isCartOpen && createPortal(
         <div className="mmp-modal-backdrop" onClick={() => setIsCartOpen(false)}>
           <div className="mmp-cart-drawer" onClick={e => e.stopPropagation()}>
             <div className="mmp-cart-header">
@@ -2028,14 +2029,15 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ─────────────────────────────────────────────────────────── */}
       {/* CHECKOUT MODAL                                              */}
       {/* ─────────────────────────────────────────────────────────── */}
-      {isCheckoutModal && (
-        <div className="mmp-modal-backdrop" style={{ alignItems: 'center', justifyContent: 'center' }} onClick={() => setIsCheckoutModal(false)}>
+      {isCheckoutModal && createPortal(
+        <div className="mmp-modal-backdrop" style={{ alignItems: 'center', justifyContent: 'center', zIndex: 100001 }} onClick={() => setIsCheckoutModal(false)}>
           <div style={{ background: '#15122a', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '20px', width: '100%', maxWidth: '520px', padding: '2rem', boxShadow: '0 20px 50px rgba(0,0,0,0.8)' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.3rem', color: '#fff' }}>📦 Оформление заказа стройматериалов</h3>
@@ -2109,7 +2111,8 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               </button>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
