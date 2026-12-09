@@ -51,44 +51,80 @@
   padding: 5px 10px !important;
 }
 
-/* ── вкладки: одна аккуратная полоса, без огромных «таблеток» ── */
+/* ── вкладки: сетка карточек с 3D-иконками, как в маркетплейсах ── */
 .admin-modal-container.qg-admin-compact .admin-tabs-bar {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 4px !important;
-  padding: 6px !important;
-  margin: 0 var(--adm-pad) !important;
-  border: 1px solid var(--adm-line) !important;
-  border-radius: 12px !important;
-  background: var(--adm-glass) !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  padding: 0 var(--adm-pad) !important;
+  margin: 0 0 4px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
   overflow: visible !important;
 }
 .admin-modal-container.qg-admin-compact .admin-tab-btn {
-  height: 32px !important;
-  padding: 0 12px !important;
-  gap: 6px !important;
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  height: auto !important;
+  min-height: 62px !important;
+  padding: 10px 12px !important;
   font-size: 13px !important;
   font-weight: 600 !important;
-  border-radius: 8px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
-  color: var(--qg-text-2, #c9c3e6) !important;
+  text-align: left !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(189, 178, 230, 0.2) !important;
+  background: linear-gradient(160deg, rgba(26, 21, 56, 0.88), rgba(14, 11, 34, 0.92)) !important;
+  color: #e7e2f8 !important;
   -webkit-text-fill-color: currentColor !important;
   box-shadow: none !important;
-  white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
+  overflow: hidden !important;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
 }
+.admin-modal-container.qg-admin-compact .admin-tab-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 2.5px;
+  border-radius: 0 0 4px 4px;
+  opacity: 0.7;
+  transition: opacity 0.18s ease, left 0.18s ease, right 0.18s ease;
+}
+.admin-modal-container.qg-admin-compact .admin-tab-btn.is-gold::before { background: linear-gradient(90deg, #f8d27a, #e5a03a); }
+.admin-modal-container.qg-admin-compact .admin-tab-btn.is-cyan::before { background: linear-gradient(90deg, #38bdf8, #00e5ff); }
+.admin-modal-container.qg-admin-compact .admin-tab-btn.is-amber::before { background: linear-gradient(90deg, #fbbf24, #f97316); }
+.admin-modal-container.qg-admin-compact .admin-tab-btn.is-rose::before { background: linear-gradient(90deg, #fb7185, #ec4899); }
+.admin-modal-container.qg-admin-compact .admin-tab-btn.is-violet::before { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+.admin-modal-container.qg-admin-compact .admin-tab-btn.is-emerald::before { background: linear-gradient(90deg, #34d399, #10b981); }
+
 .admin-modal-container.qg-admin-compact .admin-tab-btn:hover {
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: var(--qg-text, #fff) !important;
+  transform: translateY(-2px);
+  border-color: rgba(246, 196, 83, 0.52) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35) !important;
+  color: #fff !important;
+}
+.admin-modal-container.qg-admin-compact .admin-tab-btn:hover::before {
+  opacity: 1;
 }
 .admin-modal-container.qg-admin-compact .admin-tab-btn.active {
-  background: var(--adm-gold-soft) !important;
-  border-color: rgba(242, 184, 75, 0.45) !important;
-  color: var(--adm-gold) !important;
-  -webkit-text-fill-color: var(--adm-gold) !important;
+  background: linear-gradient(150deg, rgba(248, 210, 122, 0.2), rgba(229, 160, 58, 0.08) 55%, rgba(20, 15, 44, 0.96)) !important;
+  border-color: #f6c453 !important;
+  color: #ffe39b !important;
+  -webkit-text-fill-color: #ffe39b !important;
   font-weight: 700 !important;
-  box-shadow: none !important;
+  box-shadow: 0 8px 24px rgba(245, 185, 66, 0.22), inset 0 0 0 1px rgba(248, 210, 122, 0.22) !important;
+}
+.admin-modal-container.qg-admin-compact .admin-tab-btn.active::before {
+  left: 0;
+  right: 0;
+  height: 3px;
+  opacity: 1;
+  background: linear-gradient(90deg, #fde68a, #f59e0b);
 }
 .admin-modal-container.qg-admin-compact .admin-header-icon3d {
   width: 24px;
@@ -97,18 +133,51 @@
   display: block;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
 }
+.admin-modal-container.qg-admin-compact .admin-tab-icon-wrap {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
 .admin-modal-container.qg-admin-compact .admin-tab-icon3d {
-  width: 18px;
-  height: 18px;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
-  flex: 0 0 18px;
   display: block;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
-  transition: transform 0.16s ease;
+  filter: drop-shadow(0 4px 8px rgba(8, 5, 24, 0.55));
+  transition: transform 0.18s ease;
 }
 .admin-modal-container.qg-admin-compact .admin-tab-btn:hover .admin-tab-icon3d,
 .admin-modal-container.qg-admin-compact .admin-tab-btn.active .admin-tab-icon3d {
   transform: scale(1.1);
+}
+.admin-modal-container.qg-admin-compact .admin-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.admin-modal-container.qg-admin-compact .admin-tab-body strong {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.admin-modal-container.qg-admin-compact .admin-tab-body small {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #a9a1cf;
+  -webkit-text-fill-color: #a9a1cf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .admin-modal-container.qg-admin-compact .admin-card-icon3d {
   width: 34px;
@@ -132,12 +201,26 @@
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
 }
 .admin-modal-container.qg-admin-compact .admin-tab-count {
-  min-width: 18px !important;
+  position: absolute !important;
+  top: 7px !important;
+  right: 7px !important;
+  min-width: 20px !important;
   height: 18px !important;
   padding: 0 5px !important;
   font-size: 10.5px !important;
   line-height: 18px !important;
-  border-radius: 9px !important;
+  border-radius: 999px !important;
+  text-align: center !important;
+}
+@media (max-width: 1100px) {
+  .admin-modal-container.qg-admin-compact .admin-tabs-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 640px) {
+  .admin-modal-container.qg-admin-compact .admin-tabs-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
 }
 
 /* ── содержимое ── */

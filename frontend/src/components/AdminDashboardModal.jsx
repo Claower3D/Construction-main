@@ -1197,51 +1197,51 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
           </div>
         </div>
 
-        {/* MAIN NAVIGATION TABS */}
-        <div className="admin-tabs-bar">
-          <button className={`admin-tab-btn ${activeTab === 'overview' ? 'active' : ''}`} onClick={() => setActiveTab('overview')}>
-            <img src="/vip-icons/chart.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>Обзор</span>
+        {/* MAIN NAVIGATION CARDS */}
+        <div className="admin-tabs-bar" role="tablist" aria-label="Разделы панели администратора">
+          <button type="button" role="tab" aria-selected={activeTab === 'overview'} className={`admin-tab-btn is-gold ${activeTab === 'overview' ? 'active' : ''}`} onClick={() => setActiveTab('overview')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/vip-icons/chart.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>Обзор</strong><small>Сводка платформы</small></span>
           </button>
-          <button className={`admin-tab-btn ${activeTab === 'database' ? 'active' : ''}`} onClick={() => setActiveTab('database')}>
-            <img src="/admin-icons/database.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>База данных</span>
+          <button type="button" role="tab" aria-selected={activeTab === 'database'} className={`admin-tab-btn is-cyan ${activeTab === 'database' ? 'active' : ''}`} onClick={() => setActiveTab('database')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/admin-icons/database.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>База данных</strong><small>Справочник ЭСН</small></span>
           </button>
-          <button className={`admin-tab-btn ${activeTab === 'prices' ? 'active' : ''}`} onClick={() => setActiveTab('prices')}>
-            <img src="/admin-icons/prices.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>Цены</span>
+          <button type="button" role="tab" aria-selected={activeTab === 'prices'} className={`admin-tab-btn is-amber ${activeTab === 'prices' ? 'active' : ''}`} onClick={() => setActiveTab('prices')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/admin-icons/prices.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>Цены</strong><small>Прайсы и расценки</small></span>
             <span className="admin-tab-count">{pricesList.length}</span>
           </button>
-          <button className={`admin-tab-btn ${activeTab === 'moderation' ? 'active' : ''}`} onClick={() => setActiveTab('moderation')}>
-            <img src="/vip-icons/shield.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>Модерация</span>
+          <button type="button" role="tab" aria-selected={activeTab === 'moderation'} className={`admin-tab-btn is-rose ${activeTab === 'moderation' ? 'active' : ''}`} onClick={() => setActiveTab('moderation')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/vip-icons/shield.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>Модерация</strong><small>Заявки и анкеты</small></span>
             {moderationQueue.length > 0 && (
               <span className="admin-tab-count alert">{moderationQueue.length}</span>
             )}
           </button>
-          <button className={`admin-tab-btn ${activeTab === 'users' ? 'active' : ''}`} onClick={() => setActiveTab('users')}>
-            <img src="/vip-icons/team.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>Пользователи</span>
+          <button type="button" role="tab" aria-selected={activeTab === 'users'} className={`admin-tab-btn is-violet ${activeTab === 'users' ? 'active' : ''}`} onClick={() => setActiveTab('users')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/vip-icons/team.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>Пользователи</strong><small>Команда и роли</small></span>
           </button>
-          <button className={`admin-tab-btn ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')}>
-            <img src="/admin-icons/settings.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>Настройки</span>
+          <button type="button" role="tab" aria-selected={activeTab === 'settings'} className={`admin-tab-btn is-cyan ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/admin-icons/settings.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>Настройки</strong><small>Регионы и аудит</small></span>
           </button>
-          <button className={`admin-tab-btn ${activeTab === 'roles' ? 'active' : ''}`} onClick={() => setActiveTab('roles')}>
-            <img src="/admin-icons/roles.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>Роли</span>
+          <button type="button" role="tab" aria-selected={activeTab === 'roles'} className={`admin-tab-btn is-violet ${activeTab === 'roles' ? 'active' : ''}`} onClick={() => setActiveTab('roles')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/admin-icons/roles.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>Роли</strong><small>Права и доступы</small></span>
           </button>
-          <button className={`admin-tab-btn ${activeTab === 'disputes' ? 'active' : ''}`} onClick={() => setActiveTab('disputes')}>
-            <img src="/admin-icons/disputes.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>Споры</span>
+          <button type="button" role="tab" aria-selected={activeTab === 'disputes'} className={`admin-tab-btn is-gold ${activeTab === 'disputes' ? 'active' : ''}`} onClick={() => setActiveTab('disputes')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/admin-icons/disputes.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>Споры</strong><small>Арбитраж сделок</small></span>
           </button>
-          <button className={`admin-tab-btn ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
-            <img src="/admin-icons/analytics.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>Аналитика (Гео)</span>
+          <button type="button" role="tab" aria-selected={activeTab === 'analytics'} className={`admin-tab-btn is-emerald ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/admin-icons/analytics.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>Гео-аналитика</strong><small>Страны и города</small></span>
           </button>
-          <button className={`admin-tab-btn ${activeTab === 'documents' ? 'active' : ''}`} onClick={() => setActiveTab('documents')}>
-            <img src="/vip-icons/docs.webp" alt="" className="admin-tab-icon3d" draggable="false" aria-hidden="true" />
-            <span>Документооборот</span>
+          <button type="button" role="tab" aria-selected={activeTab === 'documents'} className={`admin-tab-btn is-amber ${activeTab === 'documents' ? 'active' : ''}`} onClick={() => setActiveTab('documents')}>
+            <span className="admin-tab-icon-wrap" aria-hidden="true"><img src="/vip-icons/docs.webp" alt="" className="admin-tab-icon3d" draggable="false" /></span>
+            <span className="admin-tab-body"><strong>Документооборот</strong><small>КС-2, КС-3, ЭСФ</small></span>
             <span className="admin-tab-count">{documentsList.length}</span>
           </button>
         </div>
