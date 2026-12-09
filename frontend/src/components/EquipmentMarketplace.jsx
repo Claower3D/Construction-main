@@ -1324,32 +1324,132 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
                     </div>
                   ))}
                 </div>
-              ) : filteredEquipment.length === 0 ? (
-                <div className="em-empty-state">
-                  <span className="empty-icon">🚜</span>
-                  <h3>По вашему запросу техника не найдена</h3>
-                  <p>Попробуйте ослабить фильтры или изменить категорию поиска.</p>
-                  <button 
-                    className="em-btn-secondary"
-                    onClick={() => {
-                      setCategory('all');
-                      setSearchQuery('');
-                      setTariff('all');
-                      setLocation('all');
-                      setFreeToday(false);
-                      setWithOperator(false);
-                      setDelivery('all');
-                      setPriceMax(100000);
-                      setSortBy('popular');
-                    }}
-                  >
-                    🔄 Сбросить все фильтры
-                  </button>
-                  <button type="button" className="mkt-btn-secondary" onClick={() => { setPlaceError(null); setShowPlaceModal(true); }}>
-                    Разместить свою технику
-                  </button>
-                </div>
-              ) : (
+              ) : filteredEquipment.length === 0 ? (() => {
+                const activeCatObj = equipmentCategories.find((c) => c.id === category) || equipmentCategories[0];
+                const resetAllFilters = () => {
+                  setCategory('all');
+                  setSearchQuery('');
+                  setTariff('all');
+                  setLocation('all');
+                  setFreeToday(false);
+                  setWithOperator(false);
+                  setDelivery('all');
+                  setPriceMax(100000);
+                  setSortBy('popular');
+                };
+                const activeFiltersList = [];
+                if (category !== 'all') activeFiltersList.push({ k: 'cat', label: `Категория: ${activeCatObj.name}`, clear: () => setCategory('all') });
+                if (searchQuery.trim()) activeFiltersList.push({ k: 'q', label: `Поиск: «${searchQuery.trim()}»`, clear: () => setSearchQuery('') });
+                if (location !== 'all') activeFiltersList.push({ k: 'loc', label: `Город: ${location}`, clear: () => setLocation('all') });
+                if (tariff !== 'all') activeFiltersList.push({ k: 'tar', label: `Тариф: ${tariff === 'hourly' ? 'Почасовая' : tariff === 'shift' ? 'Смена' : 'Рейс'}`, clear: () => setTariff('all') });
+                if (freeToday) activeFiltersList.push({ k: 'free', label: 'Только свободные сегодня', clear: () => setFreeToday(false) });
+                if (withOperator) activeFiltersList.push({ k: 'op', label: 'Только с оператором', clear: () => setWithOperator(false) });
+                if (delivery !== 'all') activeFiltersList.push({ k: 'del', label: delivery === 'yes' ? 'С доставкой' : 'Самовывоз', clear: () => setDelivery('all') });
+                if (priceMax < 100000) activeFiltersList.push({ k: 'price', label: `До ${fmtPrice(priceMax)}`, clear: () => setPriceMax(100000) });
+
+                const availableCats = equipmentCategories
+                  .map((c) => ({
+                    ...c,
+                    cnt: c.id === 'all' ? combinedEquipment.length : combinedEquipment.filter((it) => it.category === c.id).length,
+                  }))
+                  .filter((c) => c.cnt > 0 && c.id !== category);
+
+                const suggestedItems = combinedEquipment.slice(0, 3);
+
+                return (
+                  <div className="em-empty-state em-empty-rich">
+                    <div className="em-empty-stage" aria-hidden="true">
+                      <span className="em-empty-pedestal" />
+                      <img src={activeCatObj.img || '/equipment-icons/all.webp'} alt="" className="em-empty-icon3d" draggable="false" />
+                    </div>
+
+                    <h3>
+                      {searchQuery.trim()
+                        ? `По запросу «${searchQuery.trim()}» техника не найдена`
+                        : category !== 'all'
+                          ? `В разделе «${activeCatObj.name}» пока нет доступных машин`
+                          : 'По выбранным фильтрам техника не найдена'}
+                    </h3>
+                    <p>
+                      {activeFiltersList.length > 0
+                        ? 'Снимите один из фильтров ниже или переключитесь на категорию, где уже есть техника в наличии.'
+                        : 'Сейчас свободных объявлений нет — вы можете разместить свою технику первым.'}
+                    </p>
+
+                    {activeFiltersList.length > 0 && (
+                      <div className="em-empty-chips" role="group" aria-label="Активные фильтры">
+                        {activeFiltersList.map((f) => (
+                          <button key={f.k} type="button" className="em-empty-chip" onClick={f.clear}>
+                            <span>{f.label}</span>
+                            <span aria-hidden="true">✕</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="em-empty-actions">
+                      {activeFiltersList.length > 0 && (
+                        <button type="button" className="em-empty-btn-primary" onClick={resetAllFilters}>
+                          <img src="/equipment-icons/all.webp" alt="" className="em-empty-btn-ico" draggable="false" aria-hidden="true" />
+                          <span>Показать всю технику ({combinedEquipment.length})</span>
+                        </button>
+                      )}
+                      <button type="button" className="em-empty-btn-glass" onClick={() => { setPlaceError(null); setShowPlaceModal(true); }}>
+                        <img src="/vip-icons/upload.webp" alt="" className="em-empty-btn-ico" draggable="false" aria-hidden="true" />
+                        <span>Разместить свою технику</span>
+                      </button>
+                    </div>
+
+                    {availableCats.length > 0 && (
+                      <div className="em-empty-cats">
+                        <div className="em-empty-subhead">Есть техника в разделах:</div>
+                        <div className="em-empty-cats-row">
+                          {availableCats.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              className="em-empty-cat-pill"
+                              onClick={() => setCategory(c.id)}
+                            >
+                              <img src={c.img} alt="" className="em-empty-cat-ico" draggable="false" aria-hidden="true" />
+                              <span>{c.name}</span>
+                              <strong>{c.cnt}</strong>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {suggestedItems.length > 0 && (
+                      <div className="em-empty-suggest">
+                        <div className="em-empty-subhead">Доступная техника сейчас:</div>
+                        <div className="em-empty-suggest-grid">
+                          {suggestedItems.map((it) => (
+                            <button
+                              key={it.id}
+                              type="button"
+                              className="em-empty-suggest-card"
+                              onClick={() => openEquipmentDetail(it)}
+                            >
+                              <img
+                                src={it.image || it.backupImage || EQ_PLACEHOLDER_IMG}
+                                alt=""
+                                className="em-empty-suggest-img"
+                                loading="lazy"
+                              />
+                              <span className="em-empty-suggest-body">
+                                <strong>{it.title}</strong>
+                                <small>{[it.cityName || it.city, it.rawPrice > 0 ? `${fmtPrice(it.rawPrice)} / ${it.priceUnit || 'смена'}` : 'Цена по запросу'].filter(Boolean).join(' · ')}</small>
+                              </span>
+                              <span className="em-empty-suggest-go" aria-hidden="true">→</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })() : (
                 <div className="em-grid">
                   {filteredEquipment.map((item) => (
                     <article className={`em-card luxury-em-card ${item.isDemo ? 'is-demo' : ''}`} key={item.id}>
