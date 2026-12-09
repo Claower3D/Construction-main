@@ -21,9 +21,10 @@ const ROLES = [
     title: 'Я Застройщик (VIP)',
     shortLabel: 'Застройщик',
     icon: '🏗️',
+    iconImg: '/role-icons/builder.webp',
     desc: 'Капитальное строительство зданий, ПСД, сметы СНиП и генподряд',
-    color: '#6366f1',
-    glow: 'rgba(99, 102, 241, 0.45)',
+    color: '#f59e0b',
+    glow: 'rgba(245, 158, 11, 0.48)',
     badge: 'VIP'
   },
   {
@@ -31,9 +32,10 @@ const ROLES = [
     title: 'Я Заказчик',
     shortLabel: 'Заказчик',
     icon: '📋',
+    iconImg: '/role-icons/customer.webp',
     desc: 'Создаю заказы, выбираю исполнителей, принимаю работу',
     color: '#10b981',
-    glow: 'rgba(16, 185, 129, 0.45)',
+    glow: 'rgba(16, 185, 129, 0.48)',
     badge: ''
   },
   {
@@ -41,9 +43,10 @@ const ROLES = [
     title: 'Я Исполнитель',
     shortLabel: 'Исполнитель',
     icon: '🔧',
+    iconImg: '/role-icons/executor.webp',
     desc: 'Ищу заказы, отправляю предложения, выполняю работы',
-    color: '#b9a4ff',
-    glow: 'rgba(185, 164, 255, 0.45)',
+    color: '#fb923c',
+    glow: 'rgba(251, 146, 60, 0.48)',
     badge: ''
   },
   {
@@ -51,9 +54,10 @@ const ROLES = [
     title: 'Я Инженер',
     shortLabel: 'Инженер',
     icon: '👷',
+    iconImg: '/role-icons/engineer.webp',
     desc: 'Принимаю заявки, разрабатываю проектную документацию',
-    color: '#7c3aed',
-    glow: 'rgba(124, 58, 237, 0.45)',
+    color: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.48)',
     badge: ''
   },
   {
@@ -61,9 +65,10 @@ const ROLES = [
     title: 'Я Менеджер CRM',
     shortLabel: 'Менеджер',
     icon: '💼',
+    iconImg: '/role-icons/manager.webp',
     desc: 'Управление лидами, клиентами, сделками и CRM-аналитикой',
-    color: '#b9a4ff',
-    glow: 'rgba(185, 164, 255, 0.45)',
+    color: '#a78bfa',
+    glow: 'rgba(167, 139, 250, 0.48)',
     badge: 'CRM'
   },
   {
@@ -71,9 +76,10 @@ const ROLES = [
     title: 'Я Компания',
     shortLabel: 'Компания',
     icon: '🏢',
+    iconImg: '/role-icons/company.webp',
     desc: 'Управление БИН, сотрудниками и объектами организации',
-    color: '#a78bfa',
-    glow: 'rgba(167, 139, 250, 0.45)',
+    color: '#22d3ee',
+    glow: 'rgba(34, 211, 238, 0.48)',
     badge: 'ТОО'
   },
   {
@@ -81,9 +87,10 @@ const ROLES = [
     title: 'Я Администратор',
     shortLabel: 'Админ',
     icon: '⚙️',
+    iconImg: '/admin-icons/settings.webp',
     desc: 'Управление платформой, прайсами, модерацией и арбитражем',
     color: '#f59e0b',
-    glow: 'rgba(245, 158, 11, 0.45)',
+    glow: 'rgba(245, 158, 11, 0.48)',
     badge: 'ROOT'
   },
   {
@@ -91,9 +98,10 @@ const ROLES = [
     title: 'Я Аналитик',
     shortLabel: 'Аналитик',
     icon: '📊',
+    iconImg: '/vip-icons/chart.webp',
     desc: 'Финальная отчётность, проверка документации, PDF-экспорт',
     color: '#8b5cf6',
-    glow: 'rgba(139, 92, 246, 0.45)',
+    glow: 'rgba(139, 92, 246, 0.48)',
     badge: 'QA'
   }
 ];
@@ -457,7 +465,11 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                   padding: '8px 4px'
                 }}
               >
-                <span style={{ fontSize: '1.2rem' }}>{r.icon}</span>
+                {r.iconImg ? (
+                  <img src={r.iconImg} alt="" className="qg-mobile-role-icon3d" draggable="false" aria-hidden="true" />
+                ) : (
+                  <span style={{ fontSize: '1.2rem' }}>{r.icon}</span>
+                )}
                 <span style={{ fontSize: '0.75rem' }}>{r.shortLabel}</span>
                 {selectedRole === r.id && <span style={{ color: r.color, fontWeight: '900', fontSize: '0.8rem' }}>✓</span>}
               </button>
@@ -659,6 +671,23 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                 <div className="qg-role-switch" role="tablist" aria-label="Роль в кабинете">
                   {visibleRoles.map(r => {
                     const isActive = selectedRole === r.id;
+                    const toolCount = (ROLE_CARDS[r.id] || []).length;
+                    const handleTilt = (e) => {
+                      const el = e.currentTarget;
+                      const rect = el.getBoundingClientRect();
+                      if (!rect.width || !rect.height) return;
+                      const px = (e.clientX - rect.left) / rect.width;
+                      const py = (e.clientY - rect.top) / rect.height;
+                      el.style.setProperty('--rx', `${((0.5 - py) * 11).toFixed(2)}deg`);
+                      el.style.setProperty('--ry', `${((px - 0.5) * 13).toFixed(2)}deg`);
+                      el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+                      el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+                    };
+                    const resetTilt = (e) => {
+                      const el = e.currentTarget;
+                      el.style.setProperty('--rx', '0deg');
+                      el.style.setProperty('--ry', '0deg');
+                    };
                     return (
                       <button
                         key={r.id}
@@ -666,11 +695,34 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => handleSelectRole(r.id)}
+                        onMouseMove={handleTilt}
+                        onMouseLeave={resetTilt}
                         className={`qg-role-tab${isActive ? ' is-active' : ''}`}
-                        style={{ '--role-color': r.color }}
+                        style={{ '--role-color': r.color, '--role-glow': r.glow }}
                       >
-                        <span className="qg-role-tab-title">{r.title.replace(/^Я\s+/, '').replace(r.badge ? /\s*\((VIP|CRM)\)/ : /$^/, '')}{r.badge ? <span className="qg-role-tab-badge">{r.badge}</span> : null}</span>
+                        <div className="qg-role-card-top">
+                          <div className="qg-role-stage" aria-hidden="true">
+                            <span className="qg-role-pedestal" />
+                            {r.iconImg ? (
+                              <img src={r.iconImg} alt="" className="qg-role-icon3d" draggable="false" />
+                            ) : (
+                              <span className="qg-role-emoji">{r.icon}</span>
+                            )}
+                          </div>
+                          {r.badge ? (
+                            <span className="qg-role-tab-badge">{r.badge}</span>
+                          ) : isActive ? (
+                            <span className="qg-role-active-pill">✓ Активна</span>
+                          ) : null}
+                        </div>
+                        <span className="qg-role-tab-title">
+                          {r.title.replace(/^Я\s+/, '').replace(r.badge ? /\s*\((VIP|CRM)\)/ : /$^/, '')}
+                        </span>
                         <span className="qg-role-tab-desc">{r.desc}</span>
+                        <div className="qg-role-tab-foot">
+                          <span className="qg-role-tool-count">{toolCount} модулей</span>
+                          <span className="qg-role-go">{isActive ? 'Открыта' : 'Выбрать →'}</span>
+                        </div>
                       </button>
                     );
                   })}
