@@ -11,16 +11,24 @@ import './UserWalletPage.css';
 const PLANS = [
   {
     key: 'basic',
+    tag: 'СТАРТ',
     icon: '🏠',
+    iconImg: '/role-icons/customer.webp',
+    accent: '#38bdf8',
     name: 'Базовый',
+    subtitle: 'Для частных смет и небольших объектов',
     price: '4 700 ₸',
     period: 'единовременно',
     features: ['Создание заказов на оценку', 'Загрузка до 5 фото', 'Базовые ИИ-отчёты', 'Просмотр каталога исполнителей', 'Поддержка по email'],
   },
   {
     key: 'pro',
+    tag: 'ПОПУЛЯРНЫЙ',
     icon: '🏗️',
+    iconImg: '/role-icons/builder.webp',
+    accent: '#f59e0b',
     name: 'Профессионал',
+    subtitle: 'Полный AI-анализ, PDF и VIP-строительство',
     price: '94 000 ₸',
     period: 'единовременно',
     popular: true,
@@ -28,9 +36,14 @@ const PLANS = [
   },
   {
     key: 'corp',
+    tag: 'ENTERPRISE',
     icon: '🏢',
+    iconImg: '/role-icons/company.webp',
+    accent: '#a78bfa',
     name: 'Корпоративный',
+    subtitle: 'API, командные роли и выделенный менеджер',
     price: 'По запросу',
+    period: 'индивидуальные условия',
     features: ['Всё из тарифа «Профессионал»', 'Индивидуальная настройка', 'API-интеграция', 'Командные аккаунты', 'Выделенный менеджер'],
   },
 ];
@@ -99,28 +112,70 @@ export default function UserWalletPage({ onBack, currentUser }) {
           <h2 id="uw-tariffs-title" className="uw-section-title">Тарифы</h2>
           <p className="uw-pay-text" style={{ marginTop: 0 }}>Пока онлайн-оплата не подключена, тариф подключается по заявке — менеджер пришлёт счёт.</p>
           <div className="uw-plans-grid">
-            {PLANS.map((p) => (
-              <div key={p.key} className={`uw-plan-card${p.popular ? ' popular' : ''}`}>
-                {p.popular && <span className="uw-popular-badge">ПОПУЛЯРНЫЙ</span>}
-                <div className="uw-plan-icon" aria-hidden="true">{p.icon}</div>
-                <h3 className="uw-plan-name">{p.name}</h3>
-                <div className="uw-plan-price">
-                  {p.price}
-                  {p.period && <span className="uw-plan-period">{p.period}</span>}
-                </div>
-                <ul className="uw-plan-features">
-                  {p.features.map((f) => <li key={f}><span className="check" aria-hidden="true">✓</span> {f}</li>)}
-                </ul>
-                <a
-                  className={`uw-plan-btn${p.popular ? ' popular-btn' : ''}`}
-                  href={waLink(`Здравствуйте! Хочу подключить тариф «${p.name}» в QazGost AI.`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+            {PLANS.map((p) => {
+              const handlePlanTilt = (e) => {
+                const el = e.currentTarget;
+                const rect = el.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const px = (e.clientX - rect.left) / rect.width;
+                const py = (e.clientY - rect.top) / rect.height;
+                el.style.setProperty('--rx', `${((0.5 - py) * 9).toFixed(2)}deg`);
+                el.style.setProperty('--ry', `${((px - 0.5) * 11).toFixed(2)}deg`);
+                el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+                el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+              };
+              const resetPlanTilt = (e) => {
+                const el = e.currentTarget;
+                el.style.setProperty('--rx', '0deg');
+                el.style.setProperty('--ry', '0deg');
+              };
+              return (
+                <div
+                  key={p.key}
+                  className={`uw-plan-card is-${p.key}${p.popular ? ' popular' : ''}`}
+                  style={{ '--plan-accent': p.accent }}
+                  onMouseMove={handlePlanTilt}
+                  onMouseLeave={resetPlanTilt}
                 >
-                  Подключить «{p.name}»
-                </a>
-              </div>
-            ))}
+                  <div className="uw-plan-card-head">
+                    <div className="uw-plan-stage" aria-hidden="true">
+                      <span className="uw-plan-pedestal" />
+                      <img src={p.iconImg} alt="" className="uw-plan-icon3d" draggable="false" />
+                    </div>
+                    <span className={p.popular ? 'uw-popular-badge' : 'uw-tier-pill'}>{p.tag}</span>
+                  </div>
+
+                  <h3 className="uw-plan-name">{p.name}</h3>
+                  <p className="uw-plan-sub">{p.subtitle}</p>
+
+                  <div className="uw-plan-price-box">
+                    <div className="uw-plan-price">
+                      {p.price}
+                      {p.period && <span className="uw-plan-period">{p.period}</span>}
+                    </div>
+                  </div>
+
+                  <ul className="uw-plan-features">
+                    {p.features.map((f) => (
+                      <li key={f}>
+                        <span className="uw-check-pill" aria-hidden="true">✓</span>
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <a
+                    className={`uw-plan-btn${p.popular ? ' popular-btn' : ''}`}
+                    href={waLink(`Здравствуйте! Хочу подключить тариф «${p.name}» в QazGost AI.`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>Подключить «{p.name}»</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+              );
+            })}
           </div>
         </section>
       </div>

@@ -1020,4 +1020,236 @@
 .uw-pay-steps li span:last-child { color: var(--qg-text-2, #cbc5e3); font-size: 0.9rem; line-height: 1.5; }
 .uw-step-num { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: var(--tone, #f2b84b); font-weight: 800; }
 .uw-tariffs-section { margin-top: 28px; }
-.uw-plan-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.uw-tariffs-section .uw-plans-grid {
+  margin-top: 20px;
+  gap: 20px;
+  perspective: 1200px;
+  align-items: stretch;
+}
+.uw-tariffs-section .uw-plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 22px 22px !important;
+  border-radius: 22px !important;
+  border: 1px solid color-mix(in srgb, var(--plan-accent, #8b5cf6) 35%, rgba(255, 255, 255, 0.14)) !important;
+  background:
+    radial-gradient(90% 65% at 85% 0%, color-mix(in srgb, var(--plan-accent, #8b5cf6) 18%, transparent), transparent 65%),
+    linear-gradient(165deg, rgba(28, 22, 60, 0.9), rgba(13, 11, 32, 0.95)) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  overflow: hidden;
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 20%;
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(0) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -10px 26px rgba(8, 5, 22, 0.45),
+    0 9px 0 rgba(12, 9, 30, 0.92),
+    0 22px 42px -12px rgba(0, 0, 0, 0.85),
+    0 0 42px -18px var(--plan-accent, #8b5cf6) !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
+}
+.uw-tariffs-section .uw-plan-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.13), transparent 65%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.uw-tariffs-section .uw-plan-card:hover::before,
+.uw-tariffs-section .uw-plan-card.popular::before {
+  opacity: 1;
+}
+.uw-tariffs-section .uw-plan-card:hover {
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-6px) !important;
+  border-color: color-mix(in srgb, var(--plan-accent, #8b5cf6) 65%, rgba(255, 255, 255, 0.3)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -10px 26px rgba(8, 5, 22, 0.42),
+    0 13px 0 rgba(12, 9, 30, 0.94),
+    0 30px 52px -12px rgba(0, 0, 0, 0.9),
+    0 0 56px -14px var(--plan-accent, #8b5cf6) !important;
+}
+.uw-tariffs-section .uw-plan-card.popular {
+  border-color: rgba(246, 196, 83, 0.72) !important;
+  background:
+    radial-gradient(95% 70% at 85% 0%, rgba(245, 158, 11, 0.22), transparent 65%),
+    linear-gradient(165deg, rgba(46, 31, 74, 0.94), rgba(18, 12, 38, 0.96)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 165, 0.3),
+    inset 0 -12px 28px rgba(45, 28, 8, 0.25),
+    0 11px 0 rgba(74, 48, 12, 0.72),
+    0 28px 50px -12px rgba(0, 0, 0, 0.9),
+    0 0 60px -14px rgba(245, 158, 11, 0.48) !important;
+}
+.uw-plan-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  transform: translateZ(14px);
+}
+.uw-plan-stage {
+  position: relative;
+  width: 84px;
+  height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.uw-plan-pedestal {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 68px;
+  height: 18px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--plan-accent, #8b5cf6) 45%, transparent) 0%, transparent 72%);
+  border: 1px solid color-mix(in srgb, var(--plan-accent, #8b5cf6) 45%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--plan-accent, #8b5cf6) 45%, transparent);
+  transition: transform 0.25s ease;
+}
+.uw-plan-icon3d {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 10px 16px rgba(5, 3, 18, 0.68));
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), filter 0.26s ease;
+}
+.uw-tariffs-section .uw-plan-card:hover .uw-plan-icon3d,
+.uw-tariffs-section .uw-plan-card.popular .uw-plan-icon3d {
+  transform: translateY(-5px) scale(1.09);
+  filter: drop-shadow(0 16px 20px rgba(5, 3, 18, 0.8));
+}
+.uw-tariffs-section .uw-plan-card:hover .uw-plan-pedestal {
+  transform: translateX(-50%) scale(1.12);
+}
+.uw-tariffs-section .uw-popular-badge {
+  position: static !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: #1f1302;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.38) !important;
+}
+.uw-tier-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--plan-accent, #8b5cf6) 45%, transparent);
+  background: color-mix(in srgb, var(--plan-accent, #8b5cf6) 14%, transparent);
+  color: #e8e2ff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.uw-tariffs-section .uw-plan-name {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin: 0;
+  color: #fff;
+}
+.uw-plan-sub {
+  margin: 4px 0 14px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #b4add6;
+}
+.uw-plan-price-box {
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: rgba(10, 8, 26, 0.55);
+  border: 1px solid rgba(189, 178, 230, 0.14);
+}
+.uw-tariffs-section .uw-plan-price {
+  margin-bottom: 0;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+.uw-tariffs-section .uw-plan-features {
+  margin: 0 0 20px;
+  gap: 9px;
+}
+.uw-tariffs-section .uw-plan-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  line-height: 1.4;
+}
+.uw-check-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 6px;
+  background: rgba(52, 211, 153, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #6ee7b7;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+.uw-tariffs-section .uw-plan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 13px !important;
+  border: 1px solid color-mix(in srgb, var(--plan-accent, #8b5cf6) 45%, rgba(255, 255, 255, 0.18));
+  background: linear-gradient(160deg, rgba(35, 28, 72, 0.9), rgba(17, 13, 38, 0.94));
+  color: #f3efff;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32) !important;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease !important;
+}
+.uw-tariffs-section .uw-plan-btn:hover {
+  transform: translateY(-2px) !important;
+  border-color: color-mix(in srgb, var(--plan-accent, #8b5cf6) 80%, #fff);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--plan-accent, #8b5cf6) 28%, transparent) !important;
+}
+.uw-tariffs-section .uw-plan-btn.popular-btn {
+  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%) !important;
+  border-color: rgba(254, 240, 138, 0.7) !important;
+  color: #1f1302 !important;
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35) !important;
+}
+.uw-tariffs-section .uw-plan-btn.popular-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 28px rgba(245, 158, 11, 0.45) !important;
+}
+@media (max-width: 960px) {
+  .uw-tariffs-section .uw-plans-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uw-tariffs-section .uw-plan-card,
+  .uw-tariffs-section .uw-plan-card:hover {
+    transform: none !important;
+  }
+  .uw-plan-icon3d { transition: none; }
+}
