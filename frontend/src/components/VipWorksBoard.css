@@ -555,7 +555,50 @@
 .vip-real-works-head h3 { font-size: 1.15rem; font-weight: 800; margin: 0; }
 .vip-real-works-head h3 span { color: #a39cc2; font-weight: 600; }
 .vip-real-works-head p { margin: 0; color: #a39cc2; font-size: 0.92rem; }
-.vip-real-works-head .vip-secondary-btn { margin-left: auto; }
+.vip-real-works-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.vip-real-works-head .vip-secondary-btn { margin-left: 0; }
+.vip-real-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(22, 18, 44, 0.72);
+  border: 1px solid rgba(189, 178, 230, 0.16);
+}
+.vip-real-page-info { font-size: 0.84rem; color: #b7b0d6; font-weight: 600; }
+.vip-real-page-btns { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.vip-page-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(189, 178, 230, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e4defc;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.vip-page-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(246, 196, 83, 0.5);
+  color: #fff;
+}
+.vip-page-btn.is-active {
+  background: rgba(242, 184, 75, 0.18);
+  border-color: rgba(242, 184, 75, 0.65);
+  color: #ffe299;
+}
+.vip-page-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.vip-page-dots { color: #8c84b2; padding: 0 3px; font-weight: 700; }
 .vip-real-work { display: inline-flex; align-items: center; gap: 10px; }
 .vip-real-work svg { flex: 0 0 24px; width: 24px; height: 24px; color: #b9a4ff; }
 .vip-real-table tbody tr.plain { cursor: default; }
@@ -567,6 +610,7 @@
   .vip-real-table tbody tr, .vip-real-table tfoot tr { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
   .vip-real-table td { padding: 0 !important; border: 0 !important; }
   .vip-real-table tbody td:first-child { flex: 1 1 100%; }
+  .vip-real-works-actions { margin-left: 0; width: 100%; }
   .vip-real-works-head .vip-secondary-btn { margin-left: 0; }
 }
 

@@ -332,6 +332,8 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
   const [selectedWbsIds, setSelectedWbsIds] = useState(['earthworks', 'monolith', 'walls', 'facade']);
   const [costScenario, setCostScenario] = useState('standard'); // 'economy' | 'standard' | 'premium'
   const [customArea, setCustomArea] = useState(12000);
+  const [realWorksCollapsed, setRealWorksCollapsed] = useState(false);
+  const [realWorksPage, setRealWorksPage] = useState(1);
 
   // Flow Step 4: AI Engineer Audit State
   const [auditPhotoUploaded, setAuditPhotoUploaded] = useState(false);
@@ -353,6 +355,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
 
   const selectObject = (id) => {
     setSelectedObjectId(id);
+    setRealWorksPage(1);
     try {
       localStorage.setItem('qazgost_vip_selected_object', id);
       // график, штат и документы откроют тот же проект
@@ -1068,31 +1071,98 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
           {currentObject.real && currentReal && (() => {
             const b = budgetSummary(currentReal);
             const list = [...(currentReal.works || [])].sort((x, y) => String(x.start).localeCompare(String(y.start)));
+            const perPage = 10;
+            const totalPages = Math.max(1, Math.ceil(list.length / perPage));
+            const safePage = Math.min(realWorksPage, totalPages);
+            const pageStart = (safePage - 1) * perPage;
+            const visibleWorks = list.slice(pageStart, pageStart + perPage);
+            const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+              (n) => n === 1 || n === totalPages || Math.abs(n - safePage) <= 1
+            );
             return (
               <div className="vip-real-works">
                 <div className="vip-real-works-head">
                   <h3>Работы вашего объекта <span>({list.length})</span></h3>
                   <p>{`Людей: ${(currentReal.staff || []).length} · техники: ${(currentReal.equipment || []).length} · бригад: ${(currentReal.brigades || []).length}`}</p>
-                  <button type="button" className="vip-secondary-btn" onClick={() => setActiveTab('schedule')}>Открыть график работ</button>
+                  <div className="vip-real-works-actions">
+                    {list.length > 0 && (
+                      <button
+                        type="button"
+                        className="vip-secondary-btn vip-toggle-works-btn"
+                        aria-expanded={!realWorksCollapsed}
+                        onClick={() => setRealWorksCollapsed((prev) => !prev)}
+                      >
+                        {realWorksCollapsed ? `Показать список (${list.length})` : 'Скрыть всё'}
+                      </button>
+                    )}
+                    <button type="button" className="vip-secondary-btn" onClick={() => setActiveTab('schedule')}>Открыть график работ</button>
+                  </div>
                 </div>
-                <div className="vwb-table-wrap">
-                  <table className="vip-table vwb-table vip-real-table">
-                    <thead><tr><th>Работа</th><th>Сроки</th><th>Состояние</th><th>Стоимость</th><th>Оплачено</th></tr></thead>
-                    <tbody>
-                      {list.length === 0 && <tr className="none"><td colSpan={5}>Работ пока нет — добавьте их в графике.</td></tr>}
-                      {list.map((w) => (
-                        <tr key={w.id} className="plain">
-                          <td><span className="vip-real-work"><WorkArt kind={workKind(w)} /><b translate="no">{w.title}</b></span></td>
-                          <td>{formatRange(w.start, w.end)}</td>
-                          <td><span className={`vwb-pill s-${w.status}`}>{(STATUS[w.status] || STATUS.plan).label}</span></td>
-                          <td>{w.cost ? fmtMoney(w.cost) : <span className="vwb-muted">не указана</span>}</td>
-                          <td>{w.paid ? fmtMoney(w.paid) : '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    {list.length > 0 && <tfoot><tr><td colSpan={3}>Итого по работам</td><td>{fmtMoney(b.planned)}</td><td>{fmtMoney(b.paid)}</td></tr></tfoot>}
-                  </table>
-                </div>
+                {!realWorksCollapsed && (
+                  <>
+                    <div className="vwb-table-wrap">
+                      <table className="vip-table vwb-table vip-real-table">
+                        <thead><tr><th>Работа</th><th>Сроки</th><th>Состояние</th><th>Стоимость</th><th>Оплачено</th></tr></thead>
+                        <tbody>
+                          {list.length === 0 && <tr className="none"><td colSpan={5}>Работ пока нет — добавьте их в графике.</td></tr>}
+                          {visibleWorks.map((w) => (
+                            <tr key={w.id} className="plain">
+                              <td><span className="vip-real-work"><WorkArt kind={workKind(w)} /><b translate="no">{w.title}</b></span></td>
+                              <td>{formatRange(w.start, w.end)}</td>
+                              <td><span className={`vwb-pill s-${w.status}`}>{(STATUS[w.status] || STATUS.plan).label}</span></td>
+                              <td>{w.cost ? fmtMoney(w.cost) : <span className="vwb-muted">не указана</span>}</td>
+                              <td>{w.paid ? fmtMoney(w.paid) : '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        {list.length > 0 && <tfoot><tr><td colSpan={3}>Итого по работам</td><td>{fmtMoney(b.planned)}</td><td>{fmtMoney(b.paid)}</td></tr></tfoot>}
+                      </table>
+                    </div>
+                    {list.length > perPage && (
+                      <div className="vip-real-pagination" role="navigation" aria-label="Страницы списка работ">
+                        <span className="vip-real-page-info">
+                          Показано {pageStart + 1}–{pageStart + visibleWorks.length} из {list.length} · по {perPage} на стр.
+                        </span>
+                        <div className="vip-real-page-btns">
+                          <button
+                            type="button"
+                            className="vip-page-btn"
+                            disabled={safePage <= 1}
+                            onClick={() => setRealWorksPage(Math.max(1, safePage - 1))}
+                            aria-label="Предыдущая страница"
+                          >
+                            ←
+                          </button>
+                          {pageNumbers.map((num, idx) => {
+                            const prev = pageNumbers[idx - 1];
+                            return (
+                              <React.Fragment key={num}>
+                                {prev && num - prev > 1 && <span className="vip-page-dots">…</span>}
+                                <button
+                                  type="button"
+                                  className={`vip-page-btn ${safePage === num ? 'is-active' : ''}`}
+                                  onClick={() => setRealWorksPage(num)}
+                                  aria-current={safePage === num ? 'page' : undefined}
+                                >
+                                  {num}
+                                </button>
+                              </React.Fragment>
+                            );
+                          })}
+                          <button
+                            type="button"
+                            className="vip-page-btn"
+                            disabled={safePage >= totalPages}
+                            onClick={() => setRealWorksPage(Math.min(totalPages, safePage + 1))}
+                            aria-label="Следующая страница"
+                          >
+                            →
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
                 {b.unpriced > 0 && <p className="vwb-hint">{`Без стоимости работ: ${b.unpriced} — укажите её в карточке работы.`}</p>}
                 <h3 className="vip-real-sub">Укрупнённая оценка по видам работ</h3>
                 <p className="vwb-hint">Ниже — расчёт по средним ценам за м² для площади ангара 25 × 70 м. Это ориентир, а не смета ваших работ.</p>
