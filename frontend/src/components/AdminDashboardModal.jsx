@@ -1356,23 +1356,28 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
               <div className="admin-controls-row">
                 <div className="type-toggle-group">
                   <button className={`type-btn ${dbCategoryFilter === 'Работы' ? 'active' : ''}`} onClick={() => { setDbCategoryFilter('Работы'); setDbPage(1); }}>
-                    🔧 Работы
+                    <img src="/material-icons/tools.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                    <span>Работы</span>
                   </button>
                   <button className={`type-btn ${dbCategoryFilter === 'Материалы' ? 'active' : ''}`} onClick={() => { setDbCategoryFilter('Материалы'); setDbPage(1); }}>
-                    🧱 Материалы
+                    <img src="/material-icons/blocks.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                    <span>Материалы</span>
                   </button>
                   <button className={`type-btn ${dbCategoryFilter === 'Техника' ? 'active' : ''}`} onClick={() => { setDbCategoryFilter('Техника'); setDbPage(1); }}>
-                    🚜 Техника
+                    <img src="/equipment-icons/all.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                    <span>Техника</span>
                   </button>
                 </div>
 
                 {dbCategoryFilter === 'Работы' && (
                   <div className="view-mode-group">
                     <button className={`mode-btn ${dbViewMode === 'wbs' ? 'active' : ''}`} onClick={() => setDbViewMode('wbs')}>
-                      📂 По WBS (Группы)
+                      <img src="/vip-icons/table.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                      <span>По WBS (Группы)</span>
                     </button>
                     <button className={`mode-btn ${dbViewMode === 'flat' ? 'active' : ''}`} onClick={() => setDbViewMode('flat')}>
-                      📋 Полный список
+                      <img src="/vip-icons/list.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                      <span>Полный список</span>
                     </button>
                   </div>
                 )}
@@ -1380,7 +1385,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
                 <input
                   type="text"
                   className="admin-search-input"
-                  placeholder="🔍 Поиск по коду, названию или файлу источников..."
+                  placeholder="Поиск по коду, названию или файлу источников..."
                   value={dbSearch}
                   onChange={(e) => { setDbSearch(e.target.value); setDbPage(1); }}
                 />
@@ -1462,46 +1467,55 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
               <div className="admin-controls-row">
                 <div className="type-toggle-group">
                   <button className={`type-btn ${priceTypeFilter === 'all' ? 'active' : ''}`} onClick={() => { setPriceTypeFilter('all'); setPricePage(1); }}>
-                    Все расценки
+                    <img src="/vip-icons/list.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                    <span>Все расценки</span>
                   </button>
                   <button className={`type-btn ${priceTypeFilter === 'Работы' ? 'active' : ''}`} onClick={() => { setPriceTypeFilter('Работы'); setPricePage(1); }}>
-                    🔧 Работы
+                    <img src="/material-icons/tools.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                    <span>Работы</span>
                   </button>
                   <button className={`type-btn ${priceTypeFilter === 'Материалы' ? 'active' : ''}`} onClick={() => { setPriceTypeFilter('Материалы'); setPricePage(1); }}>
-                    🧱 Материалы
+                    <img src="/material-icons/blocks.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                    <span>Материалы</span>
                   </button>
                   <button className={`type-btn ${priceTypeFilter === 'Техника' ? 'active' : ''}`} onClick={() => { setPriceTypeFilter('Техника'); setPricePage(1); }}>
-                    🚜 Техника
+                    <img src="/equipment-icons/all.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                    <span>Техника</span>
                   </button>
                 </div>
 
                 <input
                   type="text"
                   className="admin-search-input"
-                  placeholder="🔍 Поиск расценки по коду или наименованию..."
+                  placeholder="Поиск расценки по коду или наименованию..."
                   value={priceSearch}
                   onChange={(e) => { setPriceSearch(e.target.value); setPricePage(1); }}
                 />
 
                 <button className="admin-primary-btn" onClick={handleOpenAddPrice}>
-                  + Добавить позицию
+                  <img src="/vip-icons/create.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                  <span>Добавить позицию</span>
                 </button>
               </div>
 
               {/* Action Buttons Row for Excel Import / Export */}
               <div className="admin-actions-bar">
                 <button className="btn-excel-export" onClick={() => exportPricesToExcel(filteredPrices)}>
-                  📥 Выгрузить в Excel (.xlsx)
+                  <img src="/vip-icons/docs.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                  <span>Выгрузить в Excel (.xlsx)</span>
                 </button>
                 <button className="btn-excel-export" onClick={() => exportAll3SheetsExcel(pricesList)}>
-                  📊 Выгрузить всё (3 листа)
+                  <img src="/vip-icons/chart.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                  <span>Выгрузить всё (3 листа)</span>
                 </button>
                 <label className="btn-excel-import">
-                  📤 Загрузить Excel
+                  <img src="/vip-icons/upload.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                  <span>Загрузить Excel</span>
                   <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportExcelFile} style={{ display: 'none' }} />
                 </label>
                 <button className="btn-reset-danger" onClick={handleResetPrices}>
-                  🔄 Сбросить цены
+                  <img src="/vip-icons/alert.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                  <span>Сбросить цены</span>
                 </button>
               </div>
 
@@ -2198,10 +2212,12 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
               {/* Settings Sub-tabs toggle */}
               <div className="settings-subtabs-row">
                 <button className={`subtab-btn ${settingsSubTab === 'regions' ? 'active' : ''}`} onClick={() => setSettingsSubTab('regions')}>
-                  🗺️ Региональные коэффициенты
+                  <img src="/admin-icons/analytics.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                  <span>Региональные коэффициенты</span>
                 </button>
                 <button className={`subtab-btn ${settingsSubTab === 'audit' ? 'active' : ''}`} onClick={() => setSettingsSubTab('audit')}>
-                  📜 Журнал действий / Аудит ({auditLogsList.length})
+                  <img src="/vip-icons/list.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                  <span>Журнал действий / Аудит ({auditLogsList.length})</span>
                 </button>
               </div>
 
@@ -2411,7 +2427,8 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
                       <p className="admin-box-sub">Хронологический лог всех операций администраторов, модераторов и AI-системы.</p>
                     </div>
                     <button className="btn-excel-export" onClick={exportAuditLogTxt}>
-                      📥 Скачать текстовый отчет (.txt)
+                      <img src="/vip-icons/docs.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                      <span>Скачать текстовый отчет (.txt)</span>
                     </button>
                   </div>
 
@@ -2500,8 +2517,14 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
           {activeTab === 'roles' && (
             <div className="admin-tab-content">
               <div className="admin-controls-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#fff' }}>🎭 Управление ролями</h2>
-                <button className="admin-primary-btn" onClick={handleOpenAddRole}>➕ Добавить роль</button>
+                <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#fff', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <img src="/admin-icons/roles.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                  <span>Управление ролями</span>
+                </h2>
+                <button className="admin-primary-btn" onClick={handleOpenAddRole}>
+                  <img src="/vip-icons/create.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                  <span>Добавить роль</span>
+                </button>
               </div>
               
               <div className="admin-section-box">
@@ -2558,7 +2581,8 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
                 </div>
                 <div className="doc-action-btns-group">
                   <button className="doc-btn-purple" onClick={() => setDocAddModalOpen(true)}>
-                    <span>➕</span> Добавить документ
+                    <img src="/vip-icons/create.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                    <span>Добавить документ</span>
                   </button>
                 </div>
               </div>
@@ -2602,7 +2626,8 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
                       className="doc-btn-choose-file"
                       onClick={() => docFileInputRef.current?.click()}
                     >
-                      <span>📂</span> Выбрать файл
+                      <img src="/vip-icons/upload.webp" alt="" className="admin-inline-icon3d" draggable="false" aria-hidden="true" />
+                      <span>Выбрать файл</span>
                     </button>
                   </div>
                 </div>

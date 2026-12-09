@@ -333,82 +333,135 @@
 
 /* строка поиска и управления */
 .admin-modal-container.qg-admin-compact .admin-controls-row {
-  gap: 8px !important;
+  gap: 10px !important;
   margin: 0 !important;
   align-items: center !important;
+  flex-wrap: wrap !important;
 }
 .admin-modal-container.qg-admin-compact .admin-search-input,
 .admin-modal-container.qg-admin-compact .admin-controls-row input,
 .admin-modal-container.qg-admin-compact .admin-tab-content > div > input[type='text'] {
-  height: 36px !important;
+  height: 44px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
-  font-size: 13px !important;
-  border-radius: 10px !important;
+  font-size: 13.5px !important;
+  border-radius: 12px !important;
+  border-color: rgba(189, 178, 230, 0.22) !important;
+  background-color: rgba(14, 11, 34, 0.86) !important;
+}
+.admin-modal-container.qg-admin-compact .admin-actions-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+.admin-modal-container.qg-admin-compact .admin-inline-icon3d {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex: 0 0 20px;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  transition: transform 0.16s ease;
 }
 
-/* ── кнопки: одна высота, одна форма ── */
+/* ── кнопки: стеклянные карточки в едином стиле ── */
 .admin-modal-container.qg-admin-compact .admin-body :is(
   .admin-primary-btn, .admin-secondary-btn, .btn-excel-export, .btn-excel-import, .btn-reset-danger, .btn-cancel,
   .doc-btn-purple, .doc-btn-emerald, .doc-btn-choose-file, .doc-btn-cancel, .doc-btn-submit, .btn-edit-region
 ) {
-  height: 34px !important;
-  padding: 0 14px !important;
+  height: 40px !important;
+  padding: 0 15px !important;
   font-size: 13px !important;
-  font-weight: 600 !important;
-  border-radius: 9px !important;
+  font-weight: 700 !important;
+  border-radius: 12px !important;
   line-height: 1 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 6px !important;
+  gap: 8px !important;
   white-space: nowrap;
-  box-shadow: none !important;
-  transform: none !important;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
 }
 .admin-modal-container.qg-admin-compact .admin-body :is(.btn-excel-export, .btn-excel-import, .admin-secondary-btn, .btn-cancel, .doc-btn-cancel, .doc-btn-choose-file) {
-  cursor: pointer;
   margin: 0 !important;
-  background: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid var(--adm-line) !important;
-  color: var(--qg-text, #fff) !important;
+  background: linear-gradient(160deg, rgba(28, 22, 58, 0.88), rgba(14, 11, 34, 0.92)) !important;
+  border: 1px solid rgba(189, 178, 230, 0.22) !important;
+  color: #efeafd !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
 }
 .admin-modal-container.qg-admin-compact .admin-body :is(.btn-excel-export, .btn-excel-import, .admin-secondary-btn, .btn-cancel, .doc-btn-cancel, .doc-btn-choose-file):hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(242, 184, 75, 0.4) !important;
+  transform: translateY(-1px) !important;
+  background: linear-gradient(160deg, rgba(38, 30, 78, 0.94), rgba(18, 14, 44, 0.96)) !important;
+  border-color: rgba(246, 196, 83, 0.52) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34) !important;
+}
+.admin-modal-container.qg-admin-compact .admin-body .btn-reset-danger {
+  background: linear-gradient(160deg, rgba(244, 63, 94, 0.16), rgba(30, 12, 34, 0.92)) !important;
+  border: 1px solid rgba(251, 113, 133, 0.38) !important;
+  color: #fda4af !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
+}
+.admin-modal-container.qg-admin-compact .admin-body .btn-reset-danger:hover {
+  transform: translateY(-1px) !important;
+  border-color: rgba(251, 113, 133, 0.72) !important;
+  box-shadow: 0 8px 20px rgba(244, 63, 94, 0.22) !important;
 }
 .admin-modal-container.qg-admin-compact .admin-body .admin-primary-btn {
-  background: var(--adm-gold) !important;
+  background: linear-gradient(135deg, #f8d27a 0%, #e5a03a 100%) !important;
   color: #1c1203 !important;
   -webkit-text-fill-color: #1c1203 !important;
-  border: 1px solid transparent !important;
+  border: 1px solid rgba(253, 230, 138, 0.6) !important;
+  box-shadow: 0 6px 18px rgba(245, 185, 66, 0.26) !important;
 }
 .admin-modal-container.qg-admin-compact .admin-body .admin-primary-btn:hover {
+  transform: translateY(-1px) !important;
   filter: brightness(1.06);
+  box-shadow: 0 10px 24px rgba(245, 185, 66, 0.34) !important;
+}
+.admin-modal-container.qg-admin-compact .admin-body :is(
+  .admin-primary-btn, .admin-secondary-btn, .btn-excel-export, .btn-excel-import, .btn-reset-danger, .type-btn, .mode-btn, .subtab-btn, .doc-btn-purple, .doc-btn-choose-file
+):hover .admin-inline-icon3d {
+  transform: scale(1.1);
 }
 
 /* переключатели внутри вкладок (Все / Работы / Материалы…, фильтры, подвкладки) */
 .admin-modal-container.qg-admin-compact .admin-body :is(.type-btn, .mode-btn, .subtab-btn, .view-pill, .admin-filter-chip, .doc-filter-btn) {
-  height: 30px !important;
-  padding: 0 12px !important;
-  font-size: 12.5px !important;
-  border-radius: 8px !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #d3ccf0 !important;
   box-shadow: none !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 5px !important;
+  gap: 7px !important;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+.admin-modal-container.qg-admin-compact .admin-body :is(.type-btn, .mode-btn, .subtab-btn, .view-pill, .admin-filter-chip, .doc-filter-btn):hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #fff !important;
 }
 .admin-modal-container.qg-admin-compact .admin-body :is(.type-btn, .mode-btn, .subtab-btn, .view-pill, .admin-filter-chip, .doc-filter-btn).active {
-  background: var(--adm-gold-soft) !important;
-  border: 1px solid rgba(242, 184, 75, 0.45) !important;
-  color: var(--adm-gold) !important;
-  -webkit-text-fill-color: var(--adm-gold) !important;
+  background: linear-gradient(150deg, rgba(248, 210, 122, 0.2), rgba(229, 160, 58, 0.08)) !important;
+  border: 1px solid rgba(246, 196, 83, 0.55) !important;
+  color: #ffe39b !important;
+  -webkit-text-fill-color: #ffe39b !important;
   font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(245, 185, 66, 0.16) !important;
 }
-.admin-modal-container.qg-admin-compact .admin-body :is(.type-toggle-group, .view-mode-group) {
-  padding: 3px !important;
-  gap: 3px !important;
-  border-radius: 10px !important;
+.admin-modal-container.qg-admin-compact .admin-body :is(.type-toggle-group, .view-mode-group, .settings-subtabs-row) {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  border-radius: 12px !important;
+  background: rgba(14, 11, 34, 0.82) !important;
+  border: 1px solid rgba(189, 178, 230, 0.2) !important;
 }
 
 /* кнопки действий в строках таблиц */
@@ -527,12 +580,6 @@
     --adm-pad: 12px;
     --adm-gap: 10px;
   }
-  .admin-modal-container.qg-admin-compact .admin-tabs-bar {
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scrollbar-width: none;
-  }
-  .admin-modal-container.qg-admin-compact .admin-tabs-bar::-webkit-scrollbar { display: none; }
   .admin-modal-container.qg-admin-compact .admin-subtitle { display: none; }
   .admin-modal-container.qg-admin-compact .admin-body :is(.type-toggle-group, .view-mode-group) {
     flex-wrap: nowrap !important;
