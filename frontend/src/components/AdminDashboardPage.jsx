@@ -109,89 +109,89 @@ const ROLES = [
 // Инструменты каждой роли (карточки кабинета)
 const ROLE_CARDS = {
   builder: [
-    { id: 'b-objects', title: 'Мои строительные объекты', icon: '🏢', desc: 'Управление портфелем ЖК, БЦ и коттеджных городков с 3D BIM-моделями', btnText: '🏢 Мои объекты', btnGradient: 'linear-gradient(90deg, #6366f1, #8b5cf6)' },
-    { id: 'b-create', title: 'Создать объект (СНиП)', icon: '➕', desc: 'Выбор типа объекта, этажности и проверка допуска компаний ГАСК', btnText: '➕ Создать объект', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
-    { id: 'b-wbs', title: 'Выбор СМР & Оценка', icon: '📐', desc: 'WBS-калькулятор стоимости работ по сборникам ЭСН РК', btnText: '📐 Калькулятор СМР', btnGradient: 'linear-gradient(90deg, #b9a4ff, #7c3aed)' },
-    { id: 'b-audit', title: 'Инженерный фото-аудит', icon: '🔍', desc: 'AI-проверка чертежей КЖ/АР, замечания технадзора и дефектовка', btnText: '🔍 AI Экспертиза', btnGradient: 'linear-gradient(90deg, #8b5cf6, #ec4899)' },
-    { id: 'b-lots', title: 'Лоты & Тендеры', icon: '📦', desc: 'Публикация строительных лотов в "Мои Заказы Строительство"', btnText: '📦 Лоты и тендеры', btnGradient: 'linear-gradient(90deg, #f59e0b, #d97706)' },
-    { id: 'b-docs', title: 'Сметы & Документы PDF', icon: '📄', desc: 'Локальные сметы СНиП, аналитика прогресса и акты КС-2/КС-3', btnText: '📄 Скачать PDF', btnGradient: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' },
-    { id: 'b-contractors', title: 'Реестр подрядчиков', icon: '🛡️', desc: 'Проверка лицензий ГАСК I/II категории, БИН и контакты ГИП', btnText: '🛡️ База подрядчиков', btnGradient: 'linear-gradient(90deg, #a78bfa, #10b981)' },
+    { id: 'b-objects', tag: 'Объекты', title: 'Мои строительные объекты', icon: '🏢', iconImg: '/vip-icons/building.webp', desc: 'Управление портфелем ЖК, БЦ и коттеджных городков с 3D BIM-моделями', btnText: '🏢 Мои объекты', btnGradient: 'linear-gradient(90deg, #6366f1, #8b5cf6)' },
+    { id: 'b-create', tag: 'Старт СНиП', title: 'Создать объект (СНиП)', icon: '➕', iconImg: '/vip-icons/create.webp', desc: 'Выбор типа объекта, этажности и проверка допуска компаний ГАСК', btnText: '➕ Создать объект', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
+    { id: 'b-wbs', tag: 'Сметы ЭСН', title: 'Выбор СМР & Оценка', icon: '📐', iconImg: '/vip-icons/ruler.webp', desc: 'WBS-калькулятор стоимости работ по сборникам ЭСН РК', btnText: '📐 Калькулятор СМР', btnGradient: 'linear-gradient(90deg, #b9a4ff, #7c3aed)' },
+    { id: 'b-audit', tag: 'ИИ Аудит', title: 'Инженерный фото-аудит', icon: '🔍', iconImg: '/vip-icons/inspect.webp', desc: 'AI-проверка чертежей КЖ/АР, замечания технадзора и дефектовка', btnText: '🔍 AI Экспертиза', btnGradient: 'linear-gradient(90deg, #8b5cf6, #ec4899)' },
+    { id: 'b-lots', tag: 'Тендеры', title: 'Лоты & Тендеры', icon: '📦', iconImg: '/vip-icons/lots.webp', desc: 'Публикация строительных лотов в "Мои Заказы Строительство"', btnText: '📦 Лоты и тендеры', btnGradient: 'linear-gradient(90deg, #f59e0b, #d97706)' },
+    { id: 'b-docs', tag: 'Документы', title: 'Сметы & Документы PDF', icon: '📄', iconImg: '/vip-icons/docs.webp', desc: 'Локальные сметы СНиП, аналитика прогресса и акты КС-2/КС-3', btnText: '📄 Скачать PDF', btnGradient: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' },
+    { id: 'b-contractors', tag: 'Реестр', title: 'Реестр подрядчиков', icon: '🛡️', iconImg: '/vip-icons/shield.webp', desc: 'Проверка лицензий ГАСК I/II категории, БИН и контакты ГИП', btnText: '🛡️ База подрядчиков', btnGradient: 'linear-gradient(90deg, #a78bfa, #10b981)' },
   ],
 
   customer: [
-    { id: 'c-materials', title: 'Маркетплейс материалов', icon: '🧱', desc: 'Оптовые и розничные стройматериалы от заводов РК: цемент, кирпич, арматура, смеси', btnText: '🧱 Открыть маркетплейс', btnGradient: 'linear-gradient(90deg, #10b981, #8b5cf6)' },
-    { id: 'c-estimate', title: 'Оценка стоимости', icon: '📊', desc: 'Обмерьте помещение — смета по техкартам и ценам с источниками, три сценария', btnText: '🚀 Начать оценку', btnGradient: 'linear-gradient(90deg, #b9a4ff, #7c3aed)' },
-    { id: 'c-inspect', title: 'Проверка дефектов', icon: '🔍', desc: 'Трещины на фото, акт с нормативами СНиП и ГОСТ и ценой ремонта', btnText: '🔍 Начать проверку', btnGradient: 'linear-gradient(90deg, #f59e0b, #ef4444)' },
-    { id: 'c-scan', title: 'Сканер трещин', icon: '📷', desc: 'Наведите камеру телефона — трещины подсветятся, сразу расчёт материалов и работы', btnText: '📷 Открыть сканер', btnGradient: 'linear-gradient(90deg, #ff5c8a, #f59e0b)' },
-    { id: 'c-vip', title: 'Строительство зданий', icon: '🏗️', desc: 'ПСД, ВВР-документация, сметы полного цикла и генподряд VIP', btnText: '⭐ Открыть', btnGradient: 'linear-gradient(90deg, #6366f1, #7c3aed)' },
-    { id: 'c-engineering', title: 'Инженерные решения', icon: '⚙️', desc: 'Электрика, сантехника, HVAC, слаботочные системы и технадзор', btnText: '⚡ Выбрать', btnGradient: 'linear-gradient(90deg, #b9a4ff, #ddd6fe)' },
-    { id: 'c-orders', title: 'Мои заказы', icon: '📬', desc: 'Просмотр активных заявок, откликов мастеров и статусов работ', btnText: '📗 Открыть заказы', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
-    { id: 'c-wallet', title: 'Оплата', icon: '💳', desc: 'Как сейчас оплачиваются заказы и когда появится онлайн-оплата', btnText: '💳 Открыть', btnGradient: 'linear-gradient(90deg, #7c3aed, #f59e0b)' },
-    { id: 'c-equipment', title: 'Маркетплейс техники', icon: '🚜', desc: 'Аренда экскаваторов, кранов, самосвалов по всему Казахстану', btnText: '🚜 Открыть технику', btnGradient: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' },
-    { id: 'c-catalog', title: 'Каталог подрядчиков', icon: '📒', desc: 'Реестр проверенных специалистов и строительных компаний по ИИН/БИН', btnText: '📒 Найти мастеров', btnGradient: 'linear-gradient(90deg, #f59e0b, #d97706)' },
-    { id: 'c-volume', title: 'Объёмы земляных работ', icon: '📏', desc: 'Объём котлована по размерам, рейсы самосвалов и стоимость выемки и вывоза грунта', btnText: '📐 Рассчитать', btnGradient: 'linear-gradient(90deg, #a78bfa, #10b981)' },
-    { id: 'c-calendar', title: 'Календарь работ', icon: '📅', desc: 'График выполнения строительно-монтажных работ и инспекций', btnText: '📅 График', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
-    { id: 'c-profile', title: 'Моя анкета', icon: '📝', desc: 'Личные данные Заказчика, параметры объекта, бюджет и реквизиты', btnText: '📝 Заполнить', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
+    { id: 'c-materials', tag: 'Закуп', title: 'Маркетплейс материалов', icon: '🧱', iconImg: '/material-icons/blocks.webp', desc: 'Оптовые и розничные стройматериалы от заводов РК: цемент, кирпич, арматура, смеси', btnText: '🧱 Открыть маркетплейс', btnGradient: 'linear-gradient(90deg, #10b981, #8b5cf6)' },
+    { id: 'c-estimate', tag: 'ИИ Смета', title: 'Оценка стоимости', icon: '📊', iconImg: '/vip-icons/chart.webp', desc: 'Обмерьте помещение — смета по техкартам и ценам с источниками, три сценария', btnText: '🚀 Начать оценку', btnGradient: 'linear-gradient(90deg, #b9a4ff, #7c3aed)' },
+    { id: 'c-inspect', tag: 'Инспекция', title: 'Проверка дефектов', icon: '🔍', iconImg: '/vip-icons/inspect.webp', desc: 'Трещины на фото, акт с нормативами СНиП и ГОСТ и ценой ремонта', btnText: '🔍 Начать проверку', btnGradient: 'linear-gradient(90deg, #f59e0b, #ef4444)' },
+    { id: 'c-scan', tag: 'Камера ИИ', title: 'Сканер трещин', icon: '📷', iconImg: '/vip-icons/camera.webp', desc: 'Наведите камеру телефона — трещины подсветятся, сразу расчёт материалов и работы', btnText: '📷 Открыть сканер', btnGradient: 'linear-gradient(90deg, #ff5c8a, #f59e0b)' },
+    { id: 'c-vip', tag: 'VIP ПСД', title: 'Строительство зданий', icon: '🏗️', iconImg: '/role-icons/builder.webp', desc: 'ПСД, ВВР-документация, сметы полного цикла и генподряд VIP', btnText: '⭐ Открыть', btnGradient: 'linear-gradient(90deg, #6366f1, #7c3aed)' },
+    { id: 'c-engineering', tag: 'Сети ОВиК', title: 'Инженерные решения', icon: '⚙️', iconImg: '/admin-icons/settings.webp', desc: 'Электрика, сантехника, HVAC, слаботочные системы и технадзор', btnText: '⚡ Выбрать', btnGradient: 'linear-gradient(90deg, #b9a4ff, #ddd6fe)' },
+    { id: 'c-orders', tag: 'Заявки', title: 'Мои заказы', icon: '📬', iconImg: '/vip-icons/lots.webp', desc: 'Просмотр активных заявок, откликов мастеров и статусов работ', btnText: '📗 Открыть заказы', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
+    { id: 'c-wallet', tag: 'Финансы', title: 'Оплата', icon: '💳', iconImg: '/admin-icons/prices.webp', desc: 'Как сейчас оплачиваются заказы и когда появится онлайн-оплата', btnText: '💳 Открыть', btnGradient: 'linear-gradient(90deg, #7c3aed, #f59e0b)' },
+    { id: 'c-equipment', tag: 'Аренда', title: 'Маркетплейс техники', icon: '🚜', iconImg: '/equipment-icons/all.webp', desc: 'Аренда экскаваторов, кранов, самосвалов по всему Казахстану', btnText: '🚜 Открыть технику', btnGradient: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' },
+    { id: 'c-catalog', tag: 'Реестр', title: 'Каталог подрядчиков', icon: '📒', iconImg: '/vip-icons/team.webp', desc: 'Реестр проверенных специалистов и строительных компаний по ИИН/БИН', btnText: '📒 Найти мастеров', btnGradient: 'linear-gradient(90deg, #f59e0b, #d97706)' },
+    { id: 'c-volume', tag: 'Калькулятор', title: 'Объёмы земляных работ', icon: '📏', iconImg: '/equipment-icons/earth.webp', desc: 'Объём котлована по размерам, рейсы самосвалов и стоимость выемки и вывоза грунта', btnText: '📐 Рассчитать', btnGradient: 'linear-gradient(90deg, #a78bfa, #10b981)' },
+    { id: 'c-calendar', tag: 'Сроки', title: 'Календарь работ', icon: '📅', iconImg: '/vip-icons/calendar.webp', desc: 'График выполнения строительно-монтажных работ и инспекций', btnText: '📅 График', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
+    { id: 'c-profile', tag: 'Профиль', title: 'Моя анкета', icon: '📝', iconImg: '/role-icons/customer.webp', desc: 'Личные данные Заказчика, параметры объекта, бюджет и реквизиты', btnText: '📝 Заполнить', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
   ],
 
   executor: [
-    { id: 'e-materials', title: 'Маркетплейс материалов', icon: '🧱', desc: 'Оптовый закуп стройматериалов со скидками до 20% для подрядчиков', btnText: '🧱 Закуп материалов', btnGradient: 'linear-gradient(90deg, #10b981, #8b5cf6)' },
-    { id: 'e-feed', title: 'Лента заказов', icon: '🌐', desc: 'Живой поток заказов со всего Казахстана без посредников и комиссий', btnText: '🌐 Смотреть заказы', btnGradient: 'linear-gradient(90deg, #b9a4ff, #7c3aed)' },
-    { id: 'e-works', title: 'Мои работы', icon: '📌', desc: 'Портфолио, текущие объекты и онлайн-сдача этапов заказчику', btnText: '📌 Мои объекты', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
-    { id: 'e-estimate', title: 'Оценка стоимости', icon: '📸', desc: 'Смета по технологическим картам и рыночным ценам с источниками', btnText: '🚀 Сметный расчёт', btnGradient: 'linear-gradient(90deg, #b9a4ff, #7c3aed)' },
-    { id: 'e-inspect', title: 'Проверка дефектов', icon: '🔍', desc: 'Экспертная проверка состояния конструкций и дефектоскопия', btnText: '🔍 Проверить дефекты', btnGradient: 'linear-gradient(90deg, #f59e0b, #ef4444)' },
-    { id: 'e-scan', title: 'Сканер трещин', icon: '📷', desc: 'Камера находит трещины на объекте и считает материалы на ремонт', btnText: '📷 Открыть сканер', btnGradient: 'linear-gradient(90deg, #ff5c8a, #f59e0b)' },
-    { id: 'e-soil', title: 'Объёмы грунта', icon: '📐', desc: 'Объём котлована по размерам, рейсы самосвалов, смены экскаватора и стоимость работ', btnText: '📐 Рассчитать объём', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
-    { id: 'e-engineering', title: 'Инженерные решения', icon: '⚙️', desc: 'Техническая спецификация работ и схемы разводки сетей', btnText: '⚡ Спецификация', btnGradient: 'linear-gradient(90deg, #b9a4ff, #ddd6fe)' },
-    { id: 'e-wallet', title: 'Оплата', icon: '💳', desc: 'Как исполнитель получает оплату по заказам', btnText: '💳 Открыть', btnGradient: 'linear-gradient(90deg, #7c3aed, #f59e0b)' },
-    { id: 'e-equipment', title: 'Маркетплейс техники', icon: '🚜', desc: 'Поиск спецтехники в аренду и оптовый закуп стройматериалов', btnText: '🚜 Найти технику', btnGradient: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' },
-    { id: 'e-calendar', title: 'Календарь выездов', icon: '📅', desc: 'Расписание выездов на замеры и этапов монтажных работ', btnText: '📅 Расписание', btnGradient: 'linear-gradient(90deg, #ef4444, #10b981)' },
-    { id: 'e-catalog', title: 'Каталог специалистов', icon: '📒', desc: 'Рейтинг, отзывы и карточки мастеров в едином реестре РК', btnText: '📒 Реестр мастеров', btnGradient: 'linear-gradient(90deg, #f59e0b, #d97706)' },
-    { id: 'e-vip', title: 'Строительство зданий (VIP)', icon: '🏗️', desc: 'Участие в тендерах генподряда, ПСД и аккредитация I/II категории', btnText: '⭐ VIP Тендеры', btnGradient: 'linear-gradient(90deg, #6366f1, #7c3aed)' },
-    { id: 'e-profile', title: 'Анкета мастера', icon: '📝', desc: 'Профиль исполнителя, верификация ИИН/БИН, навыки и портфолио', btnText: '📝 Заполнить профиль', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
+    { id: 'e-materials', tag: 'Опт -20%', title: 'Маркетплейс материалов', icon: '🧱', iconImg: '/material-icons/blocks.webp', desc: 'Оптовый закуп стройматериалов со скидками до 20% для подрядчиков', btnText: '🧱 Закуп материалов', btnGradient: 'linear-gradient(90deg, #10b981, #8b5cf6)' },
+    { id: 'e-feed', tag: 'Биржа РК', title: 'Лента заказов', icon: '🌐', iconImg: '/admin-icons/analytics.webp', desc: 'Живой поток заказов со всего Казахстана без посредников и комиссий', btnText: '🌐 Смотреть заказы', btnGradient: 'linear-gradient(90deg, #b9a4ff, #7c3aed)' },
+    { id: 'e-works', tag: 'Объекты', title: 'Мои работы', icon: '📌', iconImg: '/vip-icons/done.webp', desc: 'Портфолио, текущие объекты и онлайн-сдача этапов заказчику', btnText: '📌 Мои объекты', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
+    { id: 'e-estimate', tag: 'ИИ Смета', title: 'Оценка стоимости', icon: '📸', iconImg: '/vip-icons/chart.webp', desc: 'Смета по технологическим картам и рыночным ценам с источниками', btnText: '🚀 Сметный расчёт', btnGradient: 'linear-gradient(90deg, #b9a4ff, #7c3aed)' },
+    { id: 'e-inspect', tag: 'Инспекция', title: 'Проверка дефектов', icon: '🔍', iconImg: '/vip-icons/inspect.webp', desc: 'Экспертная проверка состояния конструкций и дефектоскопия', btnText: '🔍 Проверить дефекты', btnGradient: 'linear-gradient(90deg, #f59e0b, #ef4444)' },
+    { id: 'e-scan', tag: 'Камера ИИ', title: 'Сканер трещин', icon: '📷', iconImg: '/vip-icons/camera.webp', desc: 'Камера находит трещины на объекте и считает материалы на ремонт', btnText: '📷 Открыть сканер', btnGradient: 'linear-gradient(90deg, #ff5c8a, #f59e0b)' },
+    { id: 'e-soil', tag: 'Калькулятор', title: 'Объёмы грунта', icon: '📐', iconImg: '/equipment-icons/earth.webp', desc: 'Объём котлована по размерам, рейсы самосвалов, смены экскаватора и стоимость работ', btnText: '📐 Рассчитать объём', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'e-engineering', tag: 'Сети ОВиК', title: 'Инженерные решения', icon: '⚙️', iconImg: '/admin-icons/settings.webp', desc: 'Техническая спецификация работ и схемы разводки сетей', btnText: '⚡ Спецификация', btnGradient: 'linear-gradient(90deg, #b9a4ff, #ddd6fe)' },
+    { id: 'e-wallet', tag: 'Финансы', title: 'Оплата', icon: '💳', iconImg: '/admin-icons/prices.webp', desc: 'Как исполнитель получает оплату по заказам', btnText: '💳 Открыть', btnGradient: 'linear-gradient(90deg, #7c3aed, #f59e0b)' },
+    { id: 'e-equipment', tag: 'Аренда', title: 'Маркетплейс техники', icon: '🚜', iconImg: '/equipment-icons/all.webp', desc: 'Поиск спецтехники в аренду и оптовый закуп стройматериалов', btnText: '🚜 Найти технику', btnGradient: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' },
+    { id: 'e-calendar', tag: 'График', title: 'Календарь выездов', icon: '📅', iconImg: '/vip-icons/calendar.webp', desc: 'Расписание выездов на замеры и этапов монтажных работ', btnText: '📅 Расписание', btnGradient: 'linear-gradient(90deg, #ef4444, #10b981)' },
+    { id: 'e-catalog', tag: 'Реестр', title: 'Каталог специалистов', icon: '📒', iconImg: '/vip-icons/team.webp', desc: 'Рейтинг, отзывы и карточки мастеров в едином реестре РК', btnText: '📒 Реестр мастеров', btnGradient: 'linear-gradient(90deg, #f59e0b, #d97706)' },
+    { id: 'e-vip', tag: 'VIP Тендеры', title: 'Строительство зданий (VIP)', icon: '🏗️', iconImg: '/role-icons/builder.webp', desc: 'Участие в тендерах генподряда, ПСД и аккредитация I/II категории', btnText: '⭐ VIP Тендеры', btnGradient: 'linear-gradient(90deg, #6366f1, #7c3aed)' },
+    { id: 'e-profile', tag: 'Профиль', title: 'Анкета мастера', icon: '📝', iconImg: '/role-icons/executor.webp', desc: 'Профиль исполнителя, верификация ИИН/БИН, навыки и портфолио', btnText: '📝 Заполнить профиль', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
   ],
 
   engineer: [
-    { id: 'ing-main', title: 'Главная панель', icon: '📊', desc: 'Сводный дашборд технического надзора, статусы проверок и графики', btnText: '📊 Открыть панель', btnGradient: 'linear-gradient(90deg, #7c3aed, #b9a4ff)' },
-    { id: 'ing-requests', title: 'Заявки на технадзор', icon: '📬', desc: 'Очередь вызовов инженеров на объекты для проведения инспекций', btnText: '📬 Список заявок', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
-    { id: 'ing-scan', title: 'Сканер трещин', icon: '📷', desc: 'Осмотр с камерой: трещины в кадре, длина и ведомость материалов', btnText: '📷 Открыть сканер', btnGradient: 'linear-gradient(90deg, #ff5c8a, #f59e0b)' },
-    { id: 'ing-plan', title: 'План → 3D', icon: '🧊', desc: 'Чертёж этажа превращается в 3D-модель: объёмы стен и перекрытий, выгрузка чертежей, показ через камеру телефона', btnText: '🧊 Открыть', btnGradient: 'linear-gradient(90deg, #4fc3ff, #7c3aed)' },
-    { id: 'ing-objects', title: 'Мои объекты', icon: '🏗️', desc: 'Реестр строящихся объектов под авторским и техническим контролем', btnText: '🏗️ Мои объекты', btnGradient: 'linear-gradient(90deg, #f59e0b, #10b981)' },
-    { id: 'ing-ai', title: 'AI-просчёт по СНиП', icon: '🤖', desc: 'Автоматический анализ ПСД на соответствие ГОСТ и СНиП РК', btnText: '🤖 Запустить AI', btnGradient: 'linear-gradient(90deg, #7c3aed, #7c3aed)' },
-    { id: 'ing-calendar', title: 'Календарь инспекций', icon: '📅', desc: 'План выездных инспекций и график подписания актов КС-2 / КС-3', btnText: '📅 План инспекций', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
-    { id: 'ing-expenses', title: 'Контроль расходов', icon: '💰', desc: 'Анализ отклонений от утвержденной сметы и контроль перерасходов', btnText: '💰 Аудит смет', btnGradient: 'linear-gradient(90deg, #a78bfa, #10b981)' },
+    { id: 'ing-main', tag: 'Дашборд', title: 'Главная панель', icon: '📊', iconImg: '/vip-icons/chart.webp', desc: 'Сводный дашборд технического надзора, статусы проверок и графики', btnText: '📊 Открыть панель', btnGradient: 'linear-gradient(90deg, #7c3aed, #b9a4ff)' },
+    { id: 'ing-requests', tag: 'Очередь', title: 'Заявки на технадзор', icon: '📬', iconImg: '/vip-icons/lots.webp', desc: 'Очередь вызовов инженеров на объекты для проведения инспекций', btnText: '📬 Список заявок', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
+    { id: 'ing-scan', tag: 'Камера ИИ', title: 'Сканер трещин', icon: '📷', iconImg: '/vip-icons/camera.webp', desc: 'Осмотр с камерой: трещины в кадре, длина и ведомость материалов', btnText: '📷 Открыть сканер', btnGradient: 'linear-gradient(90deg, #ff5c8a, #f59e0b)' },
+    { id: 'ing-plan', tag: '3D BIM', title: 'План → 3D', icon: '🧊', iconImg: '/role-icons/engineer.webp', desc: 'Чертёж этажа превращается в 3D-модель: объёмы стен и перекрытий, выгрузка чертежей, показ через камеру телефона', btnText: '🧊 Открыть', btnGradient: 'linear-gradient(90deg, #4fc3ff, #7c3aed)' },
+    { id: 'ing-objects', tag: 'Объекты', title: 'Мои объекты', icon: '🏗️', iconImg: '/vip-icons/building.webp', desc: 'Реестр строящихся объектов под авторским и техническим контролем', btnText: '🏗️ Мои объекты', btnGradient: 'linear-gradient(90deg, #f59e0b, #10b981)' },
+    { id: 'ing-ai', tag: 'ИИ СНиП', title: 'AI-просчёт по СНиП', icon: '🤖', iconImg: '/vip-icons/inspect.webp', desc: 'Автоматический анализ ПСД на соответствие ГОСТ и СНиП РК', btnText: '🤖 Запустить AI', btnGradient: 'linear-gradient(90deg, #7c3aed, #7c3aed)' },
+    { id: 'ing-calendar', tag: 'Инспекции', title: 'Календарь инспекций', icon: '📅', iconImg: '/vip-icons/calendar.webp', desc: 'План выездных инспекций и график подписания актов КС-2 / КС-3', btnText: '📅 План инспекций', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
+    { id: 'ing-expenses', tag: 'Финансы', title: 'Контроль расходов', icon: '💰', iconImg: '/admin-icons/prices.webp', desc: 'Анализ отклонений от утвержденной сметы и контроль перерасходов', btnText: '💰 Аудит смет', btnGradient: 'linear-gradient(90deg, #a78bfa, #10b981)' },
   ],
 
   company: [
-    { id: 'comp-tree', title: 'Древо ролей и структуры', icon: '🌳', desc: 'Интерактивное семейное древо ролей, отделов, сотрудников и бригад ТОО', btnText: '🌳 Открыть древо', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
-    { id: 'comp-profile', title: 'Профиль компании', icon: '📝', desc: 'Управление БИН компании, лицензиями ГСЛ и банковскими реквизитами', btnText: '📝 Реквизиты ТОО', btnGradient: 'linear-gradient(90deg, #a78bfa, #7c3aed)' },
-    { id: 'comp-employees', title: 'Сотрудники и бригады', icon: '👥', desc: 'Реестр штатных инженеров, прорабов и привязанных рабочих бригад', btnText: '👥 Управление штатом', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
-    { id: 'comp-stats', title: 'Статистика компании', icon: '📈', desc: 'Сводные финансовые показатели, динамика сдачи объектов и KPI', btnText: '📈 Смотреть отчёты', btnGradient: 'linear-gradient(90deg, #7c3aed, #b9a4ff)' },
+    { id: 'comp-tree', tag: 'Структура', title: 'Древо ролей и структуры', icon: '🌳', iconImg: '/admin-icons/roles.webp', desc: 'Интерактивное семейное древо ролей, отделов, сотрудников и бригад ТОО', btnText: '🌳 Открыть древо', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'comp-profile', tag: 'БИН / ГСЛ', title: 'Профиль компании', icon: '📝', iconImg: '/role-icons/company.webp', desc: 'Управление БИН компании, лицензиями ГСЛ и банковскими реквизитами', btnText: '📝 Реквизиты ТОО', btnGradient: 'linear-gradient(90deg, #a78bfa, #7c3aed)' },
+    { id: 'comp-employees', tag: 'Штат', title: 'Сотрудники и бригады', icon: '👥', iconImg: '/vip-icons/team.webp', desc: 'Реестр штатных инженеров, прорабов и привязанных рабочих бригад', btnText: '👥 Управление штатом', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'comp-stats', tag: 'KPI', title: 'Статистика компании', icon: '📈', iconImg: '/vip-icons/progress.webp', desc: 'Сводные финансовые показатели, динамика сдачи объектов и KPI', btnText: '📈 Смотреть отчёты', btnGradient: 'linear-gradient(90deg, #7c3aed, #b9a4ff)' },
   ],
 
   manager: [
-    { id: 'mgr-crm', title: 'CRM-система', icon: '📊', desc: 'Воронка лидов, карточки клиентов, управление компаниями и бригадами', btnText: '📊 Открыть CRM', btnGradient: 'linear-gradient(90deg, #8b5cf6, #f59e0b)' },
-    { id: 'mgr-reports', title: 'Отчёты по продажам', icon: '📄', desc: 'Конверсия сделок, средний чек смет и аналитика эффективности', btnText: '📄 Сводка продаж', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
+    { id: 'mgr-crm', tag: 'Воронка', title: 'CRM-система', icon: '📊', iconImg: '/role-icons/manager.webp', desc: 'Воронка лидов, карточки клиентов, управление компаниями и бригадами', btnText: '📊 Открыть CRM', btnGradient: 'linear-gradient(90deg, #8b5cf6, #f59e0b)' },
+    { id: 'mgr-reports', tag: 'Продажи', title: 'Отчёты по продажам', icon: '📄', iconImg: '/vip-icons/chart.webp', desc: 'Конверсия сделок, средний чек смет и аналитика эффективности', btnText: '📄 Сводка продаж', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
   ],
 
   admin: [
-    { id: 'adm-tree', title: 'Иерархия ролей (Древо)', icon: '🌳', iconImg: '/admin-icons/roles.webp', desc: 'Визуальное древо ролей всех строительных организаций и компаний платформы', btnText: '🌳 Древо ролей', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
-    { id: 'adm-prices', title: 'Прайсы ЭСН РК', icon: '💰', iconImg: '/admin-icons/prices.webp', desc: 'База 23 864+ позиций строительных расценок по 17 областям Казахстана', btnText: '💰 Открыть прайсы', btnGradient: 'linear-gradient(90deg, #f59e0b, #ea580c)' },
-    { id: 'adm-moderation', title: 'Модерация заявок', icon: '🛡️', iconImg: '/vip-icons/shield.webp', desc: 'Очередь верификации подрядчиков, проверка документов и заказов', btnText: '🛡️ Модерация', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
-    { id: 'adm-regions', title: 'Региональные индексы', icon: '🗺️', iconImg: '/admin-icons/analytics.webp', desc: 'Коэффициенты удорожания стройматериалов по регионам РК', btnText: '🗺️ Индексы цен', btnGradient: 'linear-gradient(90deg, #7c3aed, #b9a4ff)' },
-    { id: 'adm-audit', title: 'Журнал действий', icon: '📜', iconImg: '/vip-icons/list.webp', desc: 'Полный аудит логов пользователей, изменений в сметах и AI-вызовов', btnText: '📜 Журнал логов', btnGradient: 'linear-gradient(90deg, #8b5cf6, #8b5cf6)' },
-    { id: 'adm-kpi', title: 'KPI Платформы', icon: '📊', iconImg: '/vip-icons/chart.webp', desc: 'Метрики скорости расчётов, точности AI и загрузки серверов', btnText: '📊 Открыть KPI', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
-    { id: 'adm-analytics', title: 'Аналитика заходов (Гео)', icon: '🌍', iconImg: '/admin-icons/analytics.webp', desc: 'Статистика посещений сайта: страны, города, устройства, браузеры и источники', btnText: '🌍 Аналитика заходов', btnGradient: 'linear-gradient(90deg, #06b6d4, #6366f1)' },
-    { id: 'adm-disputes', title: 'Споры и арбитраж', icon: '⚖️', iconImg: '/admin-icons/disputes.webp', desc: 'Рассмотрение претензий по качеству работ и разблокировка эскроу', btnText: '⚖️ Разрешить спор', btnGradient: 'linear-gradient(90deg, #f59e0b, #ef4444)' },
-    { id: 'adm-contracts', title: 'Договоры подряда', icon: '📄', iconImg: '/vip-icons/docs.webp', desc: 'Шаблоны договоров строительного подряда с поддержкой ЭЦП E-Gov', btnText: '📄 Реестр договоров', btnGradient: 'linear-gradient(90deg, #7c3aed, #10b981)' },
-    { id: 'adm-documents', title: 'Документы & Выгрузка Excel', icon: '📁', iconImg: '/vip-icons/docs.webp', desc: 'Выгрузка актов КС-2/КС-3, счетов на оплату, ЭСФ и реестров договоров в Excel (.xlsx)', btnText: '📁 Открыть документы', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'adm-tree', tag: 'Роли', title: 'Иерархия ролей (Древо)', icon: '🌳', iconImg: '/admin-icons/roles.webp', desc: 'Визуальное древо ролей всех строительных организаций и компаний платформы', btnText: '🌳 Древо ролей', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'adm-prices', tag: 'ЭСН РК', title: 'Прайсы ЭСН РК', icon: '💰', iconImg: '/admin-icons/prices.webp', desc: 'База 23 864+ позиций строительных расценок по 17 областям Казахстана', btnText: '💰 Открыть прайсы', btnGradient: 'linear-gradient(90deg, #f59e0b, #ea580c)' },
+    { id: 'adm-moderation', tag: 'Проверка', title: 'Модерация заявок', icon: '🛡️', iconImg: '/vip-icons/shield.webp', desc: 'Очередь верификации подрядчиков, проверка документов и заказов', btnText: '🛡️ Модерация', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
+    { id: 'adm-regions', tag: 'Индексы', title: 'Региональные индексы', icon: '🗺️', iconImg: '/admin-icons/analytics.webp', desc: 'Коэффициенты удорожания стройматериалов по регионам РК', btnText: '🗺️ Индексы цен', btnGradient: 'linear-gradient(90deg, #7c3aed, #b9a4ff)' },
+    { id: 'adm-audit', tag: 'Логи', title: 'Журнал действий', icon: '📜', iconImg: '/vip-icons/list.webp', desc: 'Полный аудит логов пользователей, изменений в сметах и AI-вызовов', btnText: '📜 Журнал логов', btnGradient: 'linear-gradient(90deg, #8b5cf6, #8b5cf6)' },
+    { id: 'adm-kpi', tag: 'KPI', title: 'KPI Платформы', icon: '📊', iconImg: '/vip-icons/chart.webp', desc: 'Метрики скорости расчётов, точности AI и загрузки серверов', btnText: '📊 Открыть KPI', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'adm-analytics', tag: 'Гео', title: 'Аналитика заходов (Гео)', icon: '🌍', iconImg: '/admin-icons/analytics.webp', desc: 'Статистика посещений сайта: страны, города, устройства, браузеры и источники', btnText: '🌍 Аналитика заходов', btnGradient: 'linear-gradient(90deg, #06b6d4, #6366f1)' },
+    { id: 'adm-disputes', tag: 'Арбитраж', title: 'Споры и арбитраж', icon: '⚖️', iconImg: '/admin-icons/disputes.webp', desc: 'Рассмотрение претензий по качеству работ и разблокировка эскроу', btnText: '⚖️ Разрешить спор', btnGradient: 'linear-gradient(90deg, #f59e0b, #ef4444)' },
+    { id: 'adm-contracts', tag: 'ЭЦП', title: 'Договоры подряда', icon: '📄', iconImg: '/vip-icons/docs.webp', desc: 'Шаблоны договоров строительного подряда с поддержкой ЭЦП E-Gov', btnText: '📄 Реестр договоров', btnGradient: 'linear-gradient(90deg, #7c3aed, #10b981)' },
+    { id: 'adm-documents', tag: 'Excel', title: 'Документы & Выгрузка Excel', icon: '📁', iconImg: '/vip-icons/docs.webp', desc: 'Выгрузка актов КС-2/КС-3, счетов на оплату, ЭСФ и реестров договоров в Excel (.xlsx)', btnText: '📁 Открыть документы', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
   ],
 
   analyst: [
-    { id: 'an-queue', title: 'Очередь завершённых заявок', icon: '📋', desc: 'Заявки, закрытые исполнителями и переданные аналитику для финальной отчётности', btnText: '📋 Открыть очередь', btnGradient: 'linear-gradient(90deg, #8b5cf6, #6366f1)' },
-    { id: 'an-reports', title: 'PDF-отчёты и экспорт', icon: '📄', desc: 'Формирование итоговых отчётов с фотографиями, файлами и хронологией работ', btnText: '📄 Генератор отчётов', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
-    { id: 'an-stats', title: 'Статистика проделанных работ', icon: '📊', desc: 'Сводная аналитика по объектам, бригадам, бюджетам и срокам выполнения', btnText: '📊 Смотреть статистику', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
-    { id: 'an-files', title: 'Архив документации', icon: '📎', desc: 'Договоры, акты КС-2/КС-3, заключения технадзора и гарантийные обязательства', btnText: '📎 Открыть архив', btnGradient: 'linear-gradient(90deg, #8b5cf6, #8b5cf6)' },
+    { id: 'an-queue', tag: 'Очередь', title: 'Очередь завершённых заявок', icon: '📋', iconImg: '/vip-icons/list.webp', desc: 'Заявки, закрытые исполнителями и переданные аналитику для финальной отчётности', btnText: '📋 Открыть очередь', btnGradient: 'linear-gradient(90deg, #8b5cf6, #6366f1)' },
+    { id: 'an-reports', tag: 'PDF Экспорт', title: 'PDF-отчёты и экспорт', icon: '📄', iconImg: '/vip-icons/docs.webp', desc: 'Формирование итоговых отчётов с фотографиями, файлами и хронологией работ', btnText: '📄 Генератор отчётов', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
+    { id: 'an-stats', tag: 'Статистика', title: 'Статистика проделанных работ', icon: '📊', iconImg: '/vip-icons/chart.webp', desc: 'Сводная аналитика по объектам, бригадам, бюджетам и срокам выполнения', btnText: '📊 Смотреть статистику', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'an-files', tag: 'Архив', title: 'Архив документации', icon: '📎', iconImg: '/admin-icons/database.webp', desc: 'Договоры, акты КС-2/КС-3, заключения технадзора и гарантийные обязательства', btnText: '📎 Открыть архив', btnGradient: 'linear-gradient(90deg, #8b5cf6, #8b5cf6)' },
   ]
 };
 
@@ -737,29 +737,55 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                   </button>
                 </div>
                 <ul className="qg-tools-grid">
-                  {activeCards.map(card => (
-                    <li key={card.id}>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectItem(card)}
-                        className="qg-tool"
-                        style={{ '--role-color': activeRoleObj.color }}
-                      >
-                        <span className="qg-tool-icon" aria-hidden="true">
-                          {card.iconImg ? (
-                            <img src={card.iconImg} alt="" className="qg-tool-icon3d" draggable="false" />
-                          ) : (
-                            card.icon
-                          )}
-                        </span>
-                        <span className="qg-tool-body">
-                          <span className="qg-tool-title">{card.title}</span>
-                          <span className="qg-tool-desc">{card.desc}</span>
-                        </span>
-                        <span className="qg-tool-action">{card.btnText.replace(/^[^\p{L}\p{N}]+/u, '')}</span>
-                      </button>
-                    </li>
-                  ))}
+                  {activeCards.map(card => {
+                    const handleToolTilt = (e) => {
+                      const el = e.currentTarget;
+                      const rect = el.getBoundingClientRect();
+                      if (!rect.width || !rect.height) return;
+                      const px = (e.clientX - rect.left) / rect.width;
+                      const py = (e.clientY - rect.top) / rect.height;
+                      el.style.setProperty('--rx', `${((0.5 - py) * 9).toFixed(2)}deg`);
+                      el.style.setProperty('--ry', `${((px - 0.5) * 11).toFixed(2)}deg`);
+                      el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+                      el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+                    };
+                    const resetToolTilt = (e) => {
+                      const el = e.currentTarget;
+                      el.style.setProperty('--rx', '0deg');
+                      el.style.setProperty('--ry', '0deg');
+                    };
+                    return (
+                      <li key={card.id}>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectItem(card)}
+                          onMouseMove={handleToolTilt}
+                          onMouseLeave={resetToolTilt}
+                          className="qg-tool"
+                          style={{ '--role-color': activeRoleObj.color }}
+                        >
+                          <div className="qg-tool-top">
+                            <span className="qg-tool-stage" aria-hidden="true">
+                              <span className="qg-tool-pedestal" />
+                              {card.iconImg ? (
+                                <img src={card.iconImg} alt="" className="qg-tool-icon3d" draggable="false" />
+                              ) : (
+                                <span className="qg-tool-emoji">{card.icon}</span>
+                              )}
+                            </span>
+                            {card.tag && <span className="qg-tool-tag">{card.tag}</span>}
+                          </div>
+                          <span className="qg-tool-body">
+                            <span className="qg-tool-title">{card.title}</span>
+                            <span className="qg-tool-desc">{card.desc}</span>
+                          </span>
+                          <span className="qg-tool-foot">
+                            <span className="qg-tool-action">{card.btnText.replace(/^[^\p{L}\p{N}]+/u, '')}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             </div>
