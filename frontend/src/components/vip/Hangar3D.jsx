@@ -383,18 +383,34 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       const sx0 = mx(S.from), sx1 = Math.min(hl, sx0 + S.length), sz0 = mz(S.z), sz1 = Math.min(hw, sz0 + S.width);
       const sl = sx1 - sx0, sw = sz1 - sz0, cx = (sx0 + sx1) / 2, cz = (sz0 + sz1) / 2, cy = 0.4 + S.height / 2;
       // вдоль северной стены в плите выемка до основного пола: по ней идёт железнодорожный путь (на фото — путь у края платформы)
+      // тупик ж/д пути: выемка в плите до основного пола идёт вдоль северной стены только от конца пути до восточных ворот;
+      // западнее плита на всю ширину, её торец поперёк выемки — стенка, в которую упирается путь
       const tr = P.track && S.z < P.track.z ? Math.min(P.track.trench || 0, sw - 1) : 0, pz = cz + tr / 2, pw = sw - tr;
-      plant.add(box(sl, S.height, pw, concMat, cx, cy, pz));
-      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(sl, S.height, pw)), new THREE.LineBasicMaterial({ color: 0xfcd34d }));
-      edge.position.set(cx, cy + 0.03, pz); edge.renderOrder = 5; edge.material.depthTest = false;
-      scene.add(edge);
+      const xe = tr > 0 ? Math.max(sx0, Math.min(sx1 - 1, mx(P.track.from))) : sx0; // где кончается путь
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0xfcd34d, depthTest: false });
+      const slabPart = (x0, x1, w, zc) => {
+        if (x1 - x0 < 0.01) return;
+        plant.add(box(x1 - x0, S.height, w, concMat, (x0 + x1) / 2, cy, zc));
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x1 - x0, S.height, w)), edgeMat);
+        e.position.set((x0 + x1) / 2, cy + 0.03, zc); e.renderOrder = 5; scene.add(e);
+      };
+      slabPart(sx0, xe, sw, cz); slabPart(xe, sx1, pw, pz);
       if (tr > 0) { // со стороны пути торец плиты — бетонная подпорная стенка (рампа) с жёлто-чёрной полосой по краю
-        const wz = pz - pw / 2; // грань стенки, обращённая к пути
-        plant.add(box(sl, S.height + 0.1, 0.35, ballastMat, cx, cy + 0.05, wz - 0.18));
-        for (let x = sx0 + 3; x < sx1 - 0.5; x += 3) plant.add(box(0.12, S.height, 0.08, darkMat, x, cy, wz - 0.38)); // швы бетонных секций
-        plant.add(box(sl, 0.18, 0.5, ballastMat, cx, 0.4 + S.height + 0.09, wz - 0.1)); // отбойный бортик
-        for (let x = sx0, k = 0; x < sx1; x += 0.8, k += 1) plant.add(box(Math.min(0.8, sx1 - x), 0.26, 0.04, k % 2 ? darkMat : yellowMat, x + Math.min(0.8, sx1 - x) / 2, 0.4 + S.height - 0.15, wz - 0.39));
-        put(label('Рампа', '#cbd5e1'), sx0 + 4, 0.4 + S.height + 1.2, wz - 0.6);
+        const wz = pz - pw / 2, rl = sx1 - xe, rcx = (xe + sx1) / 2; // грань стенки, обращённая к пути
+        const yTop = 0.4 + S.height;
+        plant.add(box(rl, S.height + 0.1, 0.35, ballastMat, rcx, cy + 0.05, wz - 0.18));
+        for (let x = xe + 3; x < sx1 - 0.5; x += 3) plant.add(box(0.12, S.height, 0.08, darkMat, x, cy, wz - 0.38)); // швы бетонных секций
+        plant.add(box(rl, 0.18, 0.5, ballastMat, rcx, yTop + 0.09, wz - 0.1)); // отбойный бортик
+        for (let x = xe, k = 0; x < sx1; x += 0.8, k += 1) plant.add(box(Math.min(0.8, sx1 - x), 0.26, 0.04, k % 2 ? darkMat : yellowMat, x + Math.min(0.8, sx1 - x) / 2, yTop - 0.15, wz - 0.39));
+        // торцевая стенка тупика поперёк выемки и путевой упор перед ней
+        const ez0 = sz0, ezl = wz - sz0, ezc = (ez0 + wz) / 2;
+        plant.add(box(0.35, S.height + 0.1, ezl, ballastMat, xe + 0.18, cy + 0.05, ezc));
+        plant.add(box(0.5, 0.18, ezl, ballastMat, xe + 0.1, yTop + 0.09, ezc));
+        for (let z = ez0, k = 0; z < wz; z += 0.8, k += 1) plant.add(box(0.04, 0.26, Math.min(0.8, wz - z), k % 2 ? darkMat : yellowMat, xe + 0.39, yTop - 0.15, z + Math.min(0.8, wz - z) / 2));
+        const tzc = mz(P.track.z);
+        plant.add(box(0.5, 1.1, 2.4, redMat, xe + 1.0, 1.25, tzc)); // упор
+        for (const dz of [-0.76, 0.76]) plant.add(beam(V(xe + 2.4, 0.75, tzc + dz), V(xe + 1.0, 1.7, tzc + dz), 0.14, redMat));
+        put(label('Рампа', '#cbd5e1'), xe + 5, yTop + 1.2, wz - 0.6);
         // рампа продолжается и за восточными воротами — вдоль пути до его конца
         const ox0 = sx1 + 0.6, ox1 = hl + 14, ol = ox1 - ox0, ocx = (ox0 + ox1) / 2, ow = 3.5;
         plant.add(box(ol, S.height, ow, concMat, ocx, cy, wz + ow / 2));
@@ -503,7 +519,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     };
     // железнодорожный путь на шпалах по щебню вдоль северной стены — в выемке выступа и дальше в восточные ворота
     if (P.track) {
-      const tz = mz(P.track.z), tx0 = mx(P.track.from), tx1 = hl + 14, tl = tx1 - tx0, tcx = (tx0 + tx1) / 2;
+      const tz = mz(P.track.z), tx0 = mx(P.track.from) + 0.6, tx1 = hl + 14, tl = tx1 - tx0, tcx = (tx0 + tx1) / 2;
       plant.add(box(tl, 0.12, 3.2, ballastMat, tcx, 0.46, tz));
       for (let x = tx0 + 0.3; x < tx1; x += 0.7) plant.add(box(0.24, 0.12, 2.6, concMat, x, 0.58, tz));
       for (const dz of [-0.76, 0.76]) plant.add(box(tl, 0.16, 0.08, darkMat, tcx, 0.72, tz + dz));
