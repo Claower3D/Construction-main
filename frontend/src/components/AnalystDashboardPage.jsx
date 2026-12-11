@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { authHeaders } from '../services/platformUtils';
 import { upsertCrmEvent } from '../services/orderSyncService';
 import DealCardModal from './DealCardModal';
@@ -165,6 +165,13 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     }
   }, []);
   useEffect(() => { load(); }, [load]);
+  // открываемся на очереди, только если в ней что-то есть; иначе — на лидах
+  const pickedRef = React.useRef(Boolean(initialSection)); // раздел выбран карточкой — не перескакиваем
+  useEffect(() => {
+    if (!data || pickedRef.current) return;
+    pickedRef.current = true;
+    if (!data.closeouts.deals.length) setSection('leads');
+  }, [data]);
   useEffect(() => { if (initialSection) setSection(SECTION_BY_ITEM[initialSection] || initialSection); }, [initialSection]);
 
   const openDealById = async (id) => {
@@ -201,42 +208,73 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     if (!data) return null;
 
     if (section === 'close') {
+      const st = close.stages;
+      const steps = [
+        { id: 'report', n: st.report, title: 'Заполняют учёт', who: 'менеджер и инженер', text: 'Исполнитель сдал работы. В карточке заявки на вкладке «Учёт по объекту» вносят материалы, технику с госномерами и людей с часами.' },
+        { id: 'analyst', n: st.analyst, title: 'Ждут вас', who: 'аналитик', text: 'Инженер нажал «Передать аналитику». Откройте заявку, проверьте учёт, дозаполните пробелы.' },
+        { id: 'closed', n: st.closed, title: 'Закрыты', who: 'готово', text: 'Аналитик нажал «Закрыть заявку». Заявка зелёная у всех, выписка собрана автоматически.' },
+      ];
+      const hasTotals = close.materialsSum > 0 || close.equipmentHours > 0 || close.manHours > 0;
       return (
         <div className="an-grid">
-          <Panel
-            wide
-            title="Заявки на закрытие"
-            hint="Исполнитель сдал работы → менеджер и инженер вносят материалы, технику и людей → инженер передаёт вам. Откройте заявку, дозаполните пробелы и закройте: выписка соберётся сама."
-          >
-            <div className="an-seg" role="tablist" aria-label="Этап">
-              {[['analyst', 'Ждут меня', close.stages.analyst], ['report', 'Заполняют учёт', close.stages.report], ['closed', 'Закрыты', close.stages.closed], ['all', 'Все', close.deals.length]].map(([id, label, n]) => (
-                <button key={id} type="button" role="tab" aria-selected={stageFilter === id} className={stageFilter === id ? 'is-on' : ''} onClick={() => setStageFilter(id)}>
-                  {label} <b>{n}</b>
-                </button>
+          <Panel wide title="Как заявка доходит до закрытия" hint="Нажмите на шаг, чтобы увидеть его заявки.">
+            <ol className="an-flow">
+              {steps.map((s, i) => (
+                <li key={s.id}>
+                  <button type="button" className={`an-flow-step${stageFilter === s.id ? ' is-on' : ''}${s.id === 'analyst' && s.n ? ' is-hot' : ''}`} onClick={() => setStageFilter(s.id)} aria-pressed={stageFilter === s.id}>
+                    <span className="an-flow-num">{i + 1}</span>
+                    <span className="an-flow-body">
+                      <b>{s.title} <em>{s.n}</em></b>
+                      <small>{s.who}</small>
+                      <span>{s.text}</span>
+                    </span>
+                  </button>
+                </li>
               ))}
-            </div>
-            <Table
-              rows={deals}
-              onRow={(d) => openDealById(d.id)}
-              empty={stageFilter === 'analyst' ? 'Новых заявок на проверку нет' : 'Заявок нет'}
-              cols={[
-                { key: 'title', label: 'Заявка', render: (d) => <><b>{d.title || 'Без названия'}</b><small>{d.location}</small></> },
-                { key: 'stage', label: 'Этап', render: (d) => <span className={`an-chip ${STAGE[d.stage]?.cls || ''}`}>{STAGE[d.stage]?.label || d.status}</span> },
-                { key: 'gaps', label: 'Пробелы', render: (d) => (d.stage === 'closed' ? '—' : d.gaps.length ? <span className="an-gap" title={d.gaps.join('\n')}>{d.gaps.length}</span> : <span className="an-okmark">нет</span>) },
-                { key: 'materialsSum', label: 'Материалы', num: 1, render: (d) => (d.materialsSum ? money(d.materialsSum) : '—') },
-                { key: 'equipmentHours', label: 'Техника, ч', num: 1, render: (d) => (d.equipment ? `${num(d.equipmentHours)} · ${d.equipment} ед.` : '—') },
-                { key: 'people', label: 'Люди', num: 1, render: (d) => (d.people ? `${d.people} · ${num(d.manHours)} ч` : '—') },
-                { key: 'open', label: '', render: () => <span className="an-open">Открыть</span> },
-              ]}
-            />
+            </ol>
           </Panel>
-          <Panel title="Итого по учёту" hint="по всем заявкам, где учёт заполнен">
-            <div className="an-mini">
-              <Kpi label="Материалы" value={short(close.materialsSum)} />
-              <Kpi label="Техника" value={`${num(close.equipmentHours)} ч`} />
-              <Kpi label="Человеко-часы" value={num(close.manHours)} />
-            </div>
+          <Panel wide title={({ analyst: 'Заявки, которые ждут вас', report: 'Заявки, где заполняют учёт', closed: 'Закрытые заявки', all: 'Все заявки в закрытии' })[stageFilter]}>
+            {deals.length === 0 ? (
+              <div className="an-blank">
+                {stageFilter === 'analyst' && close.deals.length === 0 ? (
+                  <>
+                    <b>Пока ни одна заявка не дошла до закрытия.</b>
+                    <p>Здесь появится заявка, когда исполнитель сдаст работы, а инженер заполнит учёт и нажмёт «Передать аналитику». Сейчас можно смотреть остальную аналитику — вкладки выше.</p>
+                    <button type="button" onClick={() => setSection('leads')}>Открыть лиды и конверсию</button>
+                  </>
+                ) : (
+                  <>
+                    <b>{stageFilter === 'analyst' ? 'Сейчас вам нечего закрывать.' : 'Здесь пока пусто.'}</b>
+                    {stageFilter === 'analyst' && st.report > 0 && <p>Ещё {st.report} заявк{st.report === 1 ? 'а' : 'и'} на шаге «Заполняют учёт» — они придут к вам, когда инженер передаст.</p>}
+                    <button type="button" onClick={() => setStageFilter('all')}>Показать все заявки в закрытии ({close.deals.length})</button>
+                  </>
+                )}
+              </div>
+            ) : (
+              <Table
+                rows={deals}
+                onRow={(d) => openDealById(d.id)}
+                cols={[
+                  { key: 'title', label: 'Заявка', render: (d) => <><b>{d.title || 'Без названия'}</b><small>{d.location}</small></> },
+                  { key: 'stage', label: 'Шаг', render: (d) => <span className={`an-chip ${STAGE[d.stage]?.cls || ''}`}>{STAGE[d.stage]?.label || d.status}</span> },
+                  { key: 'gaps', label: 'Чего не хватает', render: (d) => (d.stage === 'closed' ? '—' : d.gaps.length ? <span className="an-gaptext" title={d.gaps.join('\n')}>{d.gaps[0]}{d.gaps.length > 1 ? ` и ещё ${d.gaps.length - 1}` : ''}</span> : <span className="an-okmark">всё заполнено</span>) },
+                  { key: 'materialsSum', label: 'Материалы', num: 1, render: (d) => (d.materialsSum ? money(d.materialsSum) : '—') },
+                  { key: 'equipmentHours', label: 'Техника', num: 1, render: (d) => (d.equipment ? `${d.equipment} ед. · ${num(d.equipmentHours)} ч` : '—') },
+                  { key: 'people', label: 'Люди', num: 1, render: (d) => (d.people ? `${d.people} чел. · ${num(d.manHours)} ч` : '—') },
+                  { key: 'open', label: '', render: () => <span className="an-open">Открыть →</span> },
+                ]}
+              />
+            )}
           </Panel>
+          {hasTotals && (
+            <Panel wide title="Итого по заполненному учёту" hint="сумма по всем заявкам, где учёт уже внесли">
+              <div className="an-mini">
+                <Kpi label="Материалы" value={short(close.materialsSum)} />
+                <Kpi label="Техника" value={`${num(close.equipmentHours)} ч`} />
+                <Kpi label="Человеко-часы" value={num(close.manHours)} />
+              </div>
+            </Panel>
+          )}
         </div>
       );
     }
@@ -423,18 +461,20 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
 
       {data && (
         <div className="an-kpis">
-          <Kpi label="Ждут закрытия" value={data.closeouts.stages.analyst} hint={`ещё ${data.closeouts.stages.report} заполняют учёт`} tone={data.closeouts.stages.analyst ? 'blue' : ''} />
-          <Kpi label="Лидов" value={data.leads.total} hint={`${data.leads.buckets.new} новых`} />
-          <Kpi label="Конверсия" value={`${num(data.leads.conversion)}%`} hint={data.leads.avgCloseDays ? `в среднем ${num(data.leads.avgCloseDays)} дн. до сделки` : 'успешные от всех'} />
-          <Kpi label="Успешные сделки" value={short(data.leads.wonSum)} hint={`${data.leads.buckets.won} шт.`} />
-          <Kpi label="Материалы по факту" value={short(data.closeouts.materialsSum)} hint={`по сметам ${short(data.materials.total)}`} />
-          <Kpi label="Часы на объектах" value={num(data.brigades.factHours + data.closeouts.manHours)} hint={`план VIP ${num(data.brigades.planHours)} ч`} />
+          <Kpi label="Ждут вашего закрытия" value={data.closeouts.stages.analyst} hint={data.closeouts.stages.report ? `ещё ${data.closeouts.stages.report} заполняют учёт` : 'заявок в очереди'} tone={data.closeouts.stages.analyst ? 'blue' : ''} />
+          <Kpi label="Лидов всего" value={num(data.leads.total)} hint={`из них новых ${data.leads.buckets.new}`} />
+          <Kpi label="Конверсия" value={`${num(data.leads.conversion)}%`} hint={`${data.leads.buckets.won} успешных из ${data.leads.total}`} />
+          <Kpi label="Сумма успешных сделок" value={short(data.leads.wonSum)} hint={data.leads.avgCloseDays ? `в среднем ${num(data.leads.avgCloseDays)} дн. до сделки` : `${data.leads.buckets.won} сделок`} />
+          {data.closeouts.materialsSum > 0
+            ? <Kpi label="Материалы по факту" value={short(data.closeouts.materialsSum)} hint={`по сметам ${short(data.materials.total)}`} />
+            : <Kpi label="Материалы по сметам" value={short(data.materials.total)} hint="по факту пока не вносили" />}
+          <Kpi label="Часы бригад на объектах" value={`${num(data.brigades.factHours + data.closeouts.manHours)} ч`} hint={data.brigades.planHours ? `план ${num(data.brigades.planHours)} ч · ${pct(data.brigades.factHours, data.brigades.planHours)}%` : 'по графикам работ'} />
         </div>
       )}
 
       <nav className="an-tabs" aria-label="Разделы аналитики">
         {SECTIONS.map((s) => (
-          <button key={s.id} type="button" className={section === s.id ? 'is-on' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => setSection(s.id)}>
+          <button key={s.id} type="button" className={section === s.id ? 'is-on' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => { pickedRef.current = true; setSection(s.id); }}>
             {s.label}
             {s.id === 'close' && data?.closeouts.stages.analyst ? <b>{data.closeouts.stages.analyst}</b> : null}
           </button>
