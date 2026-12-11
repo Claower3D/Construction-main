@@ -49,10 +49,27 @@ export default function App() {
 
   useEffect(() => { reload(); }, [reload, auth]);
 
-  // после входа — отправить заказы, сохранённые без аккаунта или без сети
+  // после входа и при восстановлении сети — отправить заказы, сохранённые без аккаунта или без сети
   useEffect(() => {
-    if (!auth?.token || !loadPending().length) return;
-    flushPending().then((r) => { if (r.sent) { toast(`Отправлено заказов: ${r.sent}`); reload(); } });
+    if (!auth?.token) return undefined;
+    const tryFlush = () => {
+      if (document.visibilityState === 'hidden' || !loadPending().length) return;
+      flushPending().then((r) => {
+        if (r.sent) {
+          toast(`Отправлено заказов: ${r.sent}`);
+          reload();
+        }
+      });
+    };
+    tryFlush();
+    const timer = setInterval(tryFlush, 30000);
+    window.addEventListener('online', tryFlush);
+    document.addEventListener('visibilitychange', tryFlush);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', tryFlush);
+      document.removeEventListener('visibilitychange', tryFlush);
+    };
   }, [auth, reload, toast]);
 
   // кнопка «Назад» на Android закрывает шторку, затем возвращает на главную

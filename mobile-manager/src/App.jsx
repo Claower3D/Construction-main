@@ -99,13 +99,20 @@ export default function App() {
     setTimeout(() => { handleSync(false); }, 300);
   }, [handleSync]);
 
-  // Initial sync + heartbeat — only for a logged-in user
+  // Initial sync + heartbeat + immediate sync on reconnect / resume — only for a logged-in user
   useEffect(() => {
     if (!auth) return undefined;
     handleSync(false);
+    const syncIfVisible = () => { if (document.visibilityState !== 'hidden') handleSync(false); };
     const intervalMs = Math.max(5, Number(settings.autoSyncInterval) || 30) * 1000;
-    const interval = setInterval(() => { handleSync(false); }, intervalMs);
-    return () => clearInterval(interval);
+    const interval = setInterval(syncIfVisible, intervalMs);
+    window.addEventListener('online', syncIfVisible);
+    document.addEventListener('visibilitychange', syncIfVisible);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('online', syncIfVisible);
+      document.removeEventListener('visibilitychange', syncIfVisible);
+    };
   }, [auth, handleSync, settings.autoSyncInterval]);
 
   const authorName = auth?.user?.name || 'Менеджер';

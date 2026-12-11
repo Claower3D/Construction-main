@@ -100,12 +100,19 @@ export default function App() {
     return res;
   }, [applyOrders]);
 
-  // Initial sync + heartbeat
+  // Initial sync + heartbeat + immediate sync on reconnect / resume
   useEffect(() => {
     if (!authData) return undefined;
     runSync();
-    const t = setInterval(() => { runSync(); }, HEARTBEAT_MS);
-    return () => clearInterval(t);
+    const syncIfVisible = () => { if (document.visibilityState !== 'hidden') runSync(); };
+    const t = setInterval(syncIfVisible, HEARTBEAT_MS);
+    window.addEventListener('online', syncIfVisible);
+    document.addEventListener('visibilitychange', syncIfVisible);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('online', syncIfVisible);
+      document.removeEventListener('visibilitychange', syncIfVisible);
+    };
   }, [serverUrl, authData, runSync]);
 
   // Handle Sync

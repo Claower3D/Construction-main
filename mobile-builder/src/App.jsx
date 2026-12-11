@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import VipWorksBoard from '@site/components/VipWorksBoard';
 import VipObjectView from '@site/components/vip/VipObjectView';
-import { listProjects, getProject } from '@site/services/vipApi';
+import { listProjects, getProject, flushVipOutbox, pendingVipCount } from '@site/services/vipApi';
 import { getSession, clearSession, signIn, sessionAccepted, ROLES } from './session';
 
 // Приложение «VIP Застройщик»: те же экраны, что в модуле «Строительство зданий» на сайте.
@@ -82,19 +82,35 @@ export default function App() {
   const signOut = useCallback((why = '') => { clearSession(); setSession(null); setNotice(why); }, []);
 
   // сессию могли закрыть (сменили пароль или права) — проверяем при запуске и возврате в приложение
+  // плюс при возврате связи сразу отправляем накопившиеся офлайн-правки проектов
   useEffect(() => {
     if (!session) return undefined;
     let alive = true;
+    const syncPending = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (pendingVipCount() > 0 && navigator.onLine !== false) {
+        flushVipOutbox().then((r) => {
+          if (alive && r && r.flushed > 0) showToast(`Синхронизировано проектов: ${r.flushed}`);
+        }).catch(() => {});
+      }
+    };
     const check = async () => {
       if (document.visibilityState === 'hidden') return;
       const ok = await sessionAccepted(session.token);
       if (alive && !ok) signOut('Сессия закрыта: истёк её срок или у аккаунта сменили пароль. Войдите снова.');
+      else syncPending();
     };
     check();
     const timer = setInterval(check, 60000);
     document.addEventListener('visibilitychange', check);
-    return () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', check); };
-  }, [session, signOut]);
+    window.addEventListener('online', syncPending);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('online', syncPending);
+    };
+  }, [session, signOut, showToast]);
 
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
   // высота верхней полосы приложения: шапка календаря прилипает прямо под ней

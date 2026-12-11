@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LayoutDashboard, Users as UsersIcon, ClipboardList, ShieldCheck, Menu, ArrowLeft, RefreshCw } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
-import { getSession, clearSession, setUnauthorizedHandler, api, onNetState } from './api/adminApi';
+import { getSession, clearSession, setUnauthorizedHandler, api, onNetState, flushOutbox, pendingCount } from './api/adminApi';
 import Login from './screens/Login';
 import Overview from './screens/Overview';
 import Users from './screens/Users';
@@ -45,16 +45,27 @@ export default function App() {
   const [, setTick] = useState(0);
   useEffect(() => onNetState(setNet), []);
 
-  // Автообновление: каждые 30 с, пока приложение на экране, и сразу при возврате в него
+  // Автообновление и автоотправка отложенных действий: каждые 30 с, при возврате в приложение и при появлении сети
   useEffect(() => {
     if (!session) return undefined;
-    const bump = () => { if (document.visibilityState === 'visible') setRefreshKey((k) => k + 1); };
-    const timer = setInterval(bump, 30000);
+    const syncAndBump = async (notify = false) => {
+      if (document.visibilityState === 'hidden') return;
+      if (pendingCount() > 0 && navigator.onLine !== false) {
+        const res = await flushOutbox().catch(() => null);
+        if (res && res.sent > 0 && notify) {
+          toast(`Синхронизировано изменений: ${res.sent}`);
+        }
+      }
+      setRefreshKey((k) => k + 1);
+    };
+    if (pendingCount() > 0) syncAndBump(false);
+    const timer = setInterval(() => syncAndBump(false), 30000);
     const clock = setInterval(() => setTick((t) => t + 1), 15000); // «обновлено N мин назад»
-    const onVis = () => { if (document.visibilityState === 'visible') bump(); };
+    const onVis = () => { if (document.visibilityState === 'visible') syncAndBump(true); };
+    const onOnline = () => syncAndBump(true);
     document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('online', bump);
-    return () => { clearInterval(timer); clearInterval(clock); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', bump); };
+    window.addEventListener('online', onOnline);
+    return () => { clearInterval(timer); clearInterval(clock); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', onOnline); };
   }, [session]);
 
   const toast = useCallback((text, kind = 'ok') => {
@@ -143,10 +154,17 @@ export default function App() {
             <h1 className="qz-header-title">{title}</h1>
             <div className="qz-header-sub" data-testid="net-state">
               <span className={`qz-net ${net.online ? 'is-online' : 'is-offline'}`} aria-hidden="true" />
-              <span>{net.online ? `${ago(net.lastOk)} · ${me?.name || me?.email}` : `нет связи · данные ${net.staleSince ? `от ${clock(net.staleSince)}` : 'не загружены'}`}</span>
+              <span>
+                {net.online ? `${ago(net.lastOk)} · ${me?.name || me?.email}` : `нет связи · данные ${net.staleSince ? `от ${clock(net.staleSince)}` : 'не загружены'}`}
+                {net.pending > 0 ? ` · в очереди: ${net.pending}` : ''}
+              </span>
             </div>
           </div>
-          <button type="button" className="qz-iconbtn" aria-label="Обновить данные" onClick={() => { setRefreshKey((k) => k + 1); toast('Данные обновлены'); }}>
+          <button type="button" className="qz-iconbtn" aria-label="Обновить данные" onClick={async () => {
+            const res = pendingCount() > 0 ? await flushOutbox().catch(() => null) : null;
+            setRefreshKey((k) => k + 1);
+            toast(res && res.sent > 0 ? `Отправлено изменений: ${res.sent}` : 'Данные обновлены');
+          }}>
             <RefreshCw size={20} />
           </button>
         </div>

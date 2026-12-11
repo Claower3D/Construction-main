@@ -13,7 +13,8 @@ import {
 import { Avatar, MachinePic, MachineArt, WorkArt, PhotoPicker, PlanPicker } from './vip/VipVisuals';
 import VipIcon, { VipPic } from './vip/VipIcons';
 import {
-  listProjects, getProject, createProject, saveProject, deleteProject,
+  listProjects, getProject, createProjectOfflineSafe, saveProject, deleteProjectOfflineSafe,
+  queueProjectSave, clearQueuedProjectSave, flushVipOutbox, pendingVipCount,
   uploadMedia, mediaProblem, MEDIA_ACCEPT, MEDIA_LIMITS, fileUrl,
 } from '../services/vipApi';
 
@@ -810,20 +811,22 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
     try {
       const p = await getProject(id);
       setCur({ id: p.id, version: p.version, data: p.data, updatedAt: p.updatedAt });
-      setSave({ state: 'idle', error: '', at: '' });
+      setSave({ state: p._dirty ? 'pending' : 'idle', error: '', at: '' });
       try { localStorage.setItem('qazgost_vip_project', id); } catch { /* хранилище недоступно */ }
       setLoad({ state: 'ready', error: '' });
     } catch (e) { setLoad({ state: 'error', error: e.message }); }
   }, []);
 
   const refresh = useCallback(async (preferId) => {
-    setLoad({ state: 'loading', error: '' });
+    setLoad((prev) => (curRef.current ? prev : { state: 'loading', error: '' }));
     try {
+      const syncRes = await flushVipOutbox().catch(() => null);
       const items = await listProjects();
       setList(items);
       if (onProjects) onProjects(items);
       let want = preferId;
       if (!want) { try { want = localStorage.getItem('qazgost_vip_project') || ''; } catch { want = ''; } }
+      if (syncRes && syncRes.idMap && want && syncRes.idMap[want]) want = syncRes.idMap[want];
       const pick = items.find((x) => x.id === want) || items[0];
       if (pick) await open(pick.id); else { setCur(null); setLoad({ state: 'ready', error: '' }); }
     } catch (e) { setLoad({ state: e.status === 403 ? 'forbidden' : 'error', error: e.message }); }
@@ -831,35 +834,55 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
 
   useEffect(() => { refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // сохранение: правки копятся и уходят на сервер одной записью; версия не даёт затереть чужую правку
+  // сохранение: правки сразу пишутся в кэш телефона и уходят на сервер при первой связи; версия не даёт затереть чужую правку
   const flush = useCallback(async () => {
     const q = queue.current;
-    if (q.busy || !q.pending) return;
-    const { id, data } = q.pending;
+    if (q.busy) return;
+    if (!q.pending && pendingVipCount() === 0) return;
+    const snap = q.pending;
     q.pending = null;
     q.busy = true;
     setSave({ state: 'saving', error: '', at: '' });
     try {
-      const res = await saveProject(id, curRef.current && curRef.current.id === id ? curRef.current.version : 0, data);
-      setCur((c) => (c && c.id === id ? { ...c, version: res.version, updatedAt: res.updatedAt } : c));
-      curRef.current = curRef.current && curRef.current.id === id ? { ...curRef.current, version: res.version } : curRef.current;
-      setList((l) => l.map((x) => (x.id === id ? { ...x, name: res.name, works: (data.works || []).length, staff: (data.staff || []).length, equipment: (data.equipment || []).length } : x)));
+      if (snap && !String(snap.id).startsWith('local_vip_')) {
+        const res = await saveProject(snap.id, curRef.current && curRef.current.id === snap.id ? curRef.current.version : 0, snap.data);
+        setCur((c) => (c && c.id === snap.id ? { ...c, version: res.version, updatedAt: res.updatedAt } : c));
+        curRef.current = curRef.current && curRef.current.id === snap.id ? { ...curRef.current, version: res.version } : curRef.current;
+        setList((l) => l.map((x) => (x.id === snap.id ? { ...x, name: res.name, works: (snap.data.works || []).length, staff: (snap.data.staff || []).length, equipment: (snap.data.equipment || []).length } : x)));
+      }
+      if (pendingVipCount() > 0) {
+        const out = await flushVipOutbox();
+        if (out.conflicts && out.conflicts.length) {
+          throw Object.assign(new Error(out.conflicts[0].error), { code: 'version_conflict' });
+        }
+        if (out.left > 0) {
+          throw Object.assign(new Error('Нет связи с сервером — правки сохранены на устройстве'), { code: 'offline' });
+        }
+        if (out.idMap && curRef.current && out.idMap[curRef.current.id]) {
+          await open(out.idMap[curRef.current.id]);
+        }
+      }
       setSave({ state: 'saved', error: '', at: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) });
     } catch (e) {
-      q.pending = q.pending || (e.code === 'version_conflict' ? null : { id, data }); // при сбое связи правка не теряется
+      if (e.code === 'version_conflict' && snap) clearQueuedProjectSave(snap.id);
+      else if (snap) {
+        q.pending = q.pending || snap;
+        queueProjectSave(snap.id, curRef.current && curRef.current.id === snap.id ? curRef.current.version : 0, snap.data);
+      }
       setSave({ state: e.code === 'version_conflict' ? 'conflict' : 'error', error: e.message, at: '' });
       q.busy = false;
       return;
     }
     q.busy = false;
     if (q.pending) flush();
-  }, []);
+  }, [open]);
 
   const change = useCallback((mutate) => {
     if (readOnly) { toast(RO_NOTE); return; } // сервер запись тоже не примет
     setCur((c) => {
       if (!c) return c;
       const data = mutate(JSON.parse(JSON.stringify(c.data)));
+      queueProjectSave(c.id, curRef.current && curRef.current.id === c.id ? curRef.current.version : c.version, data);
       const q = queue.current;
       q.pending = { id: c.id, data };
       clearTimeout(q.timer);
@@ -868,6 +891,23 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
     });
     setSave((s) => (s.state === 'conflict' ? s : { state: 'pending', error: '', at: '' }));
   }, [flush, readOnly, toast]);
+
+  useEffect(() => {
+    const syncWhenOnline = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (queue.current.pending || pendingVipCount() > 0) flush();
+    };
+    window.addEventListener('online', syncWhenOnline);
+    document.addEventListener('visibilitychange', syncWhenOnline);
+    const timer = setInterval(() => {
+      if (pendingVipCount() > 0 && navigator.onLine !== false) syncWhenOnline();
+    }, 30000);
+    return () => {
+      window.removeEventListener('online', syncWhenOnline);
+      document.removeEventListener('visibilitychange', syncWhenOnline);
+      clearInterval(timer);
+    };
+  }, [flush]);
 
   useEffect(() => {
     const warn = (e) => { if (queue.current.pending || queue.current.busy) { e.preventDefault(); e.returnValue = ''; } };
@@ -1000,9 +1040,9 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
   const createNew = async (data) => {
     if (readOnly) { toast(RO_NOTE); return; }
     try {
-      const p = await createProject({ ...emptyProject(data.name, today), ...data });
+      const p = await createProjectOfflineSafe({ ...emptyProject(data.name, today), ...data });
       setModal(null);
-      toast(`🎉 Проект «${p.name}» создан`);
+      toast(p._queued ? `💾 Проект «${p.name}» сохранён на устройстве — отправится при сети` : `🎉 Проект «${p.name}» создан`);
       await refresh(p.id);
     } catch (e) { toast(`⚠️ Проект не создан: ${e.message}`); }
   };
@@ -1014,8 +1054,8 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
     const problem = importProblem(doc);
     if (problem) { toast(`⚠️ ${problem}`); return; }
     try {
-      const p = await createProject(doc);
-      toast(`🎉 Проект «${p.name}» загружен: работ ${(p.data.works || []).length}, людей ${(p.data.staff || []).length}, техники ${(p.data.equipment || []).length}`);
+      const p = await createProjectOfflineSafe(doc);
+      toast(p._queued ? `💾 Проект «${p.name}» сохранён на устройстве — отправится при сети` : `🎉 Проект «${p.name}» загружен: работ ${(p.data.works || []).length}, людей ${(p.data.staff || []).length}, техники ${(p.data.equipment || []).length}`);
       await refresh(p.id);
     } catch (e) { toast(`⚠️ Проект не загружен: ${e.message}`); }
   };
@@ -1044,7 +1084,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
     if (readOnly) { setConfirm(null); toast(RO_NOTE); return; }
     const id = cur.id, name = project.name;
     setConfirm(null);
-    try { queue.current.pending = null; await deleteProject(id); toast(`🗑️ Проект «${name}» удалён`); try { localStorage.removeItem('qazgost_vip_project'); } catch { /* нет хранилища */ } await refresh(); } catch (e) { toast(`⚠️ Проект не удалён: ${e.message}`); }
+    try { queue.current.pending = null; const res = await deleteProjectOfflineSafe(id); toast(res._queued ? `💾 Удаление «${name}» поставлено в очередь` : `🗑️ Проект «${name}» удалён`); try { localStorage.removeItem('qazgost_vip_project'); } catch { /* нет хранилища */ } await refresh(); } catch (e) { toast(`⚠️ Проект не удалён: ${e.message}`); }
   };
 
   // ── состояния без проекта ──
@@ -1078,7 +1118,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
     );
   }
 
-  const saveLabel = { idle: cur.updatedAt ? 'Сохранено на сервере' : '', pending: 'Есть несохранённые правки…', saving: 'Сохраняется…', saved: `Сохранено в ${save.at}`, error: 'Не сохранено', conflict: 'Не сохранено' }[save.state];
+  const saveLabel = { idle: cur.updatedAt ? 'Сохранено на сервере' : '', pending: 'Сохранено на устройстве — отправится при сети…', saving: 'Сохраняется…', saved: `Сохранено в ${save.at}`, error: 'Офлайн — ждёт сети', conflict: 'Не сохранено' }[save.state];
 
   return (
     <div className={cls('vip-content-section vwb', readOnly && 'vwb-ro')}>

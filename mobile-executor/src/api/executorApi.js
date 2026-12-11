@@ -231,8 +231,37 @@ export function loadDemoOrders() {
   return ordersStore.loadDemo();
 }
 
+function dataUrlToBlob(dataUrl) {
+  const parts = String(dataUrl).split(',');
+  const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+  const bin = atob(parts[1] || '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+async function flushQueuedPhotos() {
+  const token = currentToken();
+  if (!(typeof token === 'string' && token.startsWith('eyJ'))) return;
+  const list = ordersStore.load();
+  for (const o of list) {
+    if (o._demo || !Array.isArray(o.photos)) continue;
+    const pending = o.photos.filter((p) => p && p.localOnly && typeof p.url === 'string' && p.url.startsWith('data:'));
+    for (const p of pending) {
+      const up = await uploadWorkPhoto(dataUrlToBlob(p.url), `${p.id || 'photo'}.jpg`);
+      if (!up.uploaded) return;
+      ordersStore.edit(o.id, (cur) => ({
+        ...cur,
+        photos: (cur.photos || []).map((x) => (x.id === p.id ? { ...x, url: up.url, serverUrl: up.url, localOnly: false, localReason: undefined } : x)),
+        notes: [makeNote(`Фотоотчёт «${p.tag || 'Этап СМР'}» (загружено): ${up.url}`, getSavedAuth()?.name || 'Бригадир'), ...(cur.notes || [])]
+      }));
+    }
+  }
+}
+
 /** Pull → merge (newer side wins, role/materials are never rewritten) → push changed records only. */
-export function syncOrders() {
+export async function syncOrders() {
+  await flushQueuedPhotos().catch(() => {});
   return ordersStore.sync();
 }
 

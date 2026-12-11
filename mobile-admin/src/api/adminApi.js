@@ -28,7 +28,7 @@ export function getSession() {
   } catch { clearSession(); return null; }
 }
 function saveSession(token, user) { write(K_TOKEN, token); write(K_USER, JSON.stringify(user)); }
-export function clearSession() { write(K_TOKEN, null); write(K_USER, null); clearCache(); }
+export function clearSession() { write(K_TOKEN, null); write(K_USER, null); clearCache(); clearOutbox(); }
 
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
@@ -37,12 +37,27 @@ export class ApiError extends Error {
 let onUnauthorized = () => {};
 export function setUnauthorizedHandler(fn) { onUnauthorized = fn; }
 
-// ── Состояние связи и кэш последних ответов ──────────────────────
-// Каждый удачный GET сохраняется на телефоне. Нет сети — показываем сохранённое
-// и сообщаем, от какого времени эти данные.
+// ── Состояние связи, кэш ответов и очередь отложенных изменений ──
+// Каждый удачный GET сохраняется на телефоне. Изменения без сети складываются в очередь
+// и автоматически отправляются при возврате подключения.
 const CACHE_PREFIX = 'qga_cache:';
+const K_OUTBOX = 'qga_outbox';
 const netListeners = new Set();
-let netState = { online: true, lastOk: null, staleSince: null };
+
+function loadOutbox() {
+  try { const a = JSON.parse(read(K_OUTBOX) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+}
+function saveOutbox(arr) {
+  try { localStorage.setItem(K_OUTBOX, JSON.stringify(arr)); } catch { /* память недоступна */ }
+  setNet({ pending: arr.length });
+}
+export function clearOutbox() {
+  try { localStorage.removeItem(K_OUTBOX); } catch { /* */ }
+  setNet({ pending: 0 });
+}
+export function pendingCount() { return loadOutbox().length; }
+
+let netState = { online: true, lastOk: null, staleSince: null, pending: loadOutbox().length };
 export function onNetState(fn) { netListeners.add(fn); fn(netState); return () => netListeners.delete(fn); }
 function setNet(patch) { netState = { ...netState, ...patch }; netListeners.forEach((fn) => fn(netState)); }
 function cacheGet(path) {
@@ -53,6 +68,27 @@ function cachePut(path, data) {
     const raw = JSON.stringify({ t: Date.now(), data });
     if (raw.length < 1_500_000) localStorage.setItem(CACHE_PREFIX + path, raw);
   } catch { /* память телефона заполнена — просто не кэшируем */ }
+}
+function patchCachedPrefix(prefix, updater) {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(CACHE_PREFIX + prefix))
+      .forEach((k) => {
+        const entry = JSON.parse(localStorage.getItem(k) || 'null');
+        if (!entry || entry.data == null) return;
+        const nextData = updater(entry.data);
+        if (nextData !== undefined) localStorage.setItem(k, JSON.stringify({ ...entry, data: nextData }));
+      });
+  } catch { /* */ }
+}
+function patchListField(data, targetId, patch) {
+  const apply = (arr) => arr.map((x) => (String(x.id) === String(targetId) ? { ...x, ...patch, _dirty: true } : x));
+  if (Array.isArray(data)) return apply(data);
+  if (data && Array.isArray(data.items)) return { ...data, items: apply(data.items) };
+  if (data && Array.isArray(data.users)) return { ...data, users: apply(data.users) };
+  if (data && Array.isArray(data.orders)) return { ...data, orders: apply(data.orders) };
+  if (data && Array.isArray(data.bookings)) return { ...data, bookings: apply(data.bookings) };
+  return undefined;
 }
 export function clearCache() {
   try { Object.keys(localStorage).filter((k) => k.startsWith(CACHE_PREFIX)).forEach((k) => localStorage.removeItem(k)); } catch { /* */ }
@@ -110,6 +146,52 @@ export async function login(email, password) {
   return data.user;
 }
 
+async function mutateWithQueue(path, method, body, onOfflinePatch) {
+  try {
+    return await request(path, { method, body });
+  } catch (e) {
+    if (e && e.status === 0) {
+      const box = loadOutbox();
+      box.push({ id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, path, method, body, at: Date.now() });
+      saveOutbox(box);
+      if (onOfflinePatch) onOfflinePatch();
+      return { _queued: true, ...(body || {}) };
+    }
+    throw e;
+  }
+}
+
+let outboxFlushPromise = null;
+export async function flushOutbox() {
+  if (outboxFlushPromise) return outboxFlushPromise;
+  outboxFlushPromise = (async () => {
+    const box = loadOutbox();
+    if (!box.length || !getSession()) return { sent: 0, left: box.length };
+    const remaining = [];
+    let sent = 0;
+    for (let i = 0; i < box.length; i += 1) {
+      const item = box[i];
+      try {
+        await request(item.path, { method: item.method, body: item.body });
+        sent += 1;
+      } catch (e) {
+        if (e && e.status === 0) {
+          remaining.push(...box.slice(i));
+          break;
+        }
+        if (e && (e.status === 401 || e.status === 403)) {
+          remaining.push(...box.slice(i));
+          break;
+        }
+        // 4xx validation error on single item — drop so queue does not block
+      }
+    }
+    saveOutbox(remaining);
+    return { sent, left: remaining.length };
+  })().finally(() => { outboxFlushPromise = null; });
+  return outboxFlushPromise;
+}
+
 export const api = {
   overview: (days) => request(`/api/v1/admin/overview?days=${days}`),
   users: ({ q = '', role = '', unverified = false, limit = 50, offset = 0 } = {}) => {
@@ -119,10 +201,10 @@ export const api = {
     if (unverified) p.set('unverified', '1');
     return request(`/api/v1/admin/users?${p}`);
   },
-  updateUser: (id, patch) => request(`/api/v1/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch }),
+  updateUser: (id, patch) => mutateWithQueue(`/api/v1/admin/users/${encodeURIComponent(id)}`, 'PATCH', patch, () => patchCachedPrefix('/api/v1/admin/users', (d) => patchListField(d, id, patch))),
   audit: () => request('/api/v1/admin/audit?limit=200'),
   orders: () => request('/api/v1/orders'),
-  updateOrder: (id, patch) => request(`/api/v1/orders/${id}`, { method: 'PATCH', body: patch }),
+  updateOrder: (id, patch) => mutateWithQueue(`/api/v1/orders/${id}`, 'PATCH', patch, () => patchCachedPrefix('/api/v1/orders', (d) => patchListField(d, id, patch))),
   disputes: () => request('/api/v1/disputes'),
   priceStats: () => request('/api/v1/prices/stats', { auth: false }),
   regions: () => request('/api/v1/prices/regions', { auth: false }),
@@ -137,16 +219,23 @@ export const api = {
   health: () => request('/health', { auth: false }),
   // CRM: сделки, клиенты, компании, бригады
   crmEvents: () => request('/api/v1/crm/events'),
-  saveCrmEvent: (ev) => request('/api/v1/crm/events', { method: 'POST', body: ev }),
+  saveCrmEvent: (ev) => mutateWithQueue('/api/v1/crm/events', 'POST', ev, () => patchCachedPrefix('/api/v1/crm/events', (d) => patchListField(d, ev?.id, ev))),
   crmClients: () => request('/api/v1/crm/clients'),
   crmCompanies: () => request('/api/v1/crm/companies'),
   crmBrigades: () => request('/api/v1/crm/brigades'),
   // Брони техники всех пользователей (менеджер и администратор видят все)
   bookings: () => request('/api/v1/equipment-bookings?role=all'),
-  updateBooking: (id, status) => request(`/api/v1/equipment-bookings/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status } }),
+  updateBooking: (id, status) => mutateWithQueue(`/api/v1/equipment-bookings/${encodeURIComponent(id)}`, 'PATCH', { status }, () => patchCachedPrefix('/api/v1/equipment-bookings', (d) => patchListField(d, id, { status }))),
   // Переписка по заказам
   chat: (orderId) => request(`/api/v1/chat${orderId ? `?orderId=${encodeURIComponent(orderId)}` : ''}`),
-  sendChat: (orderId, text, me) => request('/api/v1/chat', { method: 'POST', body: { orderId: String(orderId), text, senderName: me?.name || 'Администратор', senderRole: 'admin' } }),
+  sendChat: (orderId, text, me) => mutateWithQueue('/api/v1/chat', 'POST', { orderId: String(orderId), text, senderName: me?.name || 'Администратор', senderRole: 'admin' }, () => {
+    patchCachedPrefix('/api/v1/chat', (d) => {
+      const msg = { id: `local_${Date.now()}`, orderId: String(orderId), text, senderName: me?.name || 'Администратор', senderRole: 'admin', createdAt: new Date().toISOString(), _dirty: true };
+      if (Array.isArray(d)) return [...d, msg];
+      if (d && Array.isArray(d.items)) return { ...d, items: [...d.items, msg] };
+      return undefined;
+    });
+  }),
   changePassword: (currentPassword, newPassword) => request('/api/v1/auth/password', { method: 'POST', body: { currentPassword, newPassword } }),
 };
 

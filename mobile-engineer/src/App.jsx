@@ -84,12 +84,19 @@ export default function App() {
     return res;
   }, [runSync, showToast]);
 
-  // Initial sync + heartbeat (only when logged in)
+  // Initial sync + heartbeat + immediate sync on reconnect / resume (only when logged in)
   useEffect(() => {
     if (!authData) return undefined;
     handleSync(false);
-    const t = setInterval(() => handleSync(false), HEARTBEAT_MS);
-    return () => clearInterval(t);
+    const syncIfVisible = () => { if (document.visibilityState !== 'hidden') handleSync(false); };
+    const t = setInterval(syncIfVisible, HEARTBEAT_MS);
+    window.addEventListener('online', syncIfVisible);
+    document.addEventListener('visibilitychange', syncIfVisible);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('online', syncIfVisible);
+      document.removeEventListener('visibilitychange', syncIfVisible);
+    };
   }, [authData, serverUrl, handleSync]);
 
   // Save locally, then push; returns whether the change really reached the server
