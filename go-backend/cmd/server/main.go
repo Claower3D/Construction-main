@@ -165,6 +165,10 @@ func main() {
 	analyticsHnd := handlers.NewAnalyticsHandler()
 	mux.HandleFunc("/api/v1/analytics/visit", optAuth(middleware.RateLimit(60, time.Minute, analyticsHnd.RecordVisit)))
 	mux.HandleFunc("/api/v1/admin/visits", adminView(middleware.RateLimit(60, time.Minute, analyticsHnd.AdminVisits)))
+	// Кабинет аналитика: вся аналитика компании (наблюдатель — только чтение)
+	analystHnd := handlers.NewAnalystHandler()
+	mux.HandleFunc("/api/v1/analytics/overview", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
+		middleware.RateLimit(60, time.Minute, analystHnd.Overview)))
 
 	// Учебные примеры для своей модели дефектов
 	sampleHnd := handlers.NewDefectSampleHandler()

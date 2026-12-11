@@ -12,14 +12,24 @@ import (
 //   - без входа — только отправить новую заявку (форма на сайте), читать и менять нельзя;
 //   - admin, manager — видят и меняют все сделки, могут удалять;
 //   - engineer, executor, company (рабочие приложения) — видят и меняют все сделки, удаляют только свои;
-//   - customer — видит и меняет только свои заявки (созданные им или с его телефоном).
+//   - customer — видит и меняет только свои заявки (созданные им или с его телефоном);
+//   - analyst — видит все сделки и один закрывает их: статус «Закрыта» ставит и снимает только
+//     аналитик (или администратор), закрытую заявку остальные уже не меняют.
 
 func crmSeesAll(role string) bool {
 	switch role {
-	case "admin", "manager", "tester", "engineer", "executor", "company":
+	case "admin", "manager", "tester", "engineer", "executor", "company", "analyst":
 		return true
 	}
 	return false
+}
+
+// canCloseDeal — кто ставит и снимает статус «Закрыта»
+func canCloseDeal(role string) bool { return role == "analyst" || role == "admin" }
+
+// isClosedDeal — заявка закрыта аналитиком (после проверки учёта)
+func isClosedDeal(status string) bool {
+	return strings.Contains(strings.ToLower(status), "закрыт")
 }
 
 func phoneTail(s string) string {
@@ -83,8 +93,23 @@ func (v crmViewer) checkWrite(e *models.CRMEvent) (int, string) {
 			if !crmSeesAll(v.role) && !v.owns(createdBy, phone) {
 				return http.StatusForbidden, "Это не ваша заявка"
 			}
+			if !canCloseDeal(v.role) {
+				old, _, err := database.GetCRMEventStatus(id)
+				if err != nil {
+					return http.StatusInternalServerError, "Ошибка проверки заявки"
+				}
+				if isClosedDeal(old) {
+					return http.StatusForbidden, "Заявка закрыта аналитиком — изменить её может только аналитик"
+				}
+				if isClosedDeal(string(e.Status)) {
+					return http.StatusForbidden, "Закрыть заявку может только аналитик"
+				}
+			}
 			return 0, ""
 		}
+	}
+	if isClosedDeal(string(e.Status)) && !canCloseDeal(v.role) {
+		return http.StatusForbidden, "Закрыть заявку может только аналитик"
 	}
 	// New deal: anyone may send it, but only staff may set the author on someone else's behalf
 	if !crmSeesAll(v.role) {

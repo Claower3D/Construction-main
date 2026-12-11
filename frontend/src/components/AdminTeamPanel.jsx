@@ -11,6 +11,7 @@ const ROLES = [
   { key: 'engineer', label: 'Инженер' },
   { key: 'company', label: 'Подрядчик (фирма)' },
   { key: 'manager', label: 'Менеджер' },
+  { key: 'analyst', label: 'Аналитик' },
   { key: 'tester', label: 'Тестировщик (без админки)' },
   { key: 'customer', label: 'Заказчик' },
 ];

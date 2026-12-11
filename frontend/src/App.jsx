@@ -25,6 +25,7 @@ import { trackSiteVisit } from './utils/visitTracker';
 // Тяжёлые разделы грузятся отдельными чанками только при переходе в них
 // (раньше всё приложение, включая three.js и xlsx, приходило одним JS-файлом ~2,3 МБ).
 const AdminDashboardPage = lazy(() => import('./components/AdminDashboardPage'));
+const AnalystDashboardPage = lazy(() => import('./components/AnalystDashboardPage'));
 const CategoryTemplatePage = lazy(() => import('./components/CategoryTemplatePage'));
 const ProfileQuestionnaire = lazy(() => import('./components/ProfileQuestionnaire'));
 const UserWalletPage = lazy(() => import('./components/UserWalletPage'));
@@ -42,13 +43,14 @@ import { canAskSibling, askSibling, ssoAfterLogin, ssoAfterLogout } from './util
 const ChangePasswordPage = lazy(() => import('./components/ChangePasswordPage'));
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 
-const DASHBOARD_VIEWS = ['admin', 'customer', 'executor', 'company', 'engineer', 'crm', 'manager'];
+const DASHBOARD_VIEWS = ['admin', 'customer', 'executor', 'company', 'engineer', 'crm', 'manager', 'analyst'];
 // Панели с ограничением по роли (UI-guard; реальная защита данных — на сервере)
 const ROLE_RESTRICTED_VIEWS = {
   admin: ['admin'],
   crm: ['manager', 'admin', 'tester'],
   manager: ['manager', 'admin', 'tester'],
   company: ['company', 'admin', 'tester'],
+  analyst: ['analyst', 'admin'],
 };
 
 function canOpenDashboard(view, user) {
@@ -64,7 +66,7 @@ function canOpenDashboard(view, user) {
 // остаются видом кабинета — инструмент внутри выбирает AdminDashboardPage.
 const VIEW_BY_SEGMENT = {
   admin: 'admin', engineer: 'engineer', customer: 'customer', executor: 'executor', company: 'company',
-  crm: 'crm', manager: 'manager', category: 'category', profile: 'profile', wallet: 'wallet',
+  crm: 'crm', manager: 'manager', analyst: 'analyst', category: 'category', profile: 'profile', wallet: 'wallet',
   catalog: 'catalog', orders: 'orders', engineering: 'engineering', calc: 'calc', lidar: 'lidar',
   materials: 'materials', equipment: 'equipment', register: 'register', login: 'login', password: 'password',
 };
@@ -397,6 +399,17 @@ export default function App() {
       ⚠️ {syncNotice}
     </div>
   );
+
+  if (currentView === 'analyst' && !dashboardBlocked) {
+    return (
+      <>
+        <Suspense fallback={<PageLoader label="Открываем кабинет аналитика…" />}>
+          <AnalystDashboardPage currentUser={currentUser} onBack={navigateToLanding} onLogout={handleLogout} />
+        </Suspense>
+        {syncBanner}
+      </>
+    );
+  }
 
   if (DASHBOARD_VIEWS.includes(currentView) && !dashboardBlocked) {
     const roleForPage = currentView === 'crm' ? 'manager' : currentView;

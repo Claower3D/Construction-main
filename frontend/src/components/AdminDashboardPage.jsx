@@ -99,7 +99,7 @@ const ROLES = [
     shortLabel: 'Аналитик',
     icon: '📊',
     iconImg: '/vip-icons/chart.webp',
-    desc: 'Финальная отчётность, проверка документации, PDF-экспорт',
+    desc: 'Вся аналитика компании и закрытие заявок с выпиской',
     color: '#8b5cf6',
     glow: 'rgba(139, 92, 246, 0.48)',
     badge: 'QA'
@@ -188,10 +188,11 @@ const ROLE_CARDS = {
   ],
 
   analyst: [
-    { id: 'an-queue', tag: 'Очередь', title: 'Очередь завершённых заявок', icon: '📋', iconImg: '/vip-icons/list.webp', desc: 'Заявки, закрытые исполнителями и переданные аналитику для финальной отчётности', btnText: '📋 Открыть очередь', btnGradient: 'linear-gradient(90deg, #8b5cf6, #6366f1)' },
-    { id: 'an-reports', tag: 'PDF Экспорт', title: 'PDF-отчёты и экспорт', icon: '📄', iconImg: '/vip-icons/docs.webp', desc: 'Формирование итоговых отчётов с фотографиями, файлами и хронологией работ', btnText: '📄 Генератор отчётов', btnGradient: 'linear-gradient(90deg, #ef4444, #f59e0b)' },
-    { id: 'an-stats', tag: 'Статистика', title: 'Статистика проделанных работ', icon: '📊', iconImg: '/vip-icons/chart.webp', desc: 'Сводная аналитика по объектам, бригадам, бюджетам и срокам выполнения', btnText: '📊 Смотреть статистику', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
-    { id: 'an-files', tag: 'Архив', title: 'Архив документации', icon: '📎', iconImg: '/admin-icons/database.webp', desc: 'Договоры, акты КС-2/КС-3, заключения технадзора и гарантийные обязательства', btnText: '📎 Открыть архив', btnGradient: 'linear-gradient(90deg, #8b5cf6, #8b5cf6)' },
+    { id: 'an-queue', tag: 'Закрытие', title: 'Закрытие заявок', icon: '📋', iconImg: '/vip-icons/list.webp', desc: 'Сданные заявки с учётом материалов, техники и людей: проверить, дозаполнить и закрыть с выпиской', btnText: '📋 Открыть очередь', btnGradient: 'linear-gradient(90deg, #8b5cf6, #6366f1)' },
+    { id: 'an-leads', tag: 'Лиды', title: 'Лиды и конверсия', icon: '📈', iconImg: '/vip-icons/chart.webp', desc: 'Воронка, конверсия по месяцам, видам работ и менеджерам', btnText: '📈 Смотреть лиды', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
+    { id: 'an-money', tag: 'Деньги', title: 'Деньги и траты', icon: '💰', iconImg: '/vip-icons/chart.webp', desc: 'Заказы, эскроу и выплаты, аренда техники, бюджеты VIP-объектов', btnText: '💰 Смотреть деньги', btnGradient: 'linear-gradient(90deg, #f59e0b, #8b5cf6)' },
+    { id: 'an-materials', tag: 'Материалы', title: 'Материалы', icon: '🧱', iconImg: '/vip-icons/docs.webp', desc: 'Что ушло на объекты по факту и по сметам', btnText: '🧱 Смотреть материалы', btnGradient: 'linear-gradient(90deg, #8b5cf6, #00e5ff)' },
+    { id: 'an-hours', tag: 'Часы', title: 'Бригады, люди, техника', icon: '👷', iconImg: '/admin-icons/database.webp', desc: 'Часы бригад на объектах, кто работал, техника по госномерам', btnText: '👷 Смотреть часы', btnGradient: 'linear-gradient(90deg, #22c55e, #8b5cf6)' },
   ]
 };
 
@@ -309,7 +310,7 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
       return roles.filter(r => ['builder', 'customer', 'executor', 'engineer', 'manager', 'company', 'analyst'].includes(r.id));
     }
     if (effectiveUserRole === 'admin' || effectiveUserRole === 'builder') {
-      return roles.filter(r => ['builder', 'customer', 'executor', 'engineer', 'manager'].includes(r.id));
+      return roles.filter(r => ['builder', 'customer', 'executor', 'engineer', 'manager', 'analyst'].includes(r.id));
     }
     return roles.filter(r => r.id === 'customer' || r.id === 'executor');
   })();

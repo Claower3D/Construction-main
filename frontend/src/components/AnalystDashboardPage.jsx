@@ -1,436 +1,454 @@
-import React, { useState, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { authHeaders } from '../services/platformUtils';
+import { upsertCrmEvent } from '../services/orderSyncService';
+import DealCardModal from './DealCardModal';
 import './AnalystDashboardPage.css';
 
-/* ── Mock Data: Completed Orders from Executors ────────────────────── */
-const COMPLETED_ORDERS = [
-  {
-    id: 'ORD-2024-0847', status: 'pending',
-    title: 'Капитальный ремонт офиса «Prime Tower» — 450 м²',
-    customer: 'ТОО «Алматы Бизнес Центр»', executor: 'Жумабеков Арман (Бригада №1)',
-    manager: 'Алиева Динара', engineer: 'Искаков Мурат',
-    area: '450 м²', budget: '18 500 000 ₸', city: 'Алматы',
-    startDate: '2024-06-15', endDate: '2024-08-10', closedDate: '2024-08-12',
-    filesCount: 12, photosCount: 34,
-    timeline: [
-      { step: 'Заявка создана менеджером', date: '15.06.2024', actor: 'Алиева Динара (CRM)', details: 'Заказчик обратился через сайт. КП отправлено в течение 2 часов.', dotColor: '#8b5cf6' },
-      { step: 'Смета утверждена', date: '18.06.2024', actor: 'Касымов Ербол (ГИП)', details: 'Смета на 18.5 млн ₸ утверждена. Объем: штукатурка 1200м², стяжка 450м², электрика 820п.м.', dotColor: '#8b5cf6' },
-      { step: 'Договор подписан', date: '20.06.2024', actor: 'Аскаров Бауржан (CEO)', details: 'Договор подряда №DP-0847. Эскроу открыт на 18.5 млн ₸ (3 транша).', dotColor: '#a78bfa' },
-      { step: 'Мобилизация бригады', date: '22.06.2024', actor: 'Жумабеков Арман (Прораб)', details: 'Бригада №1 (8 чел.) мобилизована. Завоз материалов: цемент M500 — 12т, арматура — 3.5т.', dotColor: '#10b981' },
-      { step: 'Этап 1: Демонтаж (завершён)', date: '28.06.2024', actor: 'Бригадир Садыков', details: 'Демонтаж старой отделки, вывоз мусора (14 КАМАЗов). Акт КС-2 №1 подписан.', dotColor: '#10b981' },
-      { step: 'Этап 2: Черновая отделка (завершён)', date: '18.07.2024', actor: 'Бригадир Садыков', details: 'Штукатурка стен — 1200м², стяжка пола — 450м², электропроводка — 820п.м. Всё по СНиП РК.', dotColor: '#10b981' },
-      { step: 'Технадзор: Проверка качества', date: '19.07.2024', actor: 'Искаков Мурат (Технадзор)', details: 'УЗ-контроль стяжки — OK. Геометрия стен — отклонение ≤2мм/м. Заключение: СООТВЕТСТВУЕТ.', dotColor: '#f59e0b' },
-      { step: 'Этап 3: Чистовая отделка (завершён)', date: '05.08.2024', actor: 'Бригадир Ким', details: 'Покраска стен Tikkurila — 1200м², керамогранит 600x600 — 450м², натяжные потолки — 450м².', dotColor: '#10b981' },
-      { step: 'Исполнитель закрыл заявку', date: '10.08.2024', actor: 'Жумабеков Арман', details: 'Все работы завершены. Объект передан заказчику. Гарантия 24 мес. от QazGost.', dotColor: '#10b981' },
-      { step: '→ Передано Аналитику', date: '12.08.2024', actor: 'Система QazGost AI', details: 'Заявка автоматически передана аналитику для финальной отчётности и архивации.', dotColor: '#8b5cf6' },
-    ],
-    files: [
-      { name: 'Договор_DP-0847.pdf', type: 'pdf', size: '2.4 MB' },
-      { name: 'Смета_утвержд_18.5млн.xlsx', type: 'excel', size: '890 KB' },
-      { name: 'Акт_КС-2_этап1.pdf', type: 'pdf', size: '1.1 MB' },
-      { name: 'Акт_КС-2_этап2.pdf', type: 'pdf', size: '1.3 MB' },
-      { name: 'Акт_КС-2_этап3.pdf', type: 'pdf', size: '1.2 MB' },
-      { name: 'Акт_КС-3_итоговый.pdf', type: 'pdf', size: '980 KB' },
-      { name: 'Заключение_технадзора.pdf', type: 'pdf', size: '3.2 MB' },
-      { name: 'Гарантийное_письмо.pdf', type: 'pdf', size: '520 KB' },
-    ],
-    photos: ['Демонтаж_фото_01.jpg','Штукатурка_процесс.jpg','Стяжка_замер.jpg','Электрика_скрытая.jpg','Покраска_финал.jpg','Керамогранит_укладка.jpg','Объект_сдан.jpg'],
-  },
-  {
-    id: 'ORD-2024-0912', status: 'review',
-    title: 'Строительство коттеджа «Nomad Villa» — 280 м²',
-    customer: 'Ахметов Марат Серикович (ИИН)', executor: 'Бригада №2 (Ким Александр)',
-    manager: 'Алиева Динара', engineer: 'Сулейменов Ринат',
-    area: '280 м²', budget: '42 000 000 ₸', city: 'Алматы (Бостандыкский р-н)',
-    startDate: '2024-03-01', endDate: '2024-07-28', closedDate: '2024-08-01',
-    filesCount: 18, photosCount: 67,
-    timeline: [
-      { step: 'Заявка от частного заказчика', date: '01.03.2024', actor: 'Алиева Динара', details: 'Ахметов М.С. — строительство 2-этажного коттеджа 280м² с цокольным этажом.', dotColor: '#8b5cf6' },
-      { step: 'Проект утверждён (ПСД)', date: '15.03.2024', actor: 'Касымов Ербол (ГИП)', details: 'Проект 2 этажа + цоколь. Монолитный каркас. Площадь застройки 140м².', dotColor: '#8b5cf6' },
-      { step: 'Фундамент завершён', date: '20.04.2024', actor: 'Бригадир Садыков', details: 'Монолитная плита 300мм + ростверк. Бетон B25 — 48м³.', dotColor: '#10b981' },
-      { step: 'Коробка завершена', date: '15.06.2024', actor: 'Бригадир Ким', details: 'Стены: газоблок D500 400мм. Перекрытия: монолит B25 200мм. Кровля: металлочерепица.', dotColor: '#10b981' },
-      { step: 'Отделка и инженерные сети', date: '20.07.2024', actor: 'Бригада №2', details: 'Электрика, сантехника, отопление, чистовая отделка 100%.', dotColor: '#10b981' },
-      { step: 'Исполнитель закрыл заявку', date: '28.07.2024', actor: 'Ким Александр', details: 'Коттедж сдан. Акт приёмки подписан.', dotColor: '#10b981' },
-      { step: '→ На проверке у аналитика', date: '01.08.2024', actor: 'Система', details: 'Проверка полноты документации и формирование итогового отчёта.', dotColor: '#f59e0b' },
-    ],
-    files: [
-      { name: 'Проект_ПСД_коттедж.pdf', type: 'pdf', size: '15.2 MB' },
-      { name: 'Договор_подряда.pdf', type: 'pdf', size: '3.1 MB' },
-      { name: 'Смета_42млн.xlsx', type: 'excel', size: '1.4 MB' },
-      { name: 'Акт_фундамент.pdf', type: 'pdf', size: '2.8 MB' },
-      { name: 'Акт_коробка.pdf', type: 'pdf', size: '2.1 MB' },
-      { name: 'Акт_приёмки_итог.pdf', type: 'pdf', size: '4.5 MB' },
-    ],
-    photos: ['Котлован.jpg','Арматура_плита.jpg','Заливка_бетона.jpg','Стены_газоблок.jpg','Кровля_монтаж.jpg','Отделка_внутри.jpg'],
-  },
-  {
-    id: 'ORD-2024-0788', status: 'done',
-    title: 'Ремонт квартиры 95 м² — ЖК «Астана Тауэрс»',
-    customer: 'Токтаров Б.К.', executor: 'Бригада отделочников №2',
-    manager: 'Алиева Динара', engineer: 'Искаков Мурат',
-    area: '95 м²', budget: '6 200 000 ₸', city: 'Астана',
-    startDate: '2024-04-10', endDate: '2024-06-05', closedDate: '2024-06-08',
-    filesCount: 8, photosCount: 22,
-    timeline: [
-      { step: 'Заявка принята', date: '10.04.2024', actor: 'Менеджер', details: 'Ремонт 3-комнатной квартиры под ключ.', dotColor: '#8b5cf6' },
-      { step: 'Работы завершены', date: '05.06.2024', actor: 'Исполнитель', details: 'Полный ремонт сдан заказчику.', dotColor: '#10b981' },
-      { step: 'Отчёт сформирован ✓', date: '08.06.2024', actor: 'Аналитик QazGost', details: 'PDF-отчёт сгенерирован и отправлен заказчику.', dotColor: '#10b981' },
-    ],
-    files: [
-      { name: 'Договор.pdf', type: 'pdf', size: '1.8 MB' },
-      { name: 'Итоговый_отчёт.pdf', type: 'pdf', size: '8.4 MB' },
-    ],
-    photos: ['До_ремонта.jpg','После_ремонта.jpg'],
-  },
+// Кабинет аналитика: все данные компании в одном месте.
+// Данные — GET /api/v1/analytics/overview (сервер считает всё сам, см. handlers/analyst.go).
+
+const SECTIONS = [
+  { id: 'close', label: 'Закрытие заявок' },
+  { id: 'leads', label: 'Лиды и конверсия' },
+  { id: 'money', label: 'Деньги и траты' },
+  { id: 'materials', label: 'Материалы' },
+  { id: 'hours', label: 'Бригады, люди, техника' },
 ];
 
-/* ── Component ─────────────────────────────────────────────────────── */
-export default function AnalystDashboardPage({ onBack, hideHeader = false }) {
-  const [activeTab, setActiveTab] = useState('queue');
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [toast, setToast] = useState(null);
-  const [orders, setOrders] = useState(COMPLETED_ORDERS);
+// карточки кабинета (an-…) → раздел
+const SECTION_BY_ITEM = {
+  'an-queue': 'close', 'an-leads': 'leads', 'an-money': 'money', 'an-materials': 'materials', 'an-hours': 'hours',
+  'an-reports': 'close', 'an-stats': 'leads', 'an-files': 'close',
+};
 
-  const flash = (msg) => { setToast(msg); setTimeout(() => setToast(null), 3500); };
+const STAGE = {
+  analyst: { label: 'Ждёт аналитика', cls: 'an-chip--blue' },
+  report: { label: 'Заполняют учёт', cls: 'an-chip--pink' },
+  closed: { label: 'Закрыта', cls: 'an-chip--green' },
+};
 
-  const filteredOrders = useMemo(() =>
-    orders.filter(o => statusFilter === 'all' || o.status === statusFilter),
-  [orders, statusFilter]);
+const BUCKETS = [
+  { id: 'new', label: 'Новые' },
+  { id: 'work', label: 'В работе' },
+  { id: 'push', label: 'Дожим' },
+  { id: 'won', label: 'Успешно' },
+  { id: 'lost', label: 'Отказ' },
+];
 
-  const stats = useMemo(() => ({
-    total: orders.length,
-    pending: orders.filter(o => o.status === 'pending').length,
-    review: orders.filter(o => o.status === 'review').length,
-    done: orders.filter(o => o.status === 'done').length,
-    totalBudget: orders.reduce((s, o) => s + parseInt(o.budget.replace(/[^\d]/g, '')), 0),
-    totalPhotos: orders.reduce((s, o) => s + o.photosCount, 0),
-    totalFiles: orders.reduce((s, o) => s + o.filesCount, 0),
-  }), [orders]);
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
-  const handleMarkDone = (orderId) => {
-    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'done' } : o));
-    flash(`✅ Заявка ${orderId} — отчёт сформирован и закрыт`);
-    setSelectedOrder(null);
-  };
+const money = (n) => `${Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₸`;
+const short = (n) => {
+  const v = Math.abs(Number(n) || 0);
+  if (v >= 1e9) return `${(n / 1e9).toFixed(1).replace('.0', '')} млрд ₸`;
+  if (v >= 1e6) return `${(n / 1e6).toFixed(1).replace('.0', '')} млн ₸`;
+  if (v >= 1e3) return `${Math.round(n / 1e3)} тыс ₸`;
+  return money(n);
+};
+const num = (n) => (Math.round((Number(n) || 0) * 10) / 10).toString().replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const monthLabel = (m) => { const [y, mm] = String(m).split('-'); return `${MONTHS[Number(mm) - 1] || mm} ${String(y).slice(2)}`; };
 
-  const handleExportPDF = (order) => {
-    flash(`📄 PDF-отчёт для ${order.id} скачивается...`);
-    // In real app, generate PDF via backend
-    setTimeout(() => {
-      const content = [
-        `══════════════════════════════════════════════════`,
-        `  QAZGOST AI — ИТОГОВЫЙ ОТЧЁТ ПО ЗАЯВКЕ`,
-        `══════════════════════════════════════════════════`,
-        ``,
-        `Номер заявки: ${order.id}`,
-        `Название: ${order.title}`,
-        `Заказчик: ${order.customer}`,
-        `Исполнитель: ${order.executor}`,
-        `Менеджер: ${order.manager}`,
-        `Инженер технадзора: ${order.engineer}`,
-        ``,
-        `Площадь: ${order.area}`,
-        `Бюджет: ${order.budget}`,
-        `Город: ${order.city}`,
-        `Дата начала: ${order.startDate}`,
-        `Дата окончания: ${order.endDate}`,
-        `Дата закрытия: ${order.closedDate}`,
-        ``,
-        `═══ ХРОНОЛОГИЯ РАБОТ ═══`,
-        ...order.timeline.map((t, i) => `\n[${i + 1}] ${t.date} — ${t.step}\n    Исполнитель: ${t.actor}\n    ${t.details}`),
-        ``,
-        `═══ ПРИЛОЖЕННЫЕ ФАЙЛЫ (${order.files.length}) ═══`,
-        ...order.files.map(f => `  📎 ${f.name} (${f.size})`),
-        ``,
-        `═══ ФОТОМАТЕРИАЛЫ (${order.photos?.length || 0}) ═══`,
-        ...(order.photos || []).map(p => `  📷 ${p}`),
-        ``,
-        `══════════════════════════════════════════════════`,
-        `Сгенерировано: ${new Date().toLocaleString('ru-RU')}`,
-        `Система: QAZGOST AI Platform`,
-        `Компания: ТОО «QAZGOST AI» (БИН: 240140029182)`,
-        `══════════════════════════════════════════════════`,
-      ].join('\n');
-
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `QazGost_Report_${order.id}.txt`;
-      a.click();
-      URL.revokeObjectURL(url);
-      flash(`✅ Отчёт ${order.id} скачан!`);
-    }, 800);
-  };
-
-  const TABS = [
-    { key: 'queue', label: '📋 Очередь заявок', count: orders.length },
-    { key: 'stats', label: '📊 Статистика', count: null },
-  ];
-
+function Kpi({ label, value, hint, tone }) {
   return (
-    <div className="analyst-wrapper">
-      {toast && <div className="analyst-toast">{toast}</div>}
+    <div className={`an-kpi${tone ? ` an-kpi--${tone}` : ''}`}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+      {hint && <em>{hint}</em>}
+    </div>
+  );
+}
 
-      {/* ── Hero ────────────────────────────────────────────── */}
-      <div className="analyst-hero">
-        <div>
-          <h2 className="analyst-hero-title">
-            <span style={{ fontSize: '1.6rem' }}>📊</span>
-            Рабочая область Аналитика
-          </h2>
-          <p className="analyst-hero-desc">
-            Финальная отчётность по завершённым объектам. Проверка документации, прикрепление файлов, формирование PDF-отчётов и статистика проделанных работ.
-          </p>
-        </div>
-        <div className="analyst-company-badge">
-          <span>🏢</span>
-          ТОО «QAZGOST AI»
-        </div>
+/** Горизонтальные полосы: одна величина — один цвет */
+function Bars({ rows, value, label, format = num, extra }) {
+  const max = Math.max(1, ...rows.map(value));
+  if (!rows.length) return <p className="an-empty">Данных пока нет</p>;
+  return (
+    <ul className="an-bars">
+      {rows.map((r, i) => (
+        <li key={i} title={`${label(r)}: ${format(value(r))}`}>
+          <span className="an-bars-name">{label(r)}</span>
+          <span className="an-bars-track"><span className="an-bars-fill" style={{ width: `${Math.max(2, (value(r) / max) * 100)}%` }} /></span>
+          <span className="an-bars-val">{format(value(r))}</span>
+          {extra && <span className="an-bars-extra">{extra(r)}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Лиды по месяцам: всего и успешные рядом, общая шкала */
+function MonthChart({ rows }) {
+  const [hover, setHover] = useState(null);
+  if (!rows.length) return <p className="an-empty">Лидов пока нет</p>;
+  const max = Math.max(1, ...rows.map((r) => r.total));
+  const H = 150;
+  return (
+    <div className="an-month">
+      <div className="an-legend">
+        <span><i className="an-dot an-dot--total" />Всего лидов</span>
+        <span><i className="an-dot an-dot--won" />Успешно</span>
       </div>
-
-      {/* ── Stats Row ──────────────────────────────────────── */}
-      <div className="analyst-stats-row">
-        <div className="analyst-stat-card" style={{ '--accent': 'linear-gradient(90deg, #f59e0b, #f97316)' }}>
-          <div className="analyst-stat-icon">📥</div>
-          <p className="analyst-stat-val">{stats.pending}</p>
-          <p className="analyst-stat-label">Ожидают проверки</p>
-        </div>
-        <div className="analyst-stat-card" style={{ '--accent': 'linear-gradient(90deg, #8b5cf6, #6366f1)' }}>
-          <div className="analyst-stat-icon">🔍</div>
-          <p className="analyst-stat-val">{stats.review}</p>
-          <p className="analyst-stat-label">На проверке</p>
-        </div>
-        <div className="analyst-stat-card" style={{ '--accent': 'linear-gradient(90deg, #10b981, #a78bfa)' }}>
-          <div className="analyst-stat-icon">✅</div>
-          <p className="analyst-stat-val">{stats.done}</p>
-          <p className="analyst-stat-label">Отчёты завершены</p>
-        </div>
-        <div className="analyst-stat-card" style={{ '--accent': 'linear-gradient(90deg, #8b5cf6, #ec4899)' }}>
-          <div className="analyst-stat-icon">💰</div>
-          <p className="analyst-stat-val">{(stats.totalBudget / 1000000).toFixed(1)} млн</p>
-          <p className="analyst-stat-label">Общий бюджет (₸)</p>
-        </div>
-        <div className="analyst-stat-card" style={{ '--accent': 'linear-gradient(90deg, #ef4444, #f59e0b)' }}>
-          <div className="analyst-stat-icon">📷</div>
-          <p className="analyst-stat-val">{stats.totalPhotos}</p>
-          <p className="analyst-stat-label">Фото с объектов</p>
-        </div>
-        <div className="analyst-stat-card" style={{ '--accent': 'linear-gradient(90deg, #a78bfa, #10b981)' }}>
-          <div className="analyst-stat-icon">📎</div>
-          <p className="analyst-stat-val">{stats.totalFiles}</p>
-          <p className="analyst-stat-label">Документов и файлов</p>
-        </div>
-      </div>
-
-      {/* ── Tabs ────────────────────────────────────────────── */}
-      <div className="analyst-tabs">
-        {TABS.map(t => (
-          <button key={t.key} className={`analyst-tab ${activeTab === t.key ? 'active' : ''}`} onClick={() => setActiveTab(t.key)}>
-            {t.label} {t.count != null && <span style={{ marginLeft: 4, opacity: .7 }}>({t.count})</span>}
-          </button>
-        ))}
-        <div style={{ flex: 1 }} />
-        {activeTab === 'queue' && (
-          <div style={{ display: 'flex', gap: 6 }}>
-            {['all','pending','review','done'].map(s => (
-              <button key={s} className={`analyst-tab ${statusFilter === s ? 'active' : ''}`}
-                onClick={() => setStatusFilter(s)}
-                style={{ padding: '6px 12px', fontSize: '.78rem' }}>
-                {s === 'all' ? 'Все' : s === 'pending' ? '⏳ Ожидают' : s === 'review' ? '🔍 Проверка' : '✅ Готовы'}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* ── Queue Tab ───────────────────────────────────────── */}
-      {activeTab === 'queue' && (
-        <div className="analyst-order-list">
-          {filteredOrders.length === 0 && (
-            <div style={{ textAlign: 'center', padding: '3rem', color: '#8a82a8' }}>
-              Нет заявок с выбранным статусом
+      <div className="an-month-plot" style={{ height: H + 34 }} onMouseLeave={() => setHover(null)}>
+        {rows.map((r, i) => (
+          <div key={r.month} className={`an-month-col${hover === i ? ' is-hover' : ''}`} onMouseEnter={() => setHover(i)}>
+            <div className="an-month-bars" style={{ height: H }}>
+              <span className="an-month-bar an-month-bar--total" style={{ height: `${(r.total / max) * 100}%` }} />
+              <span className="an-month-bar an-month-bar--won" style={{ height: `${(r.won / max) * 100}%` }} />
             </div>
+            <span className="an-month-label">{monthLabel(r.month)}</span>
+            {hover === i && (
+              <div className="an-tip" role="tooltip">
+                <b>{monthLabel(r.month)}</b>
+                <span>Всего: {r.total}</span>
+                <span>Успешно: {r.won} ({pct(r.won, r.total)}%)</span>
+                <span>Отказ: {r.lost}</span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Table({ cols, rows, empty = 'Данных пока нет', onRow }) {
+  if (!rows.length) return <p className="an-empty">{empty}</p>;
+  return (
+    <div className="an-table-wrap">
+      <table className="an-table">
+        <thead><tr>{cols.map((c) => <th key={c.key} className={c.num ? 'num' : ''}>{c.label}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.id || i} onClick={onRow ? () => onRow(r) : undefined} className={onRow ? 'is-click' : ''}>
+              {cols.map((c) => <td key={c.key} className={c.num ? 'num' : ''}>{c.render ? c.render(r) : r[c.key]}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Panel({ title, hint, children, wide }) {
+  return (
+    <section className={`an-panel${wide ? ' an-panel--wide' : ''}`}>
+      <header><h3>{title}</h3>{hint && <p>{hint}</p>}</header>
+      {children}
+    </section>
+  );
+}
+
+export default function AnalystDashboardPage({ onBack, hideHeader = false, initialSection, currentUser, onLogout }) {
+  const user = currentUser || (() => { try { return JSON.parse(localStorage.getItem('app_currentUser') || 'null'); } catch { return null; } })();
+  const [section, setSection] = useState(SECTION_BY_ITEM[initialSection] || initialSection || 'close');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [stageFilter, setStageFilter] = useState('analyst');
+  const [matMode, setMatMode] = useState('fact');
+  const [openDeal, setOpenDeal] = useState(null);
+  const [toast, setToast] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch('/api/v1/analytics/overview', { headers: authHeaders() });
+      if (res.status === 401 || res.status === 403) throw new Error('Нет доступа: войдите под аккаунтом аналитика');
+      if (!res.ok) throw new Error(`Сервер ответил ${res.status}`);
+      setData(await res.json());
+    } catch (e) {
+      setError(e.message || 'Не удалось загрузить данные');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (initialSection) setSection(SECTION_BY_ITEM[initialSection] || initialSection); }, [initialSection]);
+
+  const openDealById = async (id) => {
+    try {
+      const res = await fetch('/api/v1/crm/events', { headers: authHeaders() });
+      const body = await res.json();
+      const deal = (body.items || []).find((e) => String(e.id) === String(id));
+      if (!deal) throw new Error('Заявка не найдена');
+      setOpenDeal(deal);
+    } catch (e) {
+      setToast(e.message || 'Не удалось открыть заявку');
+    }
+  };
+
+  const saveDeal = async (deal) => {
+    const r = await upsertCrmEvent(deal);
+    setOpenDeal(null);
+    setToast(r.ok ? 'Заявка сохранена' : `Не сохранено: ${r.error}`);
+    load();
+  };
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), 3500); return () => clearTimeout(t); }, [toast]);
+
+  const close = data?.closeouts;
+  const leads = data?.leads;
+  const moneyB = data?.money;
+  const mats = data?.materials;
+  const hours = data?.brigades;
+
+  const deals = useMemo(() => (close?.deals || []).filter((d) => stageFilter === 'all' || d.stage === stageFilter), [close, stageFilter]);
+
+  const body = () => {
+    if (loading && !data) return <p className="an-empty">Считаем…</p>;
+    if (error) return <div className="an-error"><p>{error}</p><button type="button" onClick={load}>Повторить</button></div>;
+    if (!data) return null;
+
+    if (section === 'close') {
+      return (
+        <div className="an-grid">
+          <Panel
+            wide
+            title="Заявки на закрытие"
+            hint="Исполнитель сдал работы → менеджер и инженер вносят материалы, технику и людей → инженер передаёт вам. Откройте заявку, дозаполните пробелы и закройте: выписка соберётся сама."
+          >
+            <div className="an-seg" role="tablist" aria-label="Этап">
+              {[['analyst', 'Ждут меня', close.stages.analyst], ['report', 'Заполняют учёт', close.stages.report], ['closed', 'Закрыты', close.stages.closed], ['all', 'Все', close.deals.length]].map(([id, label, n]) => (
+                <button key={id} type="button" role="tab" aria-selected={stageFilter === id} className={stageFilter === id ? 'is-on' : ''} onClick={() => setStageFilter(id)}>
+                  {label} <b>{n}</b>
+                </button>
+              ))}
+            </div>
+            <Table
+              rows={deals}
+              onRow={(d) => openDealById(d.id)}
+              empty={stageFilter === 'analyst' ? 'Новых заявок на проверку нет' : 'Заявок нет'}
+              cols={[
+                { key: 'title', label: 'Заявка', render: (d) => <><b>{d.title || 'Без названия'}</b><small>{d.location}</small></> },
+                { key: 'stage', label: 'Этап', render: (d) => <span className={`an-chip ${STAGE[d.stage]?.cls || ''}`}>{STAGE[d.stage]?.label || d.status}</span> },
+                { key: 'gaps', label: 'Пробелы', render: (d) => (d.stage === 'closed' ? '—' : d.gaps.length ? <span className="an-gap" title={d.gaps.join('\n')}>{d.gaps.length}</span> : <span className="an-okmark">нет</span>) },
+                { key: 'materialsSum', label: 'Материалы', num: 1, render: (d) => (d.materialsSum ? money(d.materialsSum) : '—') },
+                { key: 'equipmentHours', label: 'Техника, ч', num: 1, render: (d) => (d.equipment ? `${num(d.equipmentHours)} · ${d.equipment} ед.` : '—') },
+                { key: 'people', label: 'Люди', num: 1, render: (d) => (d.people ? `${d.people} · ${num(d.manHours)} ч` : '—') },
+                { key: 'open', label: '', render: () => <span className="an-open">Открыть</span> },
+              ]}
+            />
+          </Panel>
+          <Panel title="Итого по учёту" hint="по всем заявкам, где учёт заполнен">
+            <div className="an-mini">
+              <Kpi label="Материалы" value={short(close.materialsSum)} />
+              <Kpi label="Техника" value={`${num(close.equipmentHours)} ч`} />
+              <Kpi label="Человеко-часы" value={num(close.manHours)} />
+            </div>
+          </Panel>
+        </div>
+      );
+    }
+
+    if (section === 'leads') {
+      const won = leads.buckets.won;
+      return (
+        <div className="an-grid">
+          <Panel title="Воронка" hint={`Конверсия ${num(leads.conversion)}% от всех лидов, ${num(leads.winRate)}% от закрытых`}>
+            <Bars rows={BUCKETS.map((b) => ({ ...b, n: leads.buckets[b.id] || 0 }))} value={(r) => r.n} label={(r) => r.label} extra={(r) => `${pct(r.n, leads.total)}%`} />
+          </Panel>
+          <Panel title="Лиды по месяцам" hint="последние 12 месяцев">
+            <MonthChart rows={leads.byMonth} />
+          </Panel>
+          <Panel title="По видам работ">
+            <Table rows={leads.byType} cols={[
+              { key: 'name', label: 'Вид' },
+              { key: 'total', label: 'Лидов', num: 1 },
+              { key: 'won', label: 'Успешно', num: 1 },
+              { key: 'conv', label: 'Конверсия', num: 1, render: (r) => `${pct(r.won, r.total)}%` },
+              { key: 'sum', label: 'Сумма успешных', num: 1, render: (r) => short(r.sum) },
+            ]} />
+          </Panel>
+          <Panel title="По менеджерам" hint="кто завёл лид">
+            <Table rows={leads.byManager} cols={[
+              { key: 'name', label: 'Менеджер' },
+              { key: 'total', label: 'Лидов', num: 1 },
+              { key: 'won', label: 'Успешно', num: 1 },
+              { key: 'conv', label: 'Конверсия', num: 1, render: (r) => `${pct(r.won, r.total)}%` },
+              { key: 'sum', label: 'Сумма', num: 1, render: (r) => short(r.sum) },
+            ]} />
+          </Panel>
+          <Panel title="Заказчики" hint="у кого больше всего заявок">
+            <Table rows={leads.byContractor} cols={[
+              { key: 'name', label: 'Заказчик' },
+              { key: 'total', label: 'Лидов', num: 1 },
+              { key: 'won', label: 'Успешно', num: 1 },
+              { key: 'sum', label: 'Сумма', num: 1, render: (r) => short(r.sum) },
+            ]} />
+          </Panel>
+          <Panel title="Деньги в лидах">
+            <div className="an-mini">
+              <Kpi label="Успешные" value={short(leads.wonSum)} hint={`${won} лидов`} />
+              <Kpi label="В работе" value={short(leads.pipelineSum)} hint="открытые лиды" />
+              <Kpi label="Без суммы" value={leads.noBudget} hint="бюджет не указан" tone={leads.noBudget ? 'warn' : ''} />
+            </div>
+          </Panel>
+        </div>
+      );
+    }
+
+    if (section === 'money') {
+      return (
+        <div className="an-grid">
+          <Panel title="Заказы по статусам" hint={`${moneyB.ordersCount} заказов на ${short(moneyB.ordersSum)}`}>
+            <Bars rows={moneyB.ordersByStatus} value={(r) => r.sum} label={(r) => `${r.name} (${r.count})`} format={short} />
+          </Panel>
+          <Panel title="Движение денег" hint="операции кошельков и эскроу">
+            <Bars rows={moneyB.transactions} value={(r) => r.sum} label={(r) => `${r.name} (${r.count})`} format={short} />
+          </Panel>
+          <Panel title="Аренда техники" hint={`${moneyB.equipment.count} бронирований на ${short(moneyB.equipment.sum)}`}>
+            <Bars rows={moneyB.equipmentByStatus} value={(r) => r.sum} label={(r) => `${({ pending: 'Ждут', confirmed: 'Подтверждены', completed: 'Завершены', cancelled: 'Отменены' })[r.name] || r.name} (${r.count})`} format={short} />
+          </Panel>
+          <Panel wide title="VIP-объекты: бюджет и оплаты" hint="по стоимости работ в графике «Застройщика»">
+            <Table rows={moneyB.vip} cols={[
+              { key: 'name', label: 'Объект', render: (r) => <b>{r.name}</b> },
+              { key: 'budget', label: 'Бюджет', num: 1, render: (r) => short(r.budget) },
+              { key: 'planned', label: 'Работы по плану', num: 1, render: (r) => short(r.planned) },
+              { key: 'doneCost', label: 'Выполнено', num: 1, render: (r) => short(r.doneCost) },
+              { key: 'paid', label: 'Оплачено', num: 1, render: (r) => short(r.paid) },
+              { key: 'bar', label: 'Оплачено от бюджета', render: (r) => (
+                <span className="an-progress" title={`${pct(r.paid, r.budget)}%`}><i className="an-track"><span style={{ width: `${Math.min(100, pct(r.paid, r.budget))}%` }} /></i><em>{pct(r.paid, r.budget)}%</em></span>
+              ) },
+              { key: 'unpriced', label: 'Без цены', num: 1, render: (r) => (r.unpriced ? <span className="an-gap">{r.unpriced}</span> : '—') },
+            ]} />
+          </Panel>
+        </div>
+      );
+    }
+
+    if (section === 'materials') {
+      const fact = matMode === 'fact';
+      const rows = fact ? close.materials : mats.items;
+      return (
+        <div className="an-grid">
+          <Panel
+            wide
+            title={fact ? 'Материалы по факту' : 'Материалы по сметам'}
+            hint={fact ? 'из учёта, который заполняют при сдаче объекта' : `${mats.positions} позиций, ${mats.lines} строк смет на ${short(mats.total)}`}
+          >
+            <div className="an-seg" role="tablist" aria-label="Источник">
+              <button type="button" role="tab" aria-selected={fact} className={fact ? 'is-on' : ''} onClick={() => setMatMode('fact')}>По факту <b>{close.materials.length}</b></button>
+              <button type="button" role="tab" aria-selected={!fact} className={!fact ? 'is-on' : ''} onClick={() => setMatMode('plan')}>По сметам <b>{mats.items.length}</b></button>
+            </div>
+            <Table rows={rows} empty={fact ? 'Учёт по сданным заявкам ещё не заполняли' : 'В заказах нет смет'} cols={[
+              { key: 'name', label: 'Материал' },
+              { key: 'unit', label: 'Ед.' },
+              { key: 'qty', label: 'Количество', num: 1, render: (r) => num(r.qty) },
+              { key: 'avgPrice', label: 'Средняя цена', num: 1, render: (r) => (r.avgPrice ? money(r.avgPrice) : '—') },
+              { key: 'sum', label: 'Сумма', num: 1, render: (r) => money(r.sum) },
+              { key: 'orders', label: fact ? 'Заявок' : 'Заказов', num: 1 },
+            ]} />
+          </Panel>
+          {!fact && (
+            <Panel wide title="Материалы по объектам" hint="сумма смет каждого заказа">
+              <Bars rows={mats.byObject} value={(r) => r.sum} label={(r) => r.title || `Заказ ${r.id}`} format={short} extra={(r) => `${r.items} поз.`} />
+            </Panel>
           )}
-          {filteredOrders.map(order => (
-            <div key={order.id} className={`analyst-order-card status-${order.status}`} onClick={() => setSelectedOrder(order)}>
-              <div className="analyst-order-head">
-                <div>
-                  <h4 className="analyst-order-title">{order.title}</h4>
-                  <span className="analyst-order-id">{order.id} • {order.city}</span>
-                </div>
-                <span className={`analyst-order-status-pill ${order.status}`}>
-                  {order.status === 'pending' ? '⏳ Ожидает' : order.status === 'review' ? '🔍 Проверка' : '✅ Готов'}
-                </span>
+        </div>
+      );
+    }
+
+    // hours
+    return (
+      <div className="an-grid">
+        <Panel wide title="Часы на VIP-объектах" hint={hours.note}>
+          {hours.objects.length === 0 && <p className="an-empty">VIP-объектов пока нет</p>}
+          {hours.objects.map((o) => (
+            <div key={o.id} className="an-object">
+              <div className="an-object-head">
+                <b>{o.name}</b>
+                <span>{o.works} работ · выполнено {o.done}{o.overdue ? <> · <em className="an-late">просрочено {o.overdue}</em></> : null}{o.noBrigade ? ` · без бригады ${o.noBrigade}` : ''}</span>
+                <span className="an-object-hours">план {num(o.planHours)} ч · факт {num(o.factHours)} ч</span>
               </div>
-              <div className="analyst-order-meta">
-                <span>👤 Заказчик: <strong>{order.customer}</strong></span>
-                <span>🔧 Исполнитель: <strong>{order.executor}</strong></span>
-                <span>💰 <strong>{order.budget}</strong></span>
-                <span>📐 <strong>{order.area}</strong></span>
-              </div>
-              <div className="analyst-order-footer">
-                <span className="analyst-files-count">
-                  📎 {order.filesCount} файлов • 📷 {order.photosCount} фото
-                </span>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="analyst-btn outline" onClick={e => { e.stopPropagation(); handleExportPDF(order); }}>
-                    📄 PDF
-                  </button>
-                  <button className="analyst-btn primary" onClick={e => { e.stopPropagation(); setSelectedOrder(order); }}>
-                    📋 Открыть
-                  </button>
-                </div>
-              </div>
+              <Table rows={o.brigades} empty="Бригад нет" cols={[
+                { key: 'name', label: 'Бригада' },
+                { key: 'people', label: 'Людей', num: 1 },
+                { key: 'works', label: 'Работ', num: 1, render: (b) => `${b.done}/${b.works}` },
+                { key: 'planHours', label: 'План, ч', num: 1, render: (b) => num(b.planHours) },
+                { key: 'factHours', label: 'Факт, ч', num: 1, render: (b) => num(b.factHours) },
+                { key: 'load', label: 'Факт от плана', render: (b) => (
+                  <span className="an-progress" title={`${pct(b.factHours, b.planHours)}%`}><i className="an-track"><span style={{ width: `${Math.min(100, pct(b.factHours, b.planHours))}%` }} /></i><em>{pct(b.factHours, b.planHours)}%</em></span>
+                ) },
+                { key: 'overdue', label: 'Просрочено', num: 1, render: (b) => (b.overdue ? <em className="an-late">{b.overdue}</em> : '—') },
+              ]} />
             </div>
           ))}
+        </Panel>
+        <Panel title="Кто работал" hint="из учёта по сданным заявкам">
+          <Table rows={close.people} empty="Учёт ещё не заполняли" cols={[
+            { key: 'name', label: 'ФИО' },
+            { key: 'role', label: 'Роль' },
+            { key: 'hours', label: 'Часы', num: 1, render: (r) => num(r.hours) },
+            { key: 'deals', label: 'Заявок', num: 1 },
+          ]} />
+        </Panel>
+        <Panel title="Техника" hint="по госномерам, из учёта">
+          <Table rows={close.equipment} empty="Учёт ещё не заполняли" cols={[
+            { key: 'plate', label: 'Госномер', render: (r) => r.plate || <span className="an-gap">нет номера</span> },
+            { key: 'name', label: 'Техника' },
+            { key: 'hours', label: 'Часы', num: 1, render: (r) => num(r.hours) },
+            { key: 'deals', label: 'Заявок', num: 1 },
+          ]} />
+        </Panel>
+        <Panel wide title="Бригады в справочнике CRM">
+          <Table rows={hours.crm} empty="Справочник бригад пуст" cols={[
+            { key: 'name', label: 'Бригада' },
+            { key: 'foreman', label: 'Бригадир' },
+            { key: 'size', label: 'Людей', num: 1 },
+            { key: 'skills', label: 'Работы' },
+            { key: 'city', label: 'Город' },
+            { key: 'rating', label: 'Рейтинг', num: 1 },
+          ]} />
+        </Panel>
+      </div>
+    );
+  };
+
+  return (
+    <div className={`an-page${hideHeader ? ' an-page--embedded' : ''}`}>
+      {!hideHeader && (
+        <header className="an-top">
+          <div>
+            <h1>Аналитика QazGost</h1>
+            <p>{user?.name || user?.email || 'Аналитик'}{data ? ` · обновлено ${new Date(data.generatedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
+          </div>
+          <div className="an-top-actions">
+            <button type="button" onClick={load} disabled={loading}>{loading ? 'Обновляем…' : 'Обновить'}</button>
+            {onBack && <button type="button" onClick={onBack}>На сайт</button>}
+            {onLogout && <button type="button" onClick={onLogout}>Выйти</button>}
+          </div>
+        </header>
+      )}
+
+      {data && (
+        <div className="an-kpis">
+          <Kpi label="Ждут закрытия" value={data.closeouts.stages.analyst} hint={`ещё ${data.closeouts.stages.report} заполняют учёт`} tone={data.closeouts.stages.analyst ? 'blue' : ''} />
+          <Kpi label="Лидов" value={data.leads.total} hint={`${data.leads.buckets.new} новых`} />
+          <Kpi label="Конверсия" value={`${num(data.leads.conversion)}%`} hint={data.leads.avgCloseDays ? `в среднем ${num(data.leads.avgCloseDays)} дн. до сделки` : 'успешные от всех'} />
+          <Kpi label="Успешные сделки" value={short(data.leads.wonSum)} hint={`${data.leads.buckets.won} шт.`} />
+          <Kpi label="Материалы по факту" value={short(data.closeouts.materialsSum)} hint={`по сметам ${short(data.materials.total)}`} />
+          <Kpi label="Часы на объектах" value={num(data.brigades.factHours + data.closeouts.manHours)} hint={`план VIP ${num(data.brigades.planHours)} ч`} />
         </div>
       )}
 
-      {/* ── Stats Tab ───────────────────────────────────────── */}
-      {activeTab === 'stats' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
-          <div className="analyst-section-block">
-            <h4>📊 Объёмы по заказчикам</h4>
-            {orders.map(o => (
-              <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '.5rem 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: '.85rem' }}>
-                <span style={{ color: '#ece9f8' }}>{o.customer}</span>
-                <span style={{ color: '#a78bfa', fontWeight: 800 }}>{o.budget}</span>
-              </div>
-            ))}
-          </div>
-          <div className="analyst-section-block">
-            <h4>🏗️ Завершённые объекты</h4>
-            {orders.map(o => (
-              <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '.5rem 0', borderBottom: '1px solid rgba(255,255,255,.05)', fontSize: '.85rem' }}>
-                <span style={{ color: '#ece9f8' }}>{o.title.substring(0, 40)}...</span>
-                <span style={{ color: o.status === 'done' ? '#6ee7b7' : '#fbbf24', fontWeight: 800 }}>
-                  {o.status === 'done' ? '✅ Готов' : '⏳ В работе'}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="analyst-section-block" style={{ gridColumn: '1 / -1' }}>
-            <h4>📈 Сводная аналитика компании</h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginTop: '.75rem' }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#a78bfa' }}>{stats.total}</div>
-                <div style={{ fontSize: '.78rem', color: '#a39cc2' }}>Всего проектов</div>
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#6ee7b7' }}>{(stats.totalBudget / 1000000).toFixed(1)}M</div>
-                <div style={{ fontSize: '.78rem', color: '#a39cc2' }}>Общий оборот (₸)</div>
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#fbbf24' }}>{stats.totalPhotos}</div>
-                <div style={{ fontSize: '.78rem', color: '#a39cc2' }}>Фотоотчётов</div>
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#c4b5fd' }}>{stats.totalFiles}</div>
-                <div style={{ fontSize: '.78rem', color: '#a39cc2' }}>Документов</div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <nav className="an-tabs" aria-label="Разделы аналитики">
+        {SECTIONS.map((s) => (
+          <button key={s.id} type="button" className={section === s.id ? 'is-on' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => setSection(s.id)}>
+            {s.label}
+            {s.id === 'close' && data?.closeouts.stages.analyst ? <b>{data.closeouts.stages.analyst}</b> : null}
+          </button>
+        ))}
+      </nav>
+
+      {data?.errors?.length ? <p className="an-warnline">Не прочитались: {data.errors.join(', ')}. Остальные цифры верны.</p> : null}
+
+      {body()}
+
+      {openDeal && (
+        <DealCardModal card={openDeal} currentUser={user} onClose={() => setOpenDeal(null)} onSave={saveDeal} onDelete={() => setToast('Удалять заявки может менеджер')} />
       )}
-
-      {/* ── Detail Modal ───────────────────────────────────── */}
-      {selectedOrder && (
-        <div className="analyst-backdrop" onClick={() => setSelectedOrder(null)}>
-          <div className="analyst-modal" onClick={e => e.stopPropagation()}>
-            <div className="analyst-modal-head">
-              <div>
-                <h3>{selectedOrder.title}</h3>
-                <span style={{ fontSize: '.78rem', color: '#a78bfa' }}>{selectedOrder.id} • {selectedOrder.city} • {selectedOrder.budget}</span>
-              </div>
-              <button className="analyst-modal-close" onClick={() => setSelectedOrder(null)}>✕</button>
-            </div>
-
-            <div className="analyst-modal-body">
-              {/* Info Block */}
-              <div className="analyst-section-block">
-                <h4>📋 Информация о заявке</h4>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '.5rem', fontSize: '.85rem' }}>
-                  <div><span style={{ color: '#a39cc2' }}>Заказчик:</span> <strong style={{ color: '#fff' }}>{selectedOrder.customer}</strong></div>
-                  <div><span style={{ color: '#a39cc2' }}>Исполнитель:</span> <strong style={{ color: '#fff' }}>{selectedOrder.executor}</strong></div>
-                  <div><span style={{ color: '#a39cc2' }}>Менеджер:</span> <strong style={{ color: '#fff' }}>{selectedOrder.manager}</strong></div>
-                  <div><span style={{ color: '#a39cc2' }}>Инженер:</span> <strong style={{ color: '#fff' }}>{selectedOrder.engineer}</strong></div>
-                  <div><span style={{ color: '#a39cc2' }}>Начало:</span> <strong style={{ color: '#fff' }}>{selectedOrder.startDate}</strong></div>
-                  <div><span style={{ color: '#a39cc2' }}>Завершение:</span> <strong style={{ color: '#fff' }}>{selectedOrder.endDate}</strong></div>
-                </div>
-              </div>
-
-              {/* Timeline */}
-              <div className="analyst-section-block">
-                <h4>🕐 Хронология работ (пошагово)</h4>
-                <div className="analyst-timeline">
-                  {selectedOrder.timeline.map((t, i) => (
-                    <div key={i} className="analyst-step">
-                      <div className="analyst-step-dot" style={{ '--dot-color': t.dotColor }}>
-                        {i + 1}
-                      </div>
-                      <div className="analyst-step-content">
-                        <div className="analyst-step-label">{t.step}</div>
-                        <p className="analyst-step-text">{t.details}</p>
-                        <div className="analyst-step-date">📅 {t.date} • 👤 {t.actor}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Files */}
-              <div className="analyst-section-block">
-                <h4>📎 Приложенные документы ({selectedOrder.files.length})</h4>
-                <div className="analyst-file-chips">
-                  {selectedOrder.files.map((f, i) => (
-                    <div key={i} className="analyst-file-chip" onClick={() => flash(`📥 Скачивание: ${f.name}`)}>
-                      {f.type === 'pdf' ? '📄' : '📊'} {f.name}
-                      <span style={{ color: '#8a82a8', fontSize: '.7rem' }}>({f.size})</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Photos */}
-              {selectedOrder.photos?.length > 0 && (
-                <div className="analyst-section-block">
-                  <h4>📷 Фотоматериалы ({selectedOrder.photos.length})</h4>
-                  <div className="analyst-file-chips">
-                    {selectedOrder.photos.map((p, i) => (
-                      <div key={i} className="analyst-file-chip" style={{ background: 'rgba(16,185,129,.1)', borderColor: 'rgba(16,185,129,.3)', color: '#6ee7b7' }}>
-                        🖼️ {p}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Upload Zone */}
-              <div className="analyst-upload-zone" onClick={() => flash('📤 Функция загрузки файлов активна')}>
-                <div style={{ fontSize: '2rem', marginBottom: '.5rem' }}>📤</div>
-                <div style={{ color: '#a78bfa', fontWeight: 700, fontSize: '.92rem' }}>Прикрепить дополнительные файлы</div>
-                <div style={{ color: '#8a82a8', fontSize: '.8rem', marginTop: '.25rem' }}>Договоры, акты, заключения, фотографии — перетащите или нажмите</div>
-              </div>
-
-              {/* Actions */}
-              <div className="analyst-actions-row">
-                <button className="analyst-btn pdf" onClick={() => handleExportPDF(selectedOrder)}>
-                  📄 Скачать полный PDF-отчёт
-                </button>
-                {selectedOrder.status !== 'done' && (
-                  <button className="analyst-btn primary" onClick={() => handleMarkDone(selectedOrder.id)}>
-                    ✅ Сформировать отчёт и закрыть
-                  </button>
-                )}
-                <button className="analyst-btn outline" onClick={() => setSelectedOrder(null)}>
-                  Закрыть
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {toast && <div className="an-toast" role="status">{toast}</div>}
     </div>
   );
 }

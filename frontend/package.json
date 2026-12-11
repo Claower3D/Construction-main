@@ -16,7 +16,8 @@
     "test:sso": "node --test src/utils/sso.test.js",
     "test:docs": "node --test src/components/smeta/smetaDocs.test.js",
     "test:calendar": "node --test src/components/calendar/calendarViews.test.js",
-    "test:marketplaces": "node --test src/data/marketplaces.test.js"
+    "test:marketplaces": "node --test src/data/marketplaces.test.js",
+    "test:closeout": "node --test src/services/closeReport.test.js"
   },
   "dependencies": {
     "@fontsource/manrope": "^5.3.0",

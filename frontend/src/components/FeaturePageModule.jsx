@@ -442,7 +442,7 @@ export default function FeaturePageModule({ itemData, onBack, onOpenAdminTab, on
 
         {/* 6c. ANALYST WORKSPACE (an-queue / an-reports / an-stats / an-files) */}
         {(itemId?.startsWith('an-')) && (
-          <AnalystDashboardPage onBack={onBack} hideHeader={true} />
+          <AnalystDashboardPage onBack={onBack} hideHeader={true} initialSection={itemId} />
         )}
 
         {/* 7. WALLET & ESCROW (c-wallet / e-wallet) */}

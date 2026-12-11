@@ -222,6 +222,10 @@ export const PIPELINE_STATUS_LABELS = {
   pending_executor: 'Дожим',
   in_progress: 'В работе',
   completed: 'Успешно',
+  // закрытие заявки: исполнитель сдал → учёт у менеджера и инженера → аналитик → закрыта
+  report: 'Отчёт по объекту',
+  analyst_review: 'У аналитика',
+  closed: 'Закрыта',
   rejected: 'Отказ',
 };
 
@@ -230,7 +234,7 @@ export function crmStatusBucket(status) {
   const s = String(status || '').toLowerCase();
   if (!s || s.includes('нов') || s === 'new') return 'Новые';
   if (s.includes('отказ') || s === 'rejected') return 'Отказ';
-  if (s.includes('успеш') || s.includes('заверш') || s.includes('сдан') || s === 'completed') return 'Успешно';
+  if (s.includes('успеш') || s.includes('закрыт') || s.includes('заверш') || s.includes('сдан') || s === 'completed') return 'Успешно';
   if (s.includes('дожим') || s.includes('поиск') || s === 'pending_executor') return 'Дожим';
   return 'В работе';
 }

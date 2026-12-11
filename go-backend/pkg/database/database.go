@@ -92,6 +92,7 @@ func InitDB(dbURL string) error {
 	ensureTeamEngineerSaken()
 	ensureSakenPassword()
 	ensureQaragandyPartners()
+	ensureAnalystAccount()
 	ensureObserverSaken()
 	ensureTesterViktoria()
 	ensureEngineerSvyatoslav()

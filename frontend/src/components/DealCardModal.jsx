@@ -3,6 +3,8 @@ import './DealCardModal.css';
 import TeamPicker, { entriesFromCard, teamFields } from './TeamPicker';
 import ProposalPanel, { requestProposal } from './ProposalPanel';
 import { PIPELINE_STATUS_LABELS, genId, localDateKey } from '../services/platformUtils';
+import CloseReportPanel from './CloseReportPanel';
+import { cleanReport, reportGaps, statementNumber, openStatement } from '../services/closeReport';
 
 /* ═══════════════════════════════════════════════════════════════
    QAZGOST AI — КАРТОЧКА СТРОИТЕЛЬНОГО ОБЪЕКТА (COCKPIT v3.0)
@@ -19,19 +21,26 @@ const PIPELINE_STAGES = [
   { id: 'estimate_ready',     label: 'Смета',         fullLabel: '4. Смета и ПСД готовы',       icon: '📊', color: '#a78bfa' },
   { id: 'pending_executor',   label: 'Подрядчик',     fullLabel: '5. Поиск исполнителя',       icon: '⏳', color: '#eab308' },
   { id: 'in_progress',        label: 'В работе',      fullLabel: '6. Строительные работы',      icon: '🟢', color: '#10b981' },
-  { id: 'completed',          label: 'Сдан',          fullLabel: '7. Объект сдан и принят',     icon: '✅', color: '#22c55e' }
+  { id: 'report',             label: 'Учёт',          fullLabel: '7. Сдан: учёт материалов, техники и людей', icon: '📒', color: '#f472b6' },
+  { id: 'analyst_review',     label: 'Аналитик',      fullLabel: '8. Проверка аналитика',       icon: '🔎', color: '#38bdf8' },
+  { id: 'closed',             label: 'Закрыта',       fullLabel: '9. Заявка закрыта, выписка готова', icon: '✅', color: '#22c55e' }
 ];
+
+const CLOSE_STAGES = ['report', 'analyst_review', 'closed'];
 
 function normalizeStatus(status) {
   if (!status) return 'new';
   const s = String(status).toLowerCase();
   if (s.includes('нов') || s === 'new') return 'new';
+  if (s.includes('закрыт') || s === 'closed') return 'closed';
+  if (s.includes('аналитик') || s === 'analyst_review') return 'analyst_review';
+  if (s.includes('отчёт') || s.includes('отчет') || s === 'report') return 'report';
   if (s.includes('инженер назначен') || s === 'engineer_assigned') return 'engineer_assigned';
   if (s.includes('выезд') || s.includes('проверке') || s === 'engineer_visit') return 'engineer_visit';
   if (s.includes('смет') || s === 'estimate_ready') return 'estimate_ready';
   if (s.includes('дожим') || s.includes('ждёт') || s.includes('поиск') || s === 'pending_executor') return 'pending_executor';
   if (s.includes('работ') || s.includes('процесс') || s === 'in_progress') return 'in_progress';
-  if (s.includes('успеш') || s.includes('заверш') || s.includes('сдан') || s === 'completed') return 'completed';
+  if (s.includes('успеш') || s.includes('заверш') || s.includes('сдан') || s === 'completed') return 'closed'; // старые «Успешно»
   if (s.includes('отказ')) return 'new';
   return 'in_progress';
 }
@@ -53,9 +62,15 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
   const isExecutor = userRole === 'executor';
   const isEngineer = userRole === 'engineer';
   const isManagerOrAdmin = !!currentUser && !isExecutor;
+  const isAnalyst = userRole === 'analyst';
+  const canClose = isAnalyst || userRole === 'admin';
+  // Закрытую аналитиком заявку меняет только аналитик (сервер проверяет то же самое)
+  const isLocked = /закрыт/i.test(String(card.status || '')) && !canClose;
+  const userName = currentUser?.name || currentUser?.email || '';
 
   const [formData, setFormData] = useState(() => {
     const normStatus = normalizeStatus(card.status);
+    const worksDone = CLOSE_STAGES.includes(normStatus);
     let cleanPhone = card.phone || '';
     let cleanTime = card.time || '10:00';
     if (!cleanPhone && card.time && (card.time.includes('+') || card.time.length > 8)) {
@@ -69,8 +84,8 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
       {
         id: 'STG-1',
         name: '1. Демонтаж и подготовка основания',
-        status: normStatus === 'completed' ? 'completed' : (normStatus === 'in_progress' || normStatus === 'pending_executor' ? 'completed' : 'pending'),
-        progress: normStatus === 'completed' || normStatus === 'in_progress' || normStatus === 'pending_executor' ? 100 : 0,
+        status: worksDone ? 'completed' : (normStatus === 'in_progress' || normStatus === 'pending_executor' ? 'completed' : 'pending'),
+        progress: worksDone || normStatus === 'in_progress' || normStatus === 'pending_executor' ? 100 : 0,
         start: '',
         end: '',
         budget: Math.round(baseSum * 0.25),
@@ -81,8 +96,8 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
       {
         id: 'STG-2',
         name: '2. Основные строительно-монтажные работы',
-        status: normStatus === 'completed' ? 'completed' : (normStatus === 'in_progress' ? 'in_progress' : 'pending'),
-        progress: normStatus === 'completed' ? 100 : (normStatus === 'in_progress' ? 65 : 0),
+        status: worksDone ? 'completed' : (normStatus === 'in_progress' ? 'in_progress' : 'pending'),
+        progress: worksDone ? 100 : (normStatus === 'in_progress' ? 65 : 0),
         start: '',
         end: '',
         budget: Math.round(baseSum * 0.55),
@@ -93,8 +108,8 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
       {
         id: 'STG-3',
         name: '3. Финишная отделка, пусконаладка и сдача',
-        status: normStatus === 'completed' ? 'completed' : 'pending',
-        progress: normStatus === 'completed' ? 100 : 0,
+        status: worksDone ? 'completed' : 'pending',
+        progress: worksDone ? 100 : 0,
         start: '',
         end: '',
         budget: Math.round(baseSum * 0.20),
@@ -116,8 +131,9 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
       clientName: card.contractor || card.clientName || 'ТОО «Заказчик»',
       clientPhone: cleanPhone || '+7 (701) 888-00-11',
       budget: baseSum,
-      paidAmount: card.paidAmount !== undefined ? parseMoney(card.paidAmount) : (normStatus === 'completed' ? baseSum : Math.round(baseSum * 0.25)),
+      paidAmount: card.paidAmount !== undefined ? parseMoney(card.paidAmount) : (worksDone ? baseSum : Math.round(baseSum * 0.25)),
       status: normStatus,
+      closeReport: card.closeReport || null,
       date: card.date || card.day || localDateKey(),
       time: cleanTime,
       assignedEngineer: card.assignedEngineer || 'Асхат Нурланов',
@@ -164,7 +180,7 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
       setProposalBusy(false);
     }
   };
-  const [activeTab, setActiveTab] = useState('stages'); // 'stages' | 'estimate' | 'files' | 'notes'
+  const [activeTab, setActiveTab] = useState(() => (CLOSE_STAGES.includes(normalizeStatus(card.status)) ? 'closeout' : 'stages')); // 'stages' | 'estimate' | 'files' | 'notes'
   const [toastMessage, setToastMessage] = useState(null);
 
   const showToast = (msg) => {
@@ -178,6 +194,19 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
   }, [formData.status]);
 
   const handleStatusChange = (newStatusId) => {
+    if (isLocked) {
+      showToast('🔒 Заявка закрыта аналитиком — изменить её может только аналитик');
+      return;
+    }
+    if (newStatusId === 'closed') {
+      closeDeal();
+      return;
+    }
+    if (formData.status === 'closed' && /закрыт/i.test(String(card.status || '')) && !canClose) return;
+    if (newStatusId === 'analyst_review' && isExecutor) {
+      showToast('🔒 Передать аналитику может инженер или менеджер');
+      return;
+    }
     if (isExecutor && (newStatusId === 'new' || newStatusId === 'engineer_assigned' || newStatusId === 'engineer_visit')) {
       showToast('🔒 Исполнитель не может менять инженерные статусы');
       return;
@@ -196,7 +225,7 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
     .filter(s => s.status === 'in_progress')
     .reduce((acc, s) => acc + (s.budget || 0), 0);
   const escrowLocked = inProgressStagesSum > 0 ? inProgressStagesSum : (formData.status === 'in_progress' ? Math.round(totalBudget * 0.55) : 0);
-  const escrowPaid = formData.paidAmount !== undefined ? formData.paidAmount : (completedStagesSum > 0 ? completedStagesSum : (formData.status === 'completed' ? totalBudget : Math.round(totalBudget * 0.25)));
+  const escrowPaid = formData.paidAmount !== undefined ? formData.paidAmount : (completedStagesSum > 0 ? completedStagesSum : (CLOSE_STAGES.includes(formData.status) ? totalBudget : Math.round(totalBudget * 0.25)));
 
   const handleStageStatusToggle = (index) => {
     const updated = [...formData.stages];
@@ -283,24 +312,72 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
     setFormData(prev => ({ ...prev, stages: updated }));
   };
 
-  const handleSaveWrapper = () => {
-    const finalData = {
-      ...formData,
-      // Каждая стадия сохраняется своей подписью (раньше 2–4 схлопывались в «В работе» → прыжок на этап 6)
-      // Статус не меняли → сохраняем исходный (в т.ч. «Отказ»), иначе — подпись выбранной стадии
-      status: (formData.status === normalizeStatus(card.status) && card.status)
+  const buildFinal = (over = {}) => {
+    const data = { ...formData, ...over };
+    const report = data.closeReport ? { ...data.closeReport, ...cleanReport(data.closeReport) } : undefined;
+    return {
+      ...data,
+      closeReport: report,
+      status: (data.status === normalizeStatus(card.status) && card.status)
         ? card.status
-        : (PIPELINE_STATUS_LABELS[formData.status] || 'Новые'),
-      contractor: formData.clientName,
-      budget: formatMoney(formData.budget),
-      paidAmount: formData.paidAmount !== undefined ? formData.paidAmount : escrowPaid,
-      managerName: formData.managerName,
-      assignedWorkers: formData.assignedWorkers,
-      dateEnd: formData.dateEnd && formData.dateEnd > formData.date ? formData.dateEnd : '',
-      phone: formData.clientPhone,
-      time: formData.time
+        : (PIPELINE_STATUS_LABELS[data.status] || 'Новые'),
+      contractor: data.clientName,
+      budget: formatMoney(data.budget),
+      paidAmount: data.paidAmount !== undefined ? data.paidAmount : escrowPaid,
+      dateEnd: data.dateEnd && data.dateEnd > data.date ? data.dateEnd : '',
+      phone: data.clientPhone,
     };
-    onSave(finalData);
+  };
+
+  // Учёт: менеджер/инженер передают аналитику, аналитик закрывает или возвращает
+  const setReport = (r) => setFormData(prev => ({ ...prev, closeReport: r }));
+  const sendToAnalyst = () => {
+    if (isLocked || isExecutor) return;
+    const report = { ...(formData.closeReport || {}), sentBy: userName };
+    if (!report.filledBy) report.filledBy = userName;
+    const gaps = reportGaps(formData.closeReport);
+    if (gaps.length && !window.confirm(`В учёте ${gaps.length} пробел(ов). Аналитик сможет дозаполнить. Передать?`)) return;
+    onSave(buildFinal({ status: 'analyst_review', closeReport: report }));
+  };
+  const returnToReport = () => {
+    if (!canClose) return;
+    if (!String(formData.closeReport?.note || '').trim()) {
+      setActiveTab('closeout');
+      showToast('✍️ Напишите в примечании, что доработать');
+      return;
+    }
+    onSave(buildFinal({ status: 'report', closeReport: { ...formData.closeReport, sentBy: '' } }));
+  };
+  function closeDeal() {
+    if (!canClose) {
+      showToast('🔒 Закрывает заявку аналитик после проверки учёта');
+      return;
+    }
+    const gaps = reportGaps(formData.closeReport);
+    if (gaps.length && !window.confirm(`В учёте ${gaps.length} пробел(ов):\n• ${gaps.slice(0, 6).join('\n• ')}\n\nЗакрыть заявку всё равно?`)) {
+      setActiveTab('closeout');
+      return;
+    }
+    const now = new Date();
+    const report = {
+      ...(formData.closeReport || {}),
+      number: formData.closeReport?.number || statementNumber(formData.id, now),
+      closedAt: now.toISOString(),
+      closedBy: userName,
+    };
+    const final = buildFinal({ status: 'closed', closeReport: report });
+    openStatement(final, final.closeReport);
+    onSave(final);
+  }
+
+  const handleSaveWrapper = () => {
+    if (isLocked) {
+      showToast('🔒 Заявка закрыта аналитиком — изменения не сохраняются');
+      return;
+    }
+    let report = formData.closeReport;
+    if (report && !report.filledBy && !isAnalyst) report = { ...report, filledBy: userName };
+    onSave(buildFinal({ closeReport: report }));
   };
 
   // Цветовой стиль для шапки в зависимости от типа заявки
@@ -836,6 +913,7 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
               {[
                 { key: 'stages', label: '🏗️ График этапов и GPS спецтехника' },
                 ...(!isExecutor ? [{ key: 'estimate', label: '📊 Смета материалов и работ (ГОСТ)' }] : []),
+                { key: 'closeout', label: '📒 Учёт по объекту' },
                 { key: 'files', label: '📁 Документы и фотофиксация' },
                 { key: 'notes', label: '📝 Особые заметки' }
               ].map(t => (
@@ -1212,6 +1290,17 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
             )}
 
             {/* ТАБ 3: ФАЙЛЫ И ДОКУМЕНТЫ */}
+            {activeTab === 'closeout' && (
+              <CloseReportPanel
+                report={formData.closeReport}
+                onChange={setReport}
+                editable={!isLocked && !isExecutor && (formData.status !== 'closed' || canClose)}
+                stage={CLOSE_STAGES.includes(formData.status) ? formData.status : ''}
+                estimateItems={formData.estimateItems}
+                role={userRole}
+              />
+            )}
+
             {activeTab === 'files' && (
               <div style={{
                 background: 'rgba(21, 18, 42, 0.85)', borderRadius: '12px',
@@ -1312,7 +1401,7 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
                 🚀 В работу
               </button>
               <button
-                onClick={() => handleStatusChange('completed')}
+                onClick={() => { handleStatusChange('report'); setActiveTab('closeout'); }}
                 style={{
                   flex: 1, background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.35)',
                   color: '#86efac', padding: '8px 6px', borderRadius: '8px',
@@ -1321,6 +1410,54 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
               >
                 ✅ Сдать объект
               </button>
+              {!isExecutor && !isLocked && formData.status === 'report' && (
+                <button
+                  onClick={sendToAnalyst}
+                  style={{
+                    flex: 1.3, background: 'rgba(56, 189, 248, 0.15)', border: '1px solid rgba(56, 189, 248, 0.45)',
+                    color: '#7dd3fc', padding: '8px 6px', borderRadius: '8px',
+                    fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer'
+                  }}
+                >
+                  📤 Передать аналитику
+                </button>
+              )}
+              {canClose && formData.status === 'analyst_review' && (
+                <button
+                  onClick={returnToReport}
+                  style={{
+                    flex: 1, background: 'rgba(251, 191, 36, 0.12)', border: '1px solid rgba(251, 191, 36, 0.4)',
+                    color: '#fcd34d', padding: '8px 6px', borderRadius: '8px',
+                    fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer'
+                  }}
+                >
+                  ↩ На доработку
+                </button>
+              )}
+              {canClose && formData.status !== 'closed' && (
+                <button
+                  onClick={closeDeal}
+                  style={{
+                    flex: 1.3, background: 'linear-gradient(135deg, #16a34a, #15803d)', border: '1px solid #22c55e',
+                    color: '#fff', padding: '8px 6px', borderRadius: '8px',
+                    fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer'
+                  }}
+                >
+                  🔒 Закрыть заявку
+                </button>
+              )}
+              {formData.status === 'closed' && formData.closeReport?.number && (
+                <button
+                  onClick={() => openStatement(buildFinal(), buildFinal().closeReport)}
+                  style={{
+                    flex: 1, background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.45)',
+                    color: '#86efac', padding: '8px 6px', borderRadius: '8px',
+                    fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer'
+                  }}
+                >
+                  📄 Выписка
+                </button>
+              )}
             </div>
 
           </div>
