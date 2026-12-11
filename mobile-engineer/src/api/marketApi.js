@@ -296,6 +296,25 @@ export async function fetchContractors(serverUrl, headers, { city = '', q = '' }
   }
 }
 
+/** GET /api/v1/marketplace/global-search?q=&limit=12 → { items[] } с кэшем в localStorage */
+export async function fetchGlobalSearch(serverUrl, headers, query = '', signal, limit = 12) {
+  const cleanQ = String(query || '').trim();
+  if (cleanQ.length < 2) return { items: [], cached: false };
+  const qs = new URLSearchParams({ q: cleanQ, limit: String(limit) });
+  const cacheKey = `global:${cleanQ.toLowerCase()}`;
+  try {
+    const data = await getJson(`${cleanServerUrl(serverUrl)}/api/v1/marketplace/global-search?${qs.toString()}`, headers, signal, 12000);
+    const items = Array.isArray(data?.items) ? data.items : [];
+    writeCache(cacheKey, items);
+    return { items, cached: false };
+  } catch (e) {
+    if (e.aborted) throw e;
+    const cached = readCache(cacheKey);
+    if (Array.isArray(cached)) return { items: cached, cached: true, error: e.message };
+    throw e;
+  }
+}
+
 export function formatPrice(v, currencyCode = 'KZT') {
   const c = CURRENCY_BY_CODE[String(currencyCode || 'KZT').toUpperCase()] || CURRENCY_BY_CODE.KZT;
   const val = c.code === 'KZT' ? num(v) : num(v) / c.kztPerUnit;

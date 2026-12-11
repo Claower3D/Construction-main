@@ -22,12 +22,20 @@ function copyMarketIconsPlugin() {
         mkdirSync(path.join(outDir, 'role-icons'), { recursive: true })
         cpSync(roleSrc, path.join(outDir, 'role-icons/executor.webp'))
       }
+      const inspectSrc = path.join(pub, 'vip-icons/inspect.webp')
+      if (existsSync(inspectSrc)) {
+        mkdirSync(path.join(outDir, 'vip-icons'), { recursive: true })
+        cpSync(inspectSrc, path.join(outDir, 'vip-icons/inspect.webp'))
+      }
     }
   }
 }
 
 export default defineConfig({
   plugins: [react(), copyMarketIconsPlugin()],
+  resolve: {
+    alias: { '@world-marketplaces': path.resolve(here, '../frontend/src/data/marketplaces.js') }
+  },
   server: {
     port: 5176,
     host: true
