@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { HANGAR, HANGAR_INNER, HANGAR_PLANT, floorRise } from './vipSchedule';
 import { translate } from '../../i18n';
 
-// Модель ангара завода: 25 × 98 м, двускатная кровля (стены 20 м, конёк 23 м), стальной каркас с фермами,
+// Модель ангара завода: 25 × 91 м, двускатная кровля (стены 20 м, конёк 23 м), стальной каркас с фермами,
 // ленты окон и два мостовых крана. Внутри — оборудование, как на фотографиях объекта: будка в углу у входа,
 // дробилка на бетонном коробе с двухэтажной лестницей, наклонный конвейер вдоль южной стены, площадка грохота
 // с двумя маршами, этажерка с бункерами и своей лестницей на бетонном основании (выступ пола).
@@ -409,7 +409,6 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
         plant.add(box(0.5, 0.18, ezl, ballastMat, xe + 0.1, yTop + 0.09, ezc));
         for (let z = ez0, k = 0; z < wz; z += 0.8, k += 1) plant.add(box(0.04, 0.26, Math.min(0.8, wz - z), k % 2 ? darkMat : yellowMat, xe + 0.39, yTop - 0.15, z + Math.min(0.8, wz - z) / 2));
         const tzc = mz(P.track.z);
-        plant.add(box(3, S.height, ezl, concMat, xe - 1.5 + 0.02, cy, ezc)); // бетонный блок за торцевой стенкой тупика
         plant.add(box(0.5, 1.1, 2.4, redMat, xe + 1.0, 1.25, tzc)); // упор
         for (const dz of [-0.76, 0.76]) plant.add(beam(V(xe + 2.4, 0.75, tzc + dz), V(xe + 1.0, 1.7, tzc + dz), 0.14, redMat));
         put(label('Рампа', '#cbd5e1'), xe + 5, yTop + 1.2, wz - 0.6);

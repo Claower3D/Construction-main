@@ -312,7 +312,7 @@ test('выступ пола — плита в восточном конце зд
   assert.equal(HANGAR.bump, undefined);
   const s = HANGAR.step, p = HANGAR_PLANT;
   assert.deepEqual([s.from + s.length, s.z, s.width], [HANGAR.length, 0, HANGAR.width]); // до дальнего торца, на всю ширину
-  assert.ok(s.from > p.screen.x + p.screen.l && s.from === p.track.from); // за грохотом; плита начинается там, где кончается ж/д тупик
+  assert.ok(s.from > p.screen.x + p.screen.l && s.from <= p.track.from && p.track.from < HANGAR.length); // за грохотом; ж/д тупик кончается в плите, выемка — от него до ворот
   const corners = (o) => [[o.x, o.z], [o.x + o.l, o.z], [o.x, o.z + o.w], [o.x + o.l, o.z + o.w]];
   for (const o of [p.rack, p.rackStair]) for (const [x, z] of corners(o)) assert.equal(floorRise(x, z), s.height, `на плите: ${x}, ${z}`);
   for (const o of [p.crusher, p.crusherStair, p.booth, p.screen]) for (const [x, z] of corners(o)) assert.equal(floorRise(x, z), 0, `на нижнем полу: ${x}, ${z}`);
