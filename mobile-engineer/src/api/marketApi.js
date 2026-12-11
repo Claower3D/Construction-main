@@ -121,6 +121,36 @@ function writeCache(key, data) {
   } catch {}
 }
 
+function compactText(s) {
+  return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/gi, '');
+}
+
+const MAT_POOL_KEY = 'materials_pool';
+function mergeMaterialsPool(items) {
+  if (!Array.isArray(items) || !items.length) return;
+  const cur = readCache(MAT_POOL_KEY);
+  const byId = new Map((Array.isArray(cur) ? cur : []).map(x => [x.id, x]));
+  for (const it of items) byId.set(it.id, it);
+  writeCache(MAT_POOL_KEY, Array.from(byId.values()).slice(-600));
+}
+
+export function matchesLocalSearch(item, query = '') {
+  const q = String(query || '').trim().toLowerCase().replace(/ё/g, 'е');
+  if (!q) return true;
+  const hay = `${item.name || ''} ${item.category || ''} ${item.rawCategory || ''} ${item.code || ''} ${item.city || ''} ${item.plateNumber || ''} ${item.ownerName || ''}`.toLowerCase().replace(/ё/g, 'е');
+  const hayC = compactText(hay);
+  return q.split(/\s+/).every(term => {
+    if (hay.includes(term)) return true;
+    const ct = compactText(term);
+    if (ct && (hayC.includes(ct) || (ct.includes('кс') && hayC.includes(ct.replace(/кс/g, 'ks'))))) return true;
+    if (term.length >= 5) {
+      const stem = term.replace(/(ов|ев|ей|ам|ям|ах|ях|ом|ем|ой|ую|юю|ые|ие|ый|ий|ая|яя|ое|ее|[ыиаяуюео])$/, '');
+      if (stem.length >= 4 && hay.includes(stem)) return true;
+    }
+    return false;
+  });
+}
+
 async function getJson(url, headers, signal, timeoutMs = 10000) {
   const controller = new AbortController();
   const onAbort = () => controller.abort();
@@ -208,14 +238,22 @@ export async function fetchMaterials(serverUrl, headers, query = '', signal, lim
     const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
     const items = list.map(normalizeMaterial);
     const total = typeof data?.total === 'number' ? data.total : items.length;
-    writeCache(cacheKey, { items, total });
-    if (!query && !categoryApi) writeCache('materials:fallback_all', { items, total });
-    return { items, total, cached: false };
+    const filtered = typeof data?.filtered === 'number' ? data.filtered : items.length;
+    writeCache(cacheKey, { items, total, filtered });
+    mergeMaterialsPool(items);
+    if (!query && !categoryApi) writeCache('materials:fallback_all', { items, total, filtered });
+    return { items, total, filtered, cached: false };
   } catch (e) {
     if (e.aborted) throw e;
-    const cached = readCache(cacheKey) || (!query && !categoryApi ? readCache('materials:fallback_all') : null);
-    if (cached && Array.isArray(cached.items) && cached.items.length) {
-      return { items: cached.items, total: cached.total || cached.items.length, cached: true, error: e.message };
+    const cached = readCache(cacheKey);
+    if (cached && Array.isArray(cached.items)) {
+      return { items: cached.items, total: cached.total || cached.items.length, filtered: cached.filtered ?? cached.items.length, cached: true, error: e.message };
+    }
+    const pool = readCache(MAT_POOL_KEY) || readCache('materials:fallback_all')?.items;
+    if (Array.isArray(pool) && pool.length) {
+      const catObj = categoryApi ? MATERIAL_CATEGORIES.find(c => c.api === categoryApi) : null;
+      const filteredPool = pool.filter(it => (!catObj || it.category === catObj.label || String(it.rawCategory || '').toLowerCase().includes(categoryApi)) && matchesLocalSearch(it, query));
+      return { items: filteredPool.slice(0, limit), total: pool.length, filtered: filteredPool.length, cached: true, error: e.message };
     }
     throw e;
   }

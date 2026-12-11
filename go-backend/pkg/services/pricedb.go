@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"unicode"
 )
 
 // PriceItem represents a single work, material, or equipment item in the database
@@ -21,10 +22,11 @@ type PriceItem struct {
 	Source   string  `json:"source,omitempty"`
 	Type     string  `json:"type"` // "work", "material", "equipment"
 	// QA: "" (ok), "corrected" (price fixed by tools/pricedb/calibrate.py), "suspect" (outside the reference corridor)
-	QA       string  `json:"qa,omitempty"`
-	PriceRaw float64 `json:"priceRaw,omitempty"`
-	dup      bool    // a non-canonical duplicate (same type+name+unit as another item)
-	hay      string  // name+code+category в нижнем регистре, ё→е — строится один раз при загрузке
+	QA         string  `json:"qa,omitempty"`
+	PriceRaw   float64 `json:"priceRaw,omitempty"`
+	dup        bool    // a non-canonical duplicate (same type+name+unit as another item)
+	hay        string  // name+code+category в нижнем регистре, ё→е — строится один раз при загрузке
+	hayCompact string  // только буквы и цифры (без пробелов, дефисов и подчёркиваний) для поиска кодов (КС-15 / кс15)
 }
 
 // RawPriceDB represents the raw JSON structure of price_db.json
@@ -220,6 +222,7 @@ func (s *PriceDBService) finalize() {
 	for i := range s.items {
 		it := &s.items[i]
 		it.hay = strings.ReplaceAll(strings.ToLower(it.Name+" "+it.Code+" "+it.Category), "ё", "е")
+		it.hayCompact = compactSearchStr(it.hay)
 	}
 	groups := map[string][]int{}
 	for i, it := range s.items {
@@ -303,6 +306,99 @@ type SearchResult struct {
 	Items       []PriceItem `json:"items"`
 }
 
+func compactSearchStr(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range strings.ReplaceAll(strings.ToLower(s), "ё", "е") {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+var ruSuffix2 = []string{"ов", "ев", "ей", "ам", "ям", "ах", "ях", "ом", "ем", "ой", "ую", "юю", "ые", "ие", "ый", "ий", "ая", "яя", "ое", "ее"}
+var ruSuffix1 = []string{"ы", "и", "а", "я", "у", "ю", "е", "о"}
+
+func stemRussianTerm(t string) string {
+	r := []rune(t)
+	if len(r) < 5 {
+		return ""
+	}
+	for _, suf := range ruSuffix2 {
+		if strings.HasSuffix(t, suf) {
+			stem := strings.TrimSuffix(t, suf)
+			if len([]rune(stem)) >= 4 {
+				return stem
+			}
+		}
+	}
+	for _, suf := range ruSuffix1 {
+		if strings.HasSuffix(t, suf) {
+			stem := strings.TrimSuffix(t, suf)
+			if len([]rune(stem)) >= 4 {
+				return stem
+			}
+		}
+	}
+	return ""
+}
+
+func matchTerm(hay, hayCompact, term string) bool {
+	norm := strings.ReplaceAll(term, "ё", "е")
+	if strings.Contains(hay, norm) {
+		return true
+	}
+	if ct := compactSearchStr(norm); ct != "" {
+		if strings.Contains(hayCompact, ct) {
+			return true
+		}
+		if strings.Contains(ct, "кс") && strings.Contains(hayCompact, strings.ReplaceAll(ct, "кс", "ks")) {
+			return true
+		}
+	}
+	if stem := stemRussianTerm(norm); stem != "" && strings.Contains(hay, stem) {
+		return true
+	}
+	return false
+}
+
+var categoryAliases = map[string][]string{
+	"mix":        {"mix", "drymix", "plaster", "putty", "cement"},
+	"aggregates": {"aggregates", "bulk", "concrete", "stone"},
+	"brick":      {"brick", "blocks", "masonry"},
+	"metal":      {"metal", "rebar", "steel", "metiz"},
+	"electr":     {"electr", "cable", "electro", "light"},
+	"sewe":       {"sewe", "drain", "septic", "pipe"},
+	"water_":     {"water"},
+	"plumbing":   {"plumbing", "sanitary", "pipe"},
+	"floor":      {"floor", "tile", "tiling", "ceramictile"},
+	"paint":      {"paint", "wood_protect"},
+	"roofing":    {"roof", "facade", "lumber", "timber"},
+	"tools":      {"tool", "consumables"},
+	"fasten":     {"fasten", "metiz", "fixing"},
+	"heating":    {"heat", "warmfloor", "chimney"},
+	"drywall":    {"drywall", "gkl", "ceiling"},
+}
+
+func matchesCategory(itemCat, itemName, cat string) bool {
+	lc := strings.ToLower(itemCat)
+	if strings.Contains(lc, cat) {
+		return true
+	}
+	if aliases, ok := categoryAliases[cat]; ok {
+		for _, a := range aliases {
+			if strings.Contains(lc, a) {
+				return true
+			}
+		}
+		if cat == "mix" && strings.Contains(strings.ToLower(itemName), "цемент") {
+			return true
+		}
+	}
+	return false
+}
+
 // Search performs sub-millisecond in-memory search across all items
 func (s *PriceDBService) Search(params SearchParams) SearchResult {
 	s.mu.RLock()
@@ -343,19 +439,22 @@ func (s *PriceDBService) Search(params SearchParams) SearchResult {
 			continue
 		}
 		// Category filter
-		if cat != "" && !strings.Contains(strings.ToLower(item.Category), cat) {
+		if cat != "" && !matchesCategory(item.Category, item.Name, cat) {
 			continue
 		}
-		// Text Query filter
-		// every word of the query must occur in name, code or category ("кирпич м150" finds "Кирпич керамич. одинарный М150")
+		// Text Query filter (поддерживает нормализацию дефисов/пробелов вроде КС-15 и базовые русские окончания)
 		if len(terms) > 0 {
 			hay := item.hay
 			if hay == "" {
 				hay = strings.ReplaceAll(strings.ToLower(item.Name+" "+item.Code+" "+item.Category), "ё", "е")
 			}
+			hc := item.hayCompact
+			if hc == "" {
+				hc = compactSearchStr(hay)
+			}
 			ok := true
 			for _, t := range terms {
-				if !strings.Contains(hay, strings.ReplaceAll(t, "ё", "е")) {
+				if !matchTerm(hay, hc, t) {
 					ok = false
 					break
 				}

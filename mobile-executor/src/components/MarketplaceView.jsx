@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Search, Plus, Check, Phone, Star, RefreshCw, AlertTriangle, MapPin, X, Users, ChevronDown, ChevronUp, Package } from 'lucide-react';
 import {
   fetchEquipment, fetchMaterials, fetchContractors, formatPrice, telHref,
-  normalizeMaterial, normalizeEquipment,
+  normalizeMaterial, normalizeEquipment, matchesLocalSearch,
   MATERIAL_CATEGORIES, EQUIPMENT_CATEGORIES,
   MARKET_CURRENCIES, getStoredCurrency, setStoredCurrency
 } from '../api/marketApi';
@@ -76,13 +76,14 @@ export default function MarketplaceView({
   const [addedIds, setAddedIds] = useState(() => new Set());
   const timersRef = useRef([]);
 
-  const [materials, setMaterials] = useState({ status: 'idle', items: [], total: 0, error: null, demo: false, cached: false });
+  const [materials, setMaterials] = useState({ status: 'idle', items: [], total: 0, filtered: 0, error: null, demo: false, cached: false });
   const [equipment, setEquipment] = useState({ status: 'idle', items: [], error: null, demo: false, cached: false });
   const [contractors, setContractors] = useState({ status: 'idle', items: [], total: 0, error: null, demo: false, cached: false });
 
   useEffect(() => () => timersRef.current.forEach(clearTimeout), []);
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(query.trim()), 350);
+    const trimmed = query.trim();
+    const t = setTimeout(() => setDebounced(trimmed), trimmed ? 300 : 120);
     return () => clearTimeout(t);
   }, [query]);
   useEffect(() => { setCategory('all'); setShowAllCats(false); }, [tab]);
@@ -97,12 +98,11 @@ export default function MarketplaceView({
     const ac = new AbortController();
     setMaterials(prev => ({ ...prev, status: 'loading', error: null }));
     fetchMaterials(serverUrl, authHeaders, debounced, ac.signal, 24, selectedMatCat.api)
-      .then(({ items, total, cached }) => setMaterials({ status: 'ready', items, total, error: null, demo: false, cached: !!cached }))
+      .then(({ items, total, filtered, cached }) => setMaterials({ status: 'ready', items, total, filtered: filtered ?? items.length, error: null, demo: false, cached: !!cached }))
       .catch(err => {
         if (err.aborted) return;
-        const q = debounced.toLowerCase();
-        const items = fallbackMaterials.map(normalizeMaterial).filter(m => !q || `${m.name} ${m.category}`.toLowerCase().includes(q));
-        setMaterials({ status: 'error', items, total: items.length, error: err.message, demo: true, cached: false });
+        const items = fallbackMaterials.map(normalizeMaterial).filter(m => matchesLocalSearch(m, debounced));
+        setMaterials({ status: 'error', items, total: items.length, filtered: items.length, error: err.message, demo: true, cached: false });
       });
     return () => ac.abort();
   }, [tab, debounced, selectedMatCat.api, reloadKey, serverUrl, authHeaders, fallbackMaterials]);
@@ -139,13 +139,9 @@ export default function MarketplaceView({
 
   const visible = useMemo(() => {
     if (tab === 'materials' || tab === 'contractors') return source.items;
-    const q = debounced.toLowerCase();
     return source.items.filter(it => {
       if (category !== 'all' && it.category !== category) return false;
-      if (q) {
-        const hay = `${it.name} ${it.categoryLabel || it.category} ${it.city} ${it.ownerName} ${it.plateNumber} ${it.capacity}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (debounced && !matchesLocalSearch(it, debounced)) return false;
       return true;
     });
   }, [source.items, category, debounced, tab]);
@@ -196,16 +192,39 @@ export default function MarketplaceView({
       </div>
 
       {/* Search */}
-      <label className="qz-search" style={{ marginTop: 'var(--sp-3)' }}>
+      <form
+        className="qz-search"
+        style={{ marginTop: 'var(--sp-3)' }}
+        onSubmit={(e) => { e.preventDefault(); setDebounced(query.trim()); }}
+      >
         <Search size={18} aria-hidden="true" />
-        <span className="qz-sr-only">Поиск</span>
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={PLACEHOLDER[tab]} />
+        <input
+          type="search"
+          enterKeyHint="search"
+          aria-label="Поиск"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={PLACEHOLDER[tab]}
+        />
         {query && (
-          <button type="button" onClick={() => setQuery('')} aria-label="Очистить поиск" className="qz-iconbtn" style={{ width: 36, height: 36 }}>
+          <button
+            type="button"
+            onClick={() => { setQuery(''); setDebounced(''); }}
+            aria-label="Очистить поиск"
+            className="qz-iconbtn"
+            style={{ width: 32, height: 32 }}
+          >
             <X size={16} />
           </button>
         )}
-      </label>
+        <button
+          type="submit"
+          className="qz-btn is-sm"
+          style={{ padding: '0 10px', minHeight: 30, fontSize: 12, flexShrink: 0 }}
+        >
+          Найти
+        </button>
+      </form>
 
       {/* Currency Switcher (Materials & Equipment) */}
       {tab !== 'contractors' && (
@@ -288,24 +307,42 @@ export default function MarketplaceView({
         </div>
       )}
 
-      {source.status === 'loading' && <SkeletonList count={3} height={tab === 'materials' ? 84 : 150} />}
+      {source.status === 'loading' && visible.length === 0 && <SkeletonList count={3} height={tab === 'materials' ? 84 : 150} />}
+      {source.status === 'loading' && visible.length > 0 && (
+        <div className="qz-xs qz-faint" style={{ margin: '0 0 6px' }}>Ищем…</div>
+      )}
 
       {source.status !== 'loading' && visible.length === 0 && source.status !== 'error' && (
         <EmptyState
           icon={tab === 'contractors' ? <Users size={28} /> : <Package size={28} />}
           title={debounced || category !== 'all' ? 'Ничего не найдено' : 'Список пуст'}
-          text={debounced || category !== 'all' ? 'Измените запрос или категорию.' : 'Позиции появятся, когда их добавят на сервере.'}
+          text={debounced && category !== 'all' ? `В этой категории по запросу «${debounced}» ничего нет. Попробуйте искать по всем категориям.` : (debounced || category !== 'all' ? 'Измените запрос или категорию.' : 'Позиции появятся, когда их добавят на сервере.')}
           action={(debounced || category !== 'all') ? (
-            <button type="button" className="qz-btn is-sm" onClick={() => { setQuery(''); setCategory('all'); }}>Сбросить фильтры</button>
+            <div className="qz-row" style={{ gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+              {debounced && category !== 'all' && (
+                <button type="button" className="qz-btn is-primary is-sm" onClick={() => setCategory('all')}>
+                  Найти «{debounced}» во всех категориях
+                </button>
+              )}
+              <button type="button" className="qz-btn is-sm" onClick={() => { setQuery(''); setDebounced(''); setCategory('all'); }}>Сбросить фильтры</button>
+            </div>
           ) : null}
         />
       )}
 
       {/* Materials */}
-      {source.status !== 'loading' && tab === 'materials' && visible.length > 0 && (
+      {tab === 'materials' && visible.length > 0 && (
         <>
-          {!materials.demo && materials.total > visible.length && (
-            <div className="qz-xs qz-faint" style={{ margin: '0 0 6px' }}>Показано {visible.length} из {materials.total.toLocaleString('ru-RU')}. Уточните поиск или категорию.</div>
+          {!materials.demo && (
+            <div className="qz-xs qz-faint" style={{ margin: '0 0 6px' }}>
+              {(debounced || category !== 'all')
+                ? (materials.filtered > visible.length
+                  ? `Найдено ${materials.filtered.toLocaleString('ru-RU')} (показано ${visible.length})`
+                  : `Найдено: ${visible.length}`)
+                : (materials.total > visible.length
+                  ? `Показано ${visible.length} из ${materials.total.toLocaleString('ru-RU')}. Уточните поиск или категорию.`
+                  : `Показано: ${visible.length}`)}
+            </div>
           )}
           <div style={{ display: 'grid', gap: 8 }}>
             {visible.map(item => {
