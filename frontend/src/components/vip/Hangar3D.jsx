@@ -452,7 +452,6 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       const c = P.screen, x0 = mx(c.x), x1 = mx(c.x + c.l), z0 = mz(c.z), z1 = mz(c.z + c.w), base = 0.4 + floorRise(c.x + 1, c.z + 1), y1 = base + c.levels[0], y2 = base + c.levels[1];
       const ux0 = mx(c.upper.x), ux1 = ux0 + c.upper.l, uz0 = z0 + 1.6, ucx = (ux0 + ux1) / 2, ucz = (uz0 + z1) / 2;
       for (const cx of [x0 + 0.2, x1 - 0.2]) for (const cz of [z0 + 0.2, z1 - 0.2]) plant.add(beam(V(cx, base, cz), V(cx, y1, cz), 0.42, plantMat));
-      plant.add(beam(V(x0 + 0.2, base, z0 + 0.2), V(x1 - 0.2, y1 - 0.5, z0 + 0.2), 0.13, plantMat), beam(V(x1 - 0.2, base, z0 + 0.2), V(x0 + 0.2, y1 - 0.5, z0 + 0.2), 0.13, plantMat));
       addDeck(plant, plantMat, x0, x1, z0, z1, y1, 'e', 0.22);
       for (const cx of [ux0, ux1]) for (const cz of [uz0, z1 - 0.2]) plant.add(beam(V(cx, y1, cz), V(cx, y2, cz), 0.3, plantMat));
       addDeck(plant, plantMat, ux0, ux1, uz0, z1, y2, 'nw', 0.22);
