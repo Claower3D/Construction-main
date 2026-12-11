@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"mime"
 	"net/http"
 	"os"
@@ -599,6 +600,11 @@ func (h *VipHandler) Projects(w http.ResponseWriter, r *http.Request) {
 		case err != nil:
 			writeError(w, http.StatusServiceUnavailable, "Не удалось сохранить проект, попробуйте позже")
 		default:
+			if database.IsVipCRMSync(id) {
+				if _, _, err := syncVipProjectToCRM(id, p.Data); err != nil {
+					log.Printf("[CRM] перенос работ проекта %s: %v", id, err)
+				}
+			}
 			writeJSON(w, http.StatusOK, vipResponse(p, true))
 		}
 	case http.MethodDelete:

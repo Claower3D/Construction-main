@@ -162,6 +162,9 @@ func buildLeads(evts []*models.CRMEvent, names map[string]string) leadsBlock {
 	byType, byMgr, byCtr := map[string]*leadCount{}, map[string]*leadCount{}, map[string]*leadCount{}
 	closeDays, closeN := 0.0, 0
 	for _, e := range evts {
+		if database.IsVipCRMEvent(string(e.ID)) {
+			continue // работа из графика VIP-объекта — это не лид
+		}
 		bucket := leadBucket(string(e.Status))
 		b.Total++
 		b.Buckets[bucket]++

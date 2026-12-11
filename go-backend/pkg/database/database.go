@@ -76,6 +76,9 @@ func InitDB(dbURL string) error {
 	if err := runUserDataMigrations(); err != nil {
 		return fmt.Errorf("user data migrations failed: %w", err)
 	}
+	if err := runVipCRMSyncMigrations(); err != nil {
+		return fmt.Errorf("vip crm sync migrations failed: %w", err)
+	}
 	if err := runDefectSampleMigrations(); err != nil {
 		return fmt.Errorf("defect sample migrations failed: %w", err)
 	}

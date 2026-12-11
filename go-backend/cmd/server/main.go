@@ -28,6 +28,7 @@ func main() {
 		log.Printf("[⚠️ WARNING] Database connection not established: %v (server will continue running)", err)
 	} else if database.DB != nil {
 		defer database.DB.Close()
+		handlers.EnsureFactoryCRMSync() // работы QazGost по заводу → календарь CRM (разово)
 		// Аварийный вход администратора: ADMIN_RESET_PASSWORD (и при желании ADMIN_RESET_EMAIL)
 		// в переменных Railway. После входа переменную нужно удалить. Пароль в журнал не пишется.
 		if pw := os.Getenv("ADMIN_RESET_PASSWORD"); pw != "" {
