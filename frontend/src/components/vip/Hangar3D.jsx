@@ -17,6 +17,7 @@ import { translate } from '../../i18n';
 //
 // items: [{ id, title, status, shape, floor, x, z, count }] — x от западного торца, z от северной стены, м.
 
+const DUCT_Y = 9; // высота, на которой аспирационный воздуховод выходит через южную стену к рукавному фильтру
 const GOLD = 0xfbbf24;
 const STATUS_COLOR = { plan: 0x8b7cf6, progress: 0xe9a23b, done: 0x22c55e, hold: 0x94a3b8 };
 const COLORS = { frame: 0xa9bbdc, roof: 0x64748b, wall: 0xb6c2d6, floor: 0x596274, outside: 0x1b2333 };
@@ -394,6 +395,13 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
         plant.add(box(sl, 0.18, 0.5, ballastMat, cx, 0.4 + S.height + 0.09, wz - 0.1)); // отбойный бортик
         for (let x = sx0, k = 0; x < sx1; x += 0.8, k += 1) plant.add(box(Math.min(0.8, sx1 - x), 0.26, 0.04, k % 2 ? darkMat : yellowMat, x + Math.min(0.8, sx1 - x) / 2, 0.4 + S.height - 0.15, wz - 0.39));
         put(label('Рампа', '#cbd5e1'), sx0 + 4, 0.4 + S.height + 1.2, wz - 0.6);
+        // рампа продолжается и за восточными воротами — вдоль пути до его конца
+        const ox0 = sx1 + 0.6, ox1 = hl + 14, ol = ox1 - ox0, ocx = (ox0 + ox1) / 2, ow = 3.5;
+        plant.add(box(ol, S.height, ow, concMat, ocx, cy, wz + ow / 2));
+        plant.add(box(ol, S.height + 0.1, 0.35, ballastMat, ocx, cy + 0.05, wz - 0.18));
+        plant.add(box(ol, 0.18, 0.5, ballastMat, ocx, 0.4 + S.height + 0.09, wz - 0.1));
+        for (let x = ox0 + 3; x < ox1 - 0.5; x += 3) plant.add(box(0.12, S.height, 0.08, darkMat, x, cy, wz - 0.38));
+        for (let x = ox0, k = 0; x < ox1; x += 0.8, k += 1) plant.add(box(Math.min(0.8, ox1 - x), 0.26, 0.04, k % 2 ? darkMat : yellowMat, x + Math.min(0.8, ox1 - x) / 2, 0.4 + S.height - 0.15, wz - 0.39));
       }
       put(label(`выступ +${S.height} м`, '#fcd34d'), sx0 + Math.min(6, sl / 2), 0.4 + S.height + 1.4, sz0 + Math.min(4, sw / 2)); // у края плиты, на свободной стороне цеха
     }
@@ -532,6 +540,29 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
         plant.add(beam(V(x, cy + 0.75, wz + 0.5), V(x, cy + 0.5, cz - 1.3), 0.04, darkMat)); // трос к тележке
       }
     }
+    // аспирация внутри цеха (по фото): от трёх зонтов под грохотом — короткие стояки в общий коллектор под настилом,
+    // к нему у южной стены сходятся ветка от фасовки под этажеркой и ветка от дробилки над конвейером;
+    // общий стояк у колонны выходит через стену к рукавному фильтру
+    {
+      const ductMat = solid(0xb7bec7, { metalness: 0.45, roughness: 0.45 }); ctxMats.push(ductMat); ductMat.userData.base = 1;
+      const pipe = (pts, r) => { for (let i = 1; i < pts.length; i++) plant.add(tube(pts[i - 1], pts[i], r, ductMat)); for (let i = 1; i < pts.length - 1; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), ductMat); b.position.copy(pts[i]); plant.add(b); } };
+      const C = P.carts, cz = mz(C.z), xs = C.at.map(mx);
+      const xr = mx(P.filter.x) - 0.8, zr = hw - 1.2; // общий стояк у южной стены, напротив входа в фильтр
+      const yHood = 0.4 + floorRise(P.screen.x + 1, P.screen.z + 1) + P.screen.levels[0] - 0.4; // верх зонтов — под настилом
+      const yc = yHood + 0.05, rc = 0.42;
+      for (const x of xs) { pipe([V(x, yHood - 0.3, cz), V(x, yc, cz)], 0.26); const tee = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 8), ductMat); tee.position.set(x, yc, cz); plant.add(tee); }
+      pipe([V(xs[0], yc, cz), V(xr, yc, cz), V(xr, yc, zr)], rc); // коллектор под настилом грохота → к стене
+      const yp = 0.4 + floorRise(P.packers.x, P.packers.z[0]) + 6.2; // ветка от фасовки под первой площадкой этажерки
+      const pxx = mx(P.packers.x) + 0.4;
+      pipe([V(pxx, yp, mz(P.packers.z[0])), V(pxx, yp, zr), V(xr, yp, zr)], 0.34);
+      for (const z of P.packers.z) pipe([V(pxx, yp - 1.6, mz(z)), V(pxx, yp, mz(z))], 0.18); // отсосы от мест фасовки
+      // ветка от дробилки идёт над конвейером вдоль стены и опускается к стояку
+      const K = P.crusher, yk = 0.4 + K.top + 1.2, zk = hw - 0.7;
+      pipe([V(mx(K.x + K.l / 2), 0.4 + K.top - 0.2, mz(K.z + K.w / 2)), V(mx(K.x + K.l / 2), yk, mz(K.z + K.w / 2)), V(mx(K.x + K.l / 2), yk, zk), V(xr - 1.5, DUCT_Y + 4, zk), V(xr, DUCT_Y + 4, zk), V(xr, DUCT_Y + 4, zr)], 0.3);
+      pipe([V(xr, Math.min(yp, yc), zr), V(xr, DUCT_Y + 4, zr)], 0.5); // общий стояк — к нему сходятся все ветки
+      pipe([V(xr, DUCT_Y, zr), V(xr, DUCT_Y, hw + 0.3)], 0.62); // выход через стену к фильтру
+      for (const y of [yp, yc, DUCT_Y + 4]) { const j = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 10), ductMat); j.position.set(xr, y, zr); plant.add(j); } // узлы развилки
+    }
     // четыре места фасовки в биг-бэги под этажеркой: портал, рукав, роликовый стол, шкаф управления, жёлтое ограждение
     {
       const px = mx(P.packers.x), py = 0.4 + floorRise(P.packers.x, P.packers.z[0]);
@@ -601,16 +632,22 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       yard.add(box(F.l, 0.2, F.w, fMat, fcx, 17.1, fcz)); yRail(fx0, fx1, fz0, fz1, 17.2);
       addStairTower(yard, fMat, fx0 - 6.4, fz0, 5.2, 3.2, 0, [6, 11.5, 17]); // лестница на площадки
       for (let i = 0; i < 3; i++) yRail(fx0 - 6.4, fx0 - 1.2, fz0, fz0 + 3.2, [6, 11.5, 17][i]);
-      yard.add(tube(V(fx1 - 1.2, 13, hw - 0.9), V(fx1 - 1.2, 13, fz0), 0.6, fMat)); // воздуховод из цеха
-      yard.add(box(1.6, 2.4, 2.4, fMat, fx1 + 0.8, 15.2, fcz)); // выходной короб
-      yard.add(tube(V(fx1 + 1.4, 14.2, fcz), V(fx1 + 1.4, 2.4, fcz), 0.75, fMat), tube(V(fx1 + 1.4, 2.4, fcz), V(fx1 + 2.8, 1.6, fcz), 0.75, fMat));
-      const fan = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.0, 24), fMat); fan.rotation.z = Math.PI / 2; fan.position.set(fx1 + 3.6, 1.9, fcz); yard.add(fan); // вентилятор
-      yard.add(box(3.2, 1.0, 2.4, fMat, fx1 + 4.4, 0.5, fcz), box(1.4, 0.8, 1.2, dMat, fx1 + 5.4, 1.4, fcz)); // рама и мотор
-      const sx = fx1 + 7.2;
-      yard.add(tube(V(fx1 + 4.4, 2.6, fcz), V(fx1 + 4.4, 7, fcz), 0.55, fMat), tube(V(fx1 + 4.4, 7, fcz), V(sx, 8, fcz), 0.55, fMat));
-      yard.add(tube(V(sx, 0, fcz), V(sx, 24, fcz), 0.62, fMat)); // дымовая труба
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.16, 24), fMat); ring.position.set(sx, 17, fcz); yard.add(ring);
-      for (const yy of [18.1, 17.6]) { const t = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.05, 6, 28), yMat); t.rotation.x = Math.PI / 2; t.position.set(sx, yy, fcz); yard.add(t); }
+      // по фото: воздух из цеха входит в фильтр с западного торца (короб вверху, труба опускается к стене),
+      // выходит с восточного торца — труба вниз к вентилятору на земле, из вентилятора прямо вверх дымовая труба
+      const pipe = (pts, r) => { for (let i = 1; i < pts.length; i++) yard.add(tube(pts[i - 1], pts[i], r, fMat)); for (let i = 1; i < pts.length - 1; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), fMat); b.position.copy(pts[i]); yard.add(b); } };
+      const xin = fx0 - 0.8, yin = DUCT_Y;
+      yard.add(box(1.6, 2.6, 2.6, fMat, fx0 - 0.8, 15.4, fcz)); // входной короб
+      pipe([V(xin, yin, hw + 0.2), V(xin, yin, fcz), V(xin, 14.1, fcz)], 0.62);
+      yard.add(box(1.6, 2.6, 2.6, fMat, fx1 + 0.8, 15.4, fcz)); // выходной короб
+      const fanX = fx1 + 3.1, sx = fx1 + 4.5;
+      pipe([V(fx1 + 1.1, 14.1, fcz), V(fx1 + 1.1, 2.3, fcz), V(fanX - 0.6, 2.3, fcz)], 0.72);
+      const fan = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 1.1, 28), fMat); fan.rotation.z = Math.PI / 2; fan.position.set(fanX, 2.3, fcz); yard.add(fan); // вентилятор (улитка)
+      yard.add(box(1.1, 1.6, 1.6, fMat, sx, 3.5, fcz)); // переход из улитки в трубу
+      yard.add(box(4.6, 0.7, 2.6, cMat, fanX + 1.2, 0.35, fcz), box(1.5, 0.9, 1.1, dMat, fanX + 2.6, 1.15, fcz)); // бетонное основание и мотор
+      yard.add(tube(V(sx, 4.2, fcz), V(sx, 24, fcz), 0.62, fMat)); // дымовая труба
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.16, 24), fMat); ring.position.set(sx, 17.1, fcz); yard.add(ring);
+      for (const yy of [18.2, 17.7]) { const t = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.05, 6, 28), yMat); t.rotation.x = Math.PI / 2; t.position.set(sx, yy, fcz); yard.add(t); }
+      yard.add(box(sx - 1.8 - fx1, 0.12, 1.2, fMat, (fx1 + sx - 1.8) / 2, 17.1, fcz)); // мостик с крыши фильтра к площадке трубы
       for (let i = 0; i < 4; i++) yard.add(box(0.7, 0.8, 0.25, wMat, fx0 + 2 + i * 1.1, 1.4, fz0 + 0.3)); // пульты фильтра
       put(label('Рукавный фильтр', '#cbd5e1'), fcx, 19.5, fcz);
       // трансформаторная подстанция 1000 кВА на бетонном основании
@@ -776,6 +813,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       skin(on) { skinOn = on; paint(); },
     };
     apiRef.current = api;
+    el.__view = { camera, controls }; // для проверочных снимков: поставить камеру в нужную точку
 
     const homeDist = () => 98 * Math.min(2.4, Math.max(1, 1.25 / camera.aspect)); // узкий экран — камера дальше, здание целиком в кадре
     const resize = () => {
