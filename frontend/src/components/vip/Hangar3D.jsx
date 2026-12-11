@@ -462,7 +462,6 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
         for (const dz of [-half, half]) plant.add(beam(V(q.x, fy, q.z + dz), V(q.x, q.y - 0.15, q.z + dz), 0.3, plantMat));
         plant.add(beam(V(q.x, fy, q.z - half), V(q.x, q.y - 0.4, q.z + half), 0.1, plantMat), beam(V(q.x, fy, q.z + half), V(q.x, q.y - 0.4, q.z - half), 0.1, plantMat));
       }
-      plant.add(tube(V(mx(P.crusher.x + 1), 0.4 + P.crusher.top + 0.6, hw - 0.9), V(mx(P.rack.x - 3), railY - 1.6, hw - 0.9), 0.4, plantMat));
     }
 
     // дробилка на бетонном коробе; над ней площадка питания с воронкой — на уровне верха двухэтажной лестницы
