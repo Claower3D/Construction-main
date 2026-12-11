@@ -72,6 +72,8 @@ test('полотно: многодневная работа переноситс
   assert.equal(weeks[0].days[6].rest, true);
   assert.equal(weeks[1].days[1].today, true);
   const r = canvasRange(items, '2026-12-11');
-  assert.equal(r.from, '2026-10-12');
-  assert.ok(r.weeks > 20);
+  assert.equal(r.from, '2022-12-26'); // понедельник недели с 1 января 2023
+  assert.ok(r.weeks >= 208); // до декабря 2027
+  assert.equal(canvasRange([{ id: 'x', title: 'Старая', start: '2021-05-04' }], '2026-12-11').from, '2021-05-03');
+  assert.equal(canvasRange([{ id: 'y', title: 'Очень старая', start: '2015-01-01' }], '2026-12-11').from, '2019-12-30');
 });

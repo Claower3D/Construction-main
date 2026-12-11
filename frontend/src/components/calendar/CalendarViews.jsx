@@ -95,8 +95,9 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
     const thu = weeks[cur] && weeks[cur].days[3];
     if (!thu) return;
     const target = new Date(Date.UTC(Number(thu.iso.slice(0, 4)), thu.month + dir, 1));
-    const iso = `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, '0')}-01`;
-    const idx = weekIndexOf(iso);
+    const ym = `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, '0')}`;
+    // первая неделя, четверг которой уже в нужном месяце (по нему же подписан месяц в шапке)
+    const idx = weeks.findIndex((w) => w.days[3].iso.slice(0, 7) === ym);
     if (idx >= 0) scrollToWeek(idx, true);
   };
 

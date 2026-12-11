@@ -155,18 +155,22 @@ export function canvasWeeks(items, from, weeks, today, restDay = 0) {
   return out;
 }
 
-/** Сколько недель показать на «Полотне»: от раннего события (не раньше года назад) до позднего, с запасом вокруг сегодня */
+/**
+ * Сколько недель показать на «Полотне»: всегда с января 2023 года (раньше — если есть
+ * более старые события, но не раньше 2020-го) и минимум на год вперёд от сегодня.
+ */
+export const CANVAS_FROM = '2023-01-01';
+const CANVAS_FLOOR = '2020-01-01';
 export function canvasRange(items, today) {
   const all = normalize(items);
-  let from = addDays(today, -8 * 7);
-  let to = addDays(today, 16 * 7);
+  let from = CANVAS_FROM;
+  let to = addDays(today, 365);
   for (const it of all) {
     if (it.start < from) from = it.start;
     if (it.end > to) to = it.end;
   }
-  const minFrom = addDays(today, -365);
-  const maxTo = addDays(today, 2 * 365);
-  if (from < minFrom) from = minFrom;
+  const maxTo = addDays(today, 3 * 365);
+  if (from < CANVAS_FLOOR) from = CANVAS_FLOOR;
   if (to > maxTo) to = maxTo;
   const start = mondayOf(from);
   const weeks = Math.ceil((dayNo(to) - dayNo(start) + 1) / 7);
