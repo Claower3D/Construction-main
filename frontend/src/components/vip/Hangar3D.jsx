@@ -18,6 +18,7 @@ import { translate } from '../../i18n';
 // items: [{ id, title, status, shape, floor, x, z, count }] — x от западного торца, z от северной стены, м.
 
 const DUCT_Y = 9; // высота, на которой аспирационный воздуховод выходит через южную стену к рукавному фильтру
+const TRACK_OUT = 40; // на сколько метров ж/д путь и рампа вдоль него выходят за восточные ворота
 const GOLD = 0xfbbf24;
 const STATUS_COLOR = { plan: 0x8b7cf6, progress: 0xe9a23b, done: 0x22c55e, hold: 0x94a3b8 };
 const COLORS = { frame: 0xa9bbdc, roof: 0x64748b, wall: 0xb6c2d6, floor: 0x596274, outside: 0x1b2333 };
@@ -412,7 +413,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
         for (const dz of [-0.76, 0.76]) plant.add(beam(V(xe + 2.4, 0.75, tzc + dz), V(xe + 1.0, 1.7, tzc + dz), 0.14, redMat));
         put(label('Рампа', '#cbd5e1'), xe + 5, yTop + 1.2, wz - 0.6);
         // рампа продолжается и за восточными воротами — вдоль пути до его конца
-        const ox0 = sx1 + 0.6, ox1 = hl + 14, ol = ox1 - ox0, ocx = (ox0 + ox1) / 2, ow = 3.5;
+        const ox0 = sx1 + 0.6, ox1 = hl + TRACK_OUT, ol = ox1 - ox0, ocx = (ox0 + ox1) / 2, ow = 3.5;
         plant.add(box(ol, S.height, ow, concMat, ocx, cy, wz + ow / 2));
         plant.add(box(ol, S.height + 0.1, 0.35, ballastMat, ocx, cy + 0.05, wz - 0.18));
         plant.add(box(ol, 0.18, 0.5, ballastMat, ocx, 0.4 + S.height + 0.09, wz - 0.1));
@@ -519,7 +520,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     };
     // железнодорожный путь на шпалах по щебню вдоль северной стены — в выемке выступа и дальше в восточные ворота
     if (P.track) {
-      const tz = mz(P.track.z), tx0 = mx(P.track.from) + 0.6, tx1 = hl + 14, tl = tx1 - tx0, tcx = (tx0 + tx1) / 2;
+      const tz = mz(P.track.z), tx0 = mx(P.track.from) + 0.6, tx1 = hl + TRACK_OUT, tl = tx1 - tx0, tcx = (tx0 + tx1) / 2;
       plant.add(box(tl, 0.12, 3.2, ballastMat, tcx, 0.46, tz));
       for (let x = tx0 + 0.3; x < tx1; x += 0.7) plant.add(box(0.24, 0.12, 2.6, concMat, x, 0.58, tz));
       for (const dz of [-0.76, 0.76]) plant.add(box(tl, 0.16, 0.08, darkMat, tcx, 0.72, tz + dz));
@@ -528,14 +529,10 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     // ряд ковшей с материалом вдоль эстакады конвейера
     for (let i = 0; i < P.ladles.n; i++) ladle(mx(P.ladles.x + i * P.ladles.gap), 0.4, mz(P.ladles.z), i > 0);
     // тележки с ковшами под площадкой грохота (по фото): у каждой своя пара рельсов поперёк цеха — от зонта у стены
-    // к середине; на конце пути — лебёдка, она тянет тележку тросом через блок на полу. Всё стоит на бетонной подушке.
+    // к середине; на конце пути — лебёдка, она тянет тележку тросом через блок на полу. Стоят прямо на плите.
     {
       const C = P.carts, cz = mz(C.z), oz = mz(C.out), xs = C.at.map(mx);
-      const base = 0.4 + floorRise(C.at[0], C.z), pad = 0.3, cy = base + pad;
-      const px0 = Math.min(...xs) - 2.4, px1 = Math.max(...xs) + 2.0, pz0 = oz - 3.2, pz1 = cz + 1.8;
-      plant.add(box(px1 - px0, pad, pz1 - pz0, concMat, (px0 + px1) / 2, base + pad / 2, (pz0 + pz1) / 2)); // бетонная подушка
-      const padEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(px1 - px0, pad, pz1 - pz0)), new THREE.LineBasicMaterial({ color: 0x94a3b8 }));
-      padEdge.position.set((px0 + px1) / 2, base + pad / 2, (pz0 + pz1) / 2); plant.add(padEdge);
+      const base = 0.4 + floorRise(C.at[0], C.z), cy = base;
       const y1 = 0.4 + floorRise(P.screen.x + 1, P.screen.z + 1) + P.screen.levels[0];
       for (const x of xs) {
         for (const dx of [-0.76, 0.76]) plant.add(box(0.1, 0.14, cz + 1.4 - (oz + 1.2), darkMat, x + dx, cy + 0.07, (cz + 1.4 + oz + 1.2) / 2)); // рельсы
