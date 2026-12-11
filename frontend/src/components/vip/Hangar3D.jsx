@@ -721,6 +721,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       steel.transparent = true; steel.opacity = interior ? 0.3 : 1; steel.depthWrite = !interior;
       for (const m of ctxMats) { m.transparent = true; m.opacity = interior ? Math.min(m.userData.base, 0.22) : m.userData.base; m.depthWrite = !interior && m.userData.base === 1; }
       skins.forEach((m) => { m.visible = skinOn; }); cutSide = '';
+      ghostStairs.visible = !(shapes.get(picked) && shapes.get(picked).shape === 'stairs'); // серые лестницы уступают место выбранной лестничной работе
       for (const [id, s] of shapes) {
         const on = id === picked;
         const list = [s.mat, s.group.userData.ownMat].filter(Boolean);
@@ -731,7 +732,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
           m.transparent = true;
           m.opacity = on ? (m === s.group.userData.ownMat ? 0.85 : 1) : picked ? 0.22 : (m === s.group.userData.ownMat ? 0.0 : 0.9);
         }
-        s.group.visible = !(s.group.userData.ownMat && !on); // обшивка и кровля как фигуры видны только выбранными
+        s.group.visible = on; // на модели видна только выбранная работа — все сразу сливались в кашу поверх оборудования
         if (s.shape === 'frame') { steel.color.setHex(on ? GOLD : COLORS.frame); steel.emissive.setHex(on ? 0x7a5200 : 0); }
       }
       if (!picked || !shapes.has(picked) || shapes.get(picked).shape !== 'frame') { steel.color.setHex(COLORS.frame); steel.emissive.setHex(0); }
@@ -746,7 +747,6 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
           works.add(group);
           shapes.set(it.id, { group, center, radius, top, mat, status: it.status, shape: it.shape, title: it.title });
         }
-        ghostStairs.visible = !list.some((it) => it.shape === 'stairs');
         paint();
       },
       pick(id) {
