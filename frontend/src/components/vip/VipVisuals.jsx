@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { initials, nameHue } from './vipSchedule';
+import { initials, nameHue, HANGAR } from './vipSchedule';
 import { uploadMedia, mediaProblem, fileUrl } from '../../services/vipApi';
 
 // Картинки модуля «Строительство зданий»: фото и кружок с инициалами у людей, рисунки техники
@@ -147,11 +147,11 @@ export function WorkArt({ kind = 'other', className = '' }) {
 }
 
 /**
- * План здания 25 × 70 м сверху: нажатие ставит место работы. value — { x, z } в метрах
+ * План здания сверху: нажатие ставит место работы. value — { x, z } в метрах
  * (x от западного торца, z от северной стены) или null; shown — точка, которую сейчас показывает модель.
  * second — вторая точка той же работы (вторая лестница): { value, shown, onChange, names: [первая, вторая] }.
  */
-export function PlanPicker({ value, shown, second, objects = [], length = 70, width = 25, onChange }) {
+export function PlanPicker({ value, shown, second, objects = [], length = HANGAR.length, width = HANGAR.width, onChange }) {
   const ref = useRef(null);
   const [which, setWhich] = useState(1);
   const two = !!second;

@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { HANGAR, HANGAR_INNER, HANGAR_PLANT, floorRise } from './vipSchedule';
 import { translate } from '../../i18n';
 
-// Модель ангара завода: 25 × 70 м, двускатная кровля (стены 20 м, конёк 23 м), стальной каркас с фермами,
+// Модель ангара завода: 25 × 112 м, двускатная кровля (стены 20 м, конёк 23 м), стальной каркас с фермами,
 // ленты окон и два мостовых крана. Внутри — оборудование, как на фотографиях объекта: будка в углу у входа,
 // дробилка на бетонном коробе с двухэтажной лестницей, наклонный конвейер вдоль южной стены, площадка грохота
 // с двумя маршами, этажерка с бункерами и своей лестницей на бетонном основании (выступ пола).
@@ -18,7 +18,7 @@ import { translate } from '../../i18n';
 // items: [{ id, title, status, shape, floor, x, z, count }] — x от западного торца, z от северной стены, м.
 
 const DUCT_Y = 9; // высота, на которой аспирационный воздуховод выходит через южную стену к рукавному фильтру
-const TRACK_OUT = 40; // на сколько метров ж/д путь и рампа вдоль него выходят за восточные ворота
+const TRACK_OUT = 14; // на сколько метров ж/д путь и рампа вдоль него выходят за восточные ворота
 const GOLD = 0xfbbf24;
 const STATUS_COLOR = { plan: 0x8b7cf6, progress: 0xe9a23b, done: 0x22c55e, hold: 0x94a3b8 };
 const COLORS = { frame: 0xa9bbdc, roof: 0x64748b, wall: 0xb6c2d6, floor: 0x596274, outside: 0x1b2333 };
@@ -409,6 +409,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
         plant.add(box(0.5, 0.18, ezl, ballastMat, xe + 0.1, yTop + 0.09, ezc));
         for (let z = ez0, k = 0; z < wz; z += 0.8, k += 1) plant.add(box(0.04, 0.26, Math.min(0.8, wz - z), k % 2 ? darkMat : yellowMat, xe + 0.39, yTop - 0.15, z + Math.min(0.8, wz - z) / 2));
         const tzc = mz(P.track.z);
+        plant.add(box(3, S.height, ezl, concMat, xe - 1.5 + 0.02, cy, ezc)); // бетонный блок за торцевой стенкой тупика
         plant.add(box(0.5, 1.1, 2.4, redMat, xe + 1.0, 1.25, tzc)); // упор
         for (const dz of [-0.76, 0.76]) plant.add(beam(V(xe + 2.4, 0.75, tzc + dz), V(xe + 1.0, 1.7, tzc + dz), 0.14, redMat));
         put(label('Рампа', '#cbd5e1'), xe + 5, yTop + 1.2, wz - 0.6);
@@ -826,7 +827,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     apiRef.current = api;
     el.__view = { camera, controls }; // для проверочных снимков: поставить камеру в нужную точку
 
-    const homeDist = () => 98 * Math.min(2.4, Math.max(1, 1.25 / camera.aspect)); // узкий экран — камера дальше, здание целиком в кадре
+    const homeDist = () => 98 * Math.max(1, (L / 70) * 0.85) * Math.min(2.4, Math.max(1, 1.25 / camera.aspect)); // узкий экран — камера дальше, здание целиком в кадре
     const resize = () => {
       const w = el.clientWidth || 600, h = el.clientHeight || 380;
       renderer.setSize(w, h, false);
