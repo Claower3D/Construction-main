@@ -27,10 +27,22 @@ function Nav({ label, onPrev, onNext, onToday, showToday }) {
 
 const WD_HEAD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
+// Цвет по состоянию (когда у событий есть statusTone)
+const STATUS_LEGEND = [
+  { tone: 's-new', label: 'Новые' }, { tone: 's-plan', label: 'Запланировано' }, { tone: 's-work', label: 'В работе' },
+  { tone: 's-push', label: 'Дожим / пауза' }, { tone: 's-won', label: 'Успешно' }, { tone: 's-lost', label: 'Отказ' },
+];
+const readPalette = () => { try { return localStorage.getItem('cv_palette') === 'status' ? 'status' : 'type'; } catch { return 'type'; } };
+
 /* «Полотно»: недели одной сплошной лентой, листается колесом. Многодневные работы тянутся
    полосой через дни, выходной день — узкая колонка. Месяц в шапке меняется при прокрутке. */
 function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint }) {
   const range = useMemo(() => canvasRange(items, today), [items, today]);
+  const hasStatus = useMemo(() => (items || []).some((it) => it && it.statusTone), [items]);
+  const [palette, setPaletteState] = useState(readPalette);
+  const setPalette = (p) => { setPaletteState(p); try { localStorage.setItem('cv_palette', p); } catch { /* без памяти */ } };
+  const byStatus = hasStatus && palette === 'status';
+  const toneOf = (it) => (byStatus ? (it.statusTone || it.tone || 'stage') : (it.tone || 'stage'));
   const weeks = useMemo(() => canvasWeeks(items, range.from, range.weeks, today, restDay), [items, range, today, restDay]);
   const scrollRef = useRef(null);
   const [label, setLabel] = useState('');
@@ -134,11 +146,12 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
               <div className="cv-cn-bars">
                 {w.bars.map((b) => (
                   <button type="button" key={b.item.id}
-                    className={`cv-cn-bar t-${b.item.tone || 'stage'}${b.cutL ? ' cut-l' : ''}${b.cutR ? ' cut-r' : ''}${b.item.done ? ' done' : ''}`}
+                    className={`cv-cn-bar t-${toneOf(b.item)}${b.item.vip ? ' is-vip' : ''}${b.cutL ? ' cut-l' : ''}${b.cutR ? ' cut-r' : ''}${b.item.done ? ' done' : ''}`}
                     style={{ gridColumn: `${b.col + 1} / span ${b.span}`, gridRow: b.lane + 1, ...(b.item.color ? { background: b.item.color } : null) }}
                     onClick={() => onOpen && onOpen(b.item)}
                     title={[b.item.title, b.item.group !== 'Без объекта' ? b.item.group : '', b.item.sub, b.item.end > b.item.start ? `${b.item.start.slice(8)}.${b.item.start.slice(5, 7)}–${b.item.end.slice(8)}.${b.item.end.slice(5, 7)}` : ''].filter(Boolean).join('\n')}>
-                    {b.item.time && b.span === 1 && <em>{b.item.time}</em>}
+                    {b.item.vip && <i className="cv-cn-vip" aria-hidden="true">🏭</i>}
+                    {b.item.time && b.span === 1 && !b.item.vip && <em>{b.item.time}</em>}
                     <span>{b.item.title}</span>
                   </button>
                 ))}
@@ -147,7 +160,16 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
           ))}
         </div>
       </div>
-      <Legend legend={legend} />
+      <div className="cv-cn-foot">
+        {hasStatus && (
+          <div className="cv-seg" role="group" aria-label="Цвет полос">
+            <span>Цвет:</span>
+            <button type="button" aria-pressed={!byStatus} className={!byStatus ? 'on' : ''} onClick={() => setPalette('type')}>по типу</button>
+            <button type="button" aria-pressed={byStatus} className={byStatus ? 'on' : ''} onClick={() => setPalette('status')}>по статусу</button>
+          </div>
+        )}
+        <Legend legend={byStatus ? [...STATUS_LEGEND, ...(legend || []).filter((l) => l.vip).map((l) => ({ ...l, tone: 's-plan' }))] : legend} />
+      </div>
     </div>
   );
   // на весь экран — поверх всей страницы, вне шапок и рамок кабинета
@@ -156,7 +178,7 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
 
 function Legend({ legend }) {
   if (!legend || !legend.length) return null;
-  return <div className="cv-legend">{legend.map((l) => <span key={l.tone}><i className={`cv-dot t-${l.tone}`} />{l.label}</span>)}</div>;
+  return <div className="cv-legend">{legend.map((l) => <span key={l.label}><i className={`cv-dot t-${l.tone}${l.vip ? ' is-vip' : ''}`} />{l.vip ? `🏭 ${l.label}` : l.label}</span>)}</div>;
 }
 
 export default function CalendarViews(props) {
@@ -242,7 +264,7 @@ function ListOrTimeline({ mode, items, today, restDay = 0, onOpen, groupTitle = 
                 <div className="cv-tl-cols" aria-hidden="true">{days.map((d) => <i key={d.iso} className={`${d.today ? 'today' : ''}${d.rest ? ' rest' : ''}`} />)}</div>
                 {r.bars.map((b) => (
                   <button type="button" key={b.item.id}
-                    className={`cv-tl-bar t-${b.item.tone || 'stage'}${b.cutL ? ' cut-l' : ''}${b.cutR ? ' cut-r' : ''}${b.item.done ? ' done' : ''}${b.short ? ' short' : ''}`}
+                    className={`cv-tl-bar t-${b.item.tone || 'stage'}${b.item.vip ? ' is-vip' : ''}${b.cutL ? ' cut-l' : ''}${b.cutR ? ' cut-r' : ''}${b.item.done ? ' done' : ''}${b.short ? ' short' : ''}`}
                     style={{ gridColumn: `${b.col + 1} / span ${b.span}`, gridRow: b.lane + 1, ...(b.item.color ? { background: b.item.color } : null) }}
                     onClick={() => onOpen && onOpen(b.item)}
                     title={`${b.item.title}${b.item.sub ? ` · ${b.item.sub}` : ''}`}>

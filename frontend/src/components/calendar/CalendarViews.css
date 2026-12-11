@@ -20,8 +20,28 @@
 .cv-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.78rem; color: var(--cv-mut); }
 .cv-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .cv-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-.cv .t-project { background: var(--cv-project); } .cv .t-stage { background: var(--cv-stage); } .cv .t-review { background: var(--cv-review); }
-.cv .t-deadline { background: var(--cv-deadline); } .cv .t-lead { background: var(--cv-lead); } .cv .t-done { background: var(--cv-done); }
+/* у каждого цвета своя переменная --tc: обычная полоса заливается ей, полоса завода — обводится */
+.cv .t-project { --tc: var(--cv-project); } .cv .t-stage { --tc: var(--cv-stage); } .cv .t-review { --tc: var(--cv-review); }
+.cv .t-deadline { --tc: var(--cv-deadline); } .cv .t-lead { --tc: var(--cv-lead); } .cv .t-done { --tc: var(--cv-done); }
+.cv .t-factory { --tc: #2dd4bf; }
+.cv .t-s-new { --tc: #818cf8; } .cv .t-s-plan { --tc: #94a3b8; } .cv .t-s-work { --tc: #38bdf8; }
+.cv .t-s-push { --tc: #fbbf24; } .cv .t-s-won { --tc: #4ade80; } .cv .t-s-lost { --tc: #f87171; }
+.cv [class*=" t-"], .cv [class^="t-"] { background: var(--tc); }
+/* работы завода: тёмная полоса с цветной рамкой и толстой кромкой слева */
+.cv .is-vip[class*=" t-"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 30%, #120d28) 0%, color-mix(in srgb, var(--tc) 14%, #120d28) 100%);
+  box-shadow: inset 0 0 0 1.5px var(--tc), inset 4px 0 0 var(--tc); color: #f3f1f9;
+}
+.cv .cv-dot.is-vip { border-radius: 3px; width: 14px; }
+.cv-cn-vip { font-style: normal; font-size: 0.78rem; flex: none; }
+.cv-cn-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.cv-seg { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--cv-mut); }
+.cv-seg span { margin-right: 2px; }
+.cv-seg button {
+  height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--cv-line); background: transparent;
+  color: var(--cv-mut); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+}
+.cv-seg button.on { color: #1b1032; background: var(--cv-gold); border-color: var(--cv-gold); }
 
 /* ── Таймлайн ── */
 .cv-tl-scroll { overflow-x: auto; border: 1px solid var(--cv-line); border-radius: 14px; background: rgba(12, 9, 30, 0.55); }

@@ -106,8 +106,15 @@ function parseBudget(s) { return parseMoney(s, 'min'); }
 const CRM_VIEW_TONES = { lead: 'lead', engineer: 'review', executor: 'stage', machinery: 'project', deadline: 'deadline' };
 const CRM_VIEW_LEGEND = [
   { tone: 'lead', label: 'Заявка' }, { tone: 'review', label: 'Выезд инженера' }, { tone: 'stage', label: 'Работы подрядчика' },
-  { tone: 'project', label: 'Техника' }, { tone: 'deadline', label: 'Сдача' },
+  { tone: 'project', label: 'Техника' }, { tone: 'deadline', label: 'Сдача' }, { tone: 'factory', label: 'Завод', vip: true },
 ];
+// Цвет по состоянию заявки (переключатель в «Полотне»)
+function crmStatusTone(status) {
+  const s = String(status || '').toLowerCase();
+  if (s.includes('заплан')) return 's-plan';
+  if (s.includes('приостан')) return 's-push';
+  return { 'Новые': 's-new', 'В работе': 's-work', 'Дожим': 's-push', 'Успешно': 's-won', 'Отказ': 's-lost' }[crmStatusBucket(status)] || 's-work';
+}
 
 export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, scope = '' }) {
   const teamMode = scope === 'team';
@@ -387,7 +394,10 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
           title: card.title || card.contractor || 'Заявка',
           start: starts.reduce((a, b) => (a < b ? a : b)),
           end: ends.length ? ends.reduce((a, b) => (a > b ? a : b)) : home,
-          tone: CRM_VIEW_TONES[typeKey] || 'lead',
+          // работы завода (перенесены из графика VIP-объекта) — свой вид полосы
+          vip: String(card.id).startsWith('vip-') || card.source === 'vip',
+          tone: (String(card.id).startsWith('vip-') || card.source === 'vip') ? 'factory' : (CRM_VIEW_TONES[typeKey] || 'lead'),
+          statusTone: crmStatusTone(card.status),
           group: card.objectName || card.location || card.contractor || '',
           sub: [card.contractor, card.status].filter(Boolean).join(' · '),
           time: card.time || '',
