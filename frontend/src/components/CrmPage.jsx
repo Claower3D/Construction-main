@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import DealCardModal from './DealCardModal';
 import LeadCreateModal from './LeadCreateModal';
 import VoiceLeadInput from './VoiceLeadInput';
@@ -1277,23 +1278,23 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
         ))}
       </div>
 
-      {/* ═══ МОДАЛКИ ═══ */}
-      {selectedCard && (
+      {/* ═══ МОДАЛКИ ═══ (в body — чтобы быть поверх «Полотна» на весь экран) */}
+      {selectedCard && createPortal(
         <DealCardModal
           card={selectedCard}
           currentUser={currentUser}
           onClose={() => setSelectedCard(null)}
           onSave={handleSaveCard}
           onDelete={handleDeleteCard}
-        />
+        />, document.body
       )}
-      {showLeadModal && (
+      {showLeadModal && createPortal(
         <LeadCreateModal
           initialDate={leadModalDefaults.date}
           initialTime={leadModalDefaults.time}
           onClose={() => setShowLeadModal(false)}
           onSave={handleNewLead}
-        />
+        />, document.body
       )}
     </div>
   );

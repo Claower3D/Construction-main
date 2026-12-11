@@ -155,8 +155,24 @@
 .cv-cn-bar.cut-r { border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: 0; }
 .cv-cn-bar.done { opacity: 0.72; }
 .cv-cn-bar.done::before { content: '✓'; font-weight: 900; flex: none; }
+/* на весь экран */
+.cv-cn-right { display: inline-flex; align-items: center; gap: 12px; }
+.cv-cn-full {
+  height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid rgba(246, 196, 83, 0.45);
+  background: rgba(246, 196, 83, 0.1); color: var(--cv-gold); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.cv-cn-full:hover { background: rgba(246, 196, 83, 0.2); }
+.cv-cn.is-full {
+  position: fixed; inset: 0; z-index: 9990; padding: 14px 18px 12px; gap: 10px;
+  background: #120d28; background: radial-gradient(120% 80% at 50% 0%, #221846 0%, #110c26 60%, #0b0820 100%);
+}
+.cv-cn.is-full .cv-cn-scroll { flex: 1; height: auto; min-height: 0; }
+.cv-cn.is-full .cv-cn-week { min-height: max(calc((100vh - 150px) / 5), calc(38px + var(--lanes) * 30px + 10px)); }
+.cv-cn.is-full .cv-cn-bar { font-size: 0.8rem; }
+
 @media (max-width: 760px) {
   .cv-cn-scroll { height: 70vh; }
+  .cv-cn.is-full { padding: 10px 8px; }
   .cv-cn-inner { min-width: 560px; }
   .cv-cn-cell { padding: 6px; }
 }

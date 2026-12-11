@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { addDays, mondayOf, windowDays, rangeLabel, dayLabel, timelineRows, agendaDays, normalize, canvasWeeks, canvasRange, MONTHS_NOM, MONTHS_SHORT } from './calendarViews';
 import './CalendarViews.css';
 
@@ -37,32 +38,62 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
   const cols = WD_HEAD.map((_, i) => (i === restCol ? '0.42fr' : '1fr')).join(' ');
 
   const weekIndexOf = (iso) => weeks.findIndex((w) => w.monday === mondayOf(iso));
+  const headH = () => (scrollRef.current?.querySelector('.cv-cn-head')?.offsetHeight || 0);
   const scrollToWeek = (idx, smooth) => {
     const box = scrollRef.current;
     const row = box && box.querySelector(`[data-week="${idx}"]`);
-    if (row) box.scrollTo({ top: row.offsetTop - box.querySelector('.cv-cn-head').offsetHeight, behavior: smooth ? 'smooth' : 'auto' });
+    if (row) box.scrollTo({ top: row.offsetTop - headH(), behavior: smooth ? 'smooth' : 'auto' });
   };
-  const updateLabel = () => {
+  const topWeek = () => {
     const box = scrollRef.current;
-    if (!box) return;
-    const top = box.scrollTop + box.querySelector('.cv-cn-head').offsetHeight + 8;
+    if (!box) return 0;
+    const top = box.scrollTop + headH() + 8;
     const rows = box.querySelectorAll('[data-week]');
-    let idx = 0;
-    for (let i = 0; i < rows.length; i += 1) { if (rows[i].offsetTop + rows[i].offsetHeight > top) { idx = i; break; } }
-    const thu = weeks[idx] && weeks[idx].days[3];
-    if (thu) setLabel(`${MONTHS_NOM[thu.month]} ${thu.iso.slice(0, 4)}`);
+    for (let i = 0; i < rows.length; i += 1) { if (rows[i].offsetTop + rows[i].offsetHeight > top) return i; }
+    return 0;
   };
-  // открываемся на текущей неделе (за неделю до неё — чтобы было видно, что было)
-  useLayoutEffect(() => { scrollToWeek(Math.max(0, weekIndexOf(today) - 1), false); updateLabel(); }, [range.from]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { updateLabel(); }, [weeks]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Неделя, которая сейчас наверху. Данные CRM подгружаются и обновляются по ходу работы,
+  // от этого лента может начаться раньше — тогда возвращаемся к той же неделе, а не к началу ленты.
+  const anchor = useRef(addDays(mondayOf(today), -7));
+  const updateLabel = () => {
+    const w = weeks[topWeek()];
+    if (!w) return;
+    anchor.current = w.monday;
+    const thu = w.days[3];
+    setLabel(`${MONTHS_NOM[thu.month]} ${thu.iso.slice(0, 4)}`);
+  };
+  useLayoutEffect(() => {
+    const idx = weekIndexOf(anchor.current);
+    scrollToWeek(idx >= 0 ? idx : Math.max(0, weekIndexOf(today) - 1), false);
+    updateLabel();
+  }, [weeks]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // На весь экран: календарь поверх страницы, выход — кнопкой или Esc
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      // Esc в открытой поверх календаря карточке закрывает карточку, а не полный экран
+      const el = document.activeElement;
+      if (el && el !== document.body && !el.closest('.cv-cn')) return;
+      setFull(false);
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [full]);
+  // при входе и выходе высота ленты меняется — остаёмся на той же неделе
+  useLayoutEffect(() => {
+    const idx = weekIndexOf(anchor.current);
+    if (idx >= 0) scrollToWeek(idx, false);
+  }, [full]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const jumpMonth = (dir) => {
-    const box = scrollRef.current;
-    if (!box) return;
-    const rows = [...box.querySelectorAll('[data-week]')];
-    const top = box.scrollTop + box.querySelector('.cv-cn-head').offsetHeight + 8;
-    const cur = Math.max(0, rows.findIndex((r) => r.offsetTop + r.offsetHeight > top));
-    const thu = weeks[cur].days[3];
+    const cur = topWeek();
+    const thu = weeks[cur] && weeks[cur].days[3];
+    if (!thu) return;
     const target = new Date(Date.UTC(Number(thu.iso.slice(0, 4)), thu.month + dir, 1));
     const iso = `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, '0')}-01`;
     const idx = weekIndexOf(iso);
@@ -71,11 +102,16 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
 
   const count = useMemo(() => normalize(items).length, [items]);
 
-  return (
-    <div className="cv cv-cn">
+  const view = (
+    <div className={`cv cv-cn${full ? ' is-full' : ''}`} role={full ? 'dialog' : undefined} aria-modal={full ? 'true' : undefined} aria-label={full ? 'Календарь на весь экран' : undefined}>
       <div className="cv-bar">
         <Nav label={label} onPrev={() => jumpMonth(-1)} onNext={() => jumpMonth(1)} onToday={() => scrollToWeek(Math.max(0, weekIndexOf(today) - 1), true)} showToday />
-        <span className="cv-count">{count ? `событий: ${count}` : (emptyHint || 'Событий пока нет')}</span>
+        <span className="cv-cn-right">
+          <span className="cv-count">{count ? `событий: ${count}` : (emptyHint || 'Событий пока нет')}</span>
+          <button type="button" className="cv-cn-full" aria-pressed={full} onClick={() => setFull((v) => !v)} title={full ? 'Свернуть (Esc)' : 'Открыть календарь на весь экран'}>
+            {full ? '✕ Свернуть' : '⛶ На весь экран'}
+          </button>
+        </span>
       </div>
       <div className="cv-cn-scroll" ref={scrollRef} onScroll={updateLabel}>
         <div className="cv-cn-inner" style={{ '--cols': cols }}>
@@ -113,6 +149,8 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
       <Legend legend={legend} />
     </div>
   );
+  // на весь экран — поверх всей страницы, вне шапок и рамок кабинета
+  return full && typeof document !== 'undefined' ? createPortal(view, document.body) : view;
 }
 
 function Legend({ legend }) {
