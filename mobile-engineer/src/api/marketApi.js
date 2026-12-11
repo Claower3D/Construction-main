@@ -1,8 +1,125 @@
-// Marketplace data from the Go backend (identical copy in mobile-engineer and mobile-executor).
+// Marketplace data from the Go backend (identical copy in mobile-customer, mobile-engineer and mobile-executor).
 //   GET /api/v1/equipment                         → Equipment[] (or {items})
-//   GET /api/v1/prices?type=material&q=&limit=20  → {items:[{code,name,unit,price,category}], total}
+//   GET /api/v1/prices?type=material&q=&limit=24  → {items:[{code,name,unit,price,category}], total}
 //   GET /api/v1/contractors?city=&q=              → {total, items:[{id,name,companyName,companyPhone,foreman,size,skills[],city,rating}]}
 import { cleanServerUrl } from './syncCore';
+
+const CACHE_PREFIX = 'qazgost_market_cache:';
+const CURRENCY_KEY = 'qazgost_marketplace_currency';
+
+export const MARKET_CURRENCIES = [
+  { code: 'KZT', symbol: '₸', flag: '🇰🇿', kztPerUnit: 1, decimals: 0 },
+  { code: 'USD', symbol: '$', flag: '🇺🇸', kztPerUnit: 515, decimals: 2 },
+  { code: 'EUR', symbol: '€', flag: '🇪🇺', kztPerUnit: 550, decimals: 2 },
+  { code: 'RUB', symbol: '₽', flag: '🇷🇺', kztPerUnit: 5.2, decimals: 0 },
+  { code: 'CNY', symbol: '¥', flag: '🇨🇳', kztPerUnit: 71, decimals: 1 },
+  { code: 'TRY', symbol: '₺', flag: '🇹🇷', kztPerUnit: 14.8, decimals: 1 },
+  { code: 'UZS', symbol: 'сум', flag: '🇺🇿', kztPerUnit: 0.0405, decimals: 0 }
+];
+const CURRENCY_BY_CODE = Object.fromEntries(MARKET_CURRENCIES.map(c => [c.code, c]));
+
+export function getStoredCurrency() {
+  try {
+    const raw = localStorage.getItem(CURRENCY_KEY);
+    return CURRENCY_BY_CODE[raw] ? raw : 'KZT';
+  } catch { return 'KZT'; }
+}
+export function setStoredCurrency(code) {
+  const c = CURRENCY_BY_CODE[String(code || 'KZT').toUpperCase()] || CURRENCY_BY_CODE.KZT;
+  try { localStorage.setItem(CURRENCY_KEY, c.code); } catch {}
+  return c.code;
+}
+
+export const MATERIAL_CATEGORIES = [
+  { id: 'all', api: '', label: 'Все материалы', icon: 'all' },
+  { id: 'bulk', api: 'aggregates', label: 'Песок и щебень', icon: 'bulk' },
+  { id: 'cement', api: 'mix', label: 'Цемент и смеси', icon: 'cement' },
+  { id: 'blocks', api: 'brick', label: 'Кирпич и блоки', icon: 'blocks' },
+  { id: 'zhbi', api: 'jbi', label: 'Канализация и ЖБИ', icon: 'zhbi' },
+  { id: 'metal', api: 'metal', label: 'Арматура и металл', icon: 'metal' },
+  { id: 'insulation', api: 'insulation', label: 'Утепление', icon: 'insulation' },
+  { id: 'roofing', api: 'roofing', label: 'Кровля и фасад', icon: 'roofing' },
+  { id: 'drywall', api: 'drywall', label: 'Гипсокартон', icon: 'drywall' },
+  { id: 'electric', api: 'electr', label: 'Электрика', icon: 'electric' },
+  { id: 'plumbing', api: 'plumbing', label: 'Сантехника', icon: 'plumbing' },
+  { id: 'sewer', api: 'sewe', label: 'Трубы и дренаж', icon: 'sewer' },
+  { id: 'water', api: 'water_', label: 'Водоснабжение', icon: 'water' },
+  { id: 'heating', api: 'heating', label: 'Отопление', icon: 'heating' },
+  { id: 'tools', api: 'tools', label: 'Инструменты', icon: 'tools' },
+  { id: 'fasteners', api: 'fasten', label: 'Крепёж и метизы', icon: 'fasteners' },
+  { id: 'paint', api: 'paint', label: 'ЛКМ и краски', icon: 'paint' },
+  { id: 'flooring', api: 'floor', label: 'Напольные', icon: 'flooring' }
+];
+
+const MAT_CATEGORY_RULES = [
+  [/jbi|кольц|плит|фбс|перемыч/i, 'zhbi', 'Канализация и ЖБИ'],
+  [/aggregat|bulk|concrete|щеб|песок|грав|бутов|глина|отсев|бетон/i, 'bulk', 'Сыпучие и бетон'],
+  [/mix|plaster|screed|putty|cement|цемент|смес|штукатур|шпакл|клей/i, 'cement', 'Цемент и смеси'],
+  [/brick|block|masonry|кирпич|газоблок|пеноблок/i, 'blocks', 'Кирпич и блоки'],
+  [/metal|rebar|steel|weld|арматур|швеллер|уголок|профил|сетк/i, 'metal', 'Металлопрокат'],
+  [/insulat|waterproof|soundproof|утепл|минват|пеноплекс|гидроизол/i, 'insulation', 'Утепление и изоляция'],
+  [/roof|facade|кровл|черепиц|профлист|сайдинг|фасад/i, 'roofing', 'Кровля и фасад'],
+  [/drywall|ceiling|гипсокартон|гкл|потол/i, 'drywall', 'Гипсокартон и отделка'],
+  [/cable|electr|light|earthing|кабел|провод|автомат|электр/i, 'electric', 'Электрика и свет'],
+  [/sewe|drain|канализац|септик|дренаж/i, 'sewer', 'Канализация и дренаж'],
+  [/water|насос|водоснаб|пнд|фильтр/i, 'water', 'Водоснабжение'],
+  [/plumb|sanit|pipe|piping|сантех|труб|смесител|фитинг/i, 'plumbing', 'Сантехника и трубы'],
+  [/heat|radiat|warmfloor|chimney|отопл|котёл|радиатор/i, 'heating', 'Отопление'],
+  [/tool|consumab|инструмент|диск|бур|сверл/i, 'tools', 'Инструменты'],
+  [/fasten|metiz|fixing|крепёж|саморез|анкер|болт|гвозд/i, 'fasteners', 'Крепёж и метизы'],
+  [/paint|wood_protect|краск|грунт|лак|эмал/i, 'paint', 'Краски и покрытия'],
+  [/floor|tile|tiling|плитк|ламинат|керамогранит|линолеум/i, 'flooring', 'Напольные покрытия'],
+  [/wood|timber|lumber|доск|брус|фанера|осб|osb/i, 'roofing', 'Пиломатериалы']
+];
+
+export function resolveMaterialCategory(rawCategory = '', name = '') {
+  const raw = String(rawCategory || '').trim();
+  const hay = `${raw} ${name || ''}`;
+  for (const [re, icon, label] of MAT_CATEGORY_RULES) {
+    if (re.test(hay)) return { icon, label };
+  }
+  // Если сервер уже прислал кириллицу — оставляем её, иначе не светим английские slug-коды
+  if (/[а-яА-ЯёЁ]/.test(raw)) return { icon: 'all', label: raw };
+  return { icon: 'all', label: 'Стройматериалы' };
+}
+
+export const EQUIPMENT_CATEGORIES = [
+  { id: 'all', label: 'Вся техника', icon: 'all' },
+  { id: 'earth', label: 'Землеройная', icon: 'earth' },
+  { id: 'lift', label: 'Краны и подъём', icon: 'lift' },
+  { id: 'loader', label: 'Погрузчики', icon: 'loader' },
+  { id: 'road', label: 'Дорожная', icon: 'road' },
+  { id: 'concrete', label: 'Бетон и раствор', icon: 'concrete' },
+  { id: 'transport', label: 'Самосвалы', icon: 'transport' },
+  { id: 'drill', label: 'Буровая', icon: 'drill' },
+  { id: 'power', label: 'Энергетика', icon: 'power' }
+];
+
+export function resolveEquipmentCategory(rawCategory = '', name = '') {
+  const hay = `${rawCategory || ''} ${name || ''}`.toLowerCase();
+  if (/грузо|кран|вышк|кму|манипулятор|подъ/.test(hay)) return { id: 'lift', label: 'Краны и подъём', icon: 'lift' };
+  if (/погруз/.test(hay)) return { id: 'loader', label: 'Погрузчики', icon: 'loader' };
+  if (/бетон|миксер|насос/.test(hay)) return { id: 'concrete', label: 'Бетон и раствор', icon: 'concrete' };
+  if (/самосвал|транспорт|тягач|трал|шалан/.test(hay)) return { id: 'transport', label: 'Самосвалы и транспорт', icon: 'transport' };
+  if (/бур|ямобур|сваебо/.test(hay)) return { id: 'drill', label: 'Буровая техника', icon: 'drill' };
+  if (/дорож|каток|грейдер|фрез|асфальт/.test(hay)) return { id: 'road', label: 'Дорожная техника', icon: 'road' };
+  if (/энерг|генератор|дгу|компрессор/.test(hay)) return { id: 'power', label: 'Энергетика', icon: 'power' };
+  if (/землеро|экскаватор|бульдозер|транше/.test(hay)) return { id: 'earth', label: 'Землеройная', icon: 'earth' };
+  return { id: 'earth', label: /[а-яА-ЯёЁ]/.test(String(rawCategory || '')) ? rawCategory : 'Спецтехника', icon: 'all' };
+}
+
+function readCache(key) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CACHE_PREFIX + key) || 'null');
+    return raw && raw.data !== undefined ? raw.data : null;
+  } catch { return null; }
+}
+function writeCache(key, data) {
+  try {
+    const raw = JSON.stringify({ t: Date.now(), data });
+    if (raw.length < 800_000) localStorage.setItem(CACHE_PREFIX + key, raw);
+  } catch {}
+}
 
 async function getJson(url, headers, signal, timeoutMs = 10000) {
   const controller = new AbortController();
@@ -31,10 +148,13 @@ const num = (v) => {
 };
 
 export function normalizeEquipment(e) {
+  const cat = resolveEquipmentCategory(e.category, e.name);
   return {
     id: String(e.id ?? `${e.name}-${e.plateNumber || ''}`),
     name: e.name || 'Спецтехника',
-    category: e.category || '',
+    category: cat.id,
+    categoryLabel: cat.label,
+    categoryIcon: cat.icon,
     city: e.city || '',
     status: e.status || '',
     image: e.image || '',
@@ -50,28 +170,55 @@ export function normalizeEquipment(e) {
 }
 
 export function normalizeMaterial(m) {
+  const cat = resolveMaterialCategory(m.category, m.name || m.title);
   return {
     id: String(m.code || m.id || m.name),
     code: m.code || '',
     name: m.name || m.title || 'Материал',
     unit: m.unit || 'шт',
     price: num(m.price),
-    category: m.category || ''
+    category: cat.label,
+    categoryIcon: cat.icon,
+    rawCategory: m.category || ''
   };
 }
 
 export async function fetchEquipment(serverUrl, headers, signal) {
-  const data = await getJson(`${cleanServerUrl(serverUrl)}/api/v1/equipment`, headers, signal);
-  const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
-  return list.map(normalizeEquipment);
+  const cacheKey = 'equipment';
+  try {
+    const data = await getJson(`${cleanServerUrl(serverUrl)}/api/v1/equipment`, headers, signal);
+    const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+    const items = list.map(normalizeEquipment);
+    writeCache(cacheKey, items);
+    return { items, cached: false };
+  } catch (e) {
+    if (e.aborted) throw e;
+    const cached = readCache(cacheKey);
+    if (Array.isArray(cached) && cached.length) return { items: cached, cached: true, error: e.message };
+    throw e;
+  }
 }
 
-export async function fetchMaterials(serverUrl, headers, query = '', signal, limit = 20) {
-  const qs = new URLSearchParams({ type: 'material', q: query || '', limit: String(limit) });
-  const data = await getJson(`${cleanServerUrl(serverUrl)}/api/v1/prices?${qs.toString()}`, headers, signal);
-  const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
-  const items = list.map(normalizeMaterial);
-  return { items, total: typeof data?.total === 'number' ? data.total : items.length };
+export async function fetchMaterials(serverUrl, headers, query = '', signal, limit = 24, categoryApi = '') {
+  const qs = new URLSearchParams({ type: 'material', q: query || '', limit: String(limit), unique: '1' });
+  if (categoryApi) qs.set('category', categoryApi);
+  const cacheKey = `materials:${categoryApi || 'all'}:${query || ''}`;
+  try {
+    const data = await getJson(`${cleanServerUrl(serverUrl)}/api/v1/prices?${qs.toString()}`, headers, signal);
+    const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+    const items = list.map(normalizeMaterial);
+    const total = typeof data?.total === 'number' ? data.total : items.length;
+    writeCache(cacheKey, { items, total });
+    if (!query && !categoryApi) writeCache('materials:fallback_all', { items, total });
+    return { items, total, cached: false };
+  } catch (e) {
+    if (e.aborted) throw e;
+    const cached = readCache(cacheKey) || (!query && !categoryApi ? readCache('materials:fallback_all') : null);
+    if (cached && Array.isArray(cached.items) && cached.items.length) {
+      return { items: cached.items, total: cached.total || cached.items.length, cached: true, error: e.message };
+    }
+    throw e;
+  }
 }
 
 export function normalizeContractor(c) {
@@ -93,14 +240,33 @@ export function normalizeContractor(c) {
 /** GET /api/v1/contractors?city=&q= → {total, items[]} (public) */
 export async function fetchContractors(serverUrl, headers, { city = '', q = '' } = {}, signal) {
   const qs = new URLSearchParams({ city: city || '', q: q || '' });
-  const data = await getJson(`${cleanServerUrl(serverUrl)}/api/v1/contractors?${qs.toString()}`, headers, signal);
-  const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
-  const items = list.map(normalizeContractor);
-  return { items, total: typeof data?.total === 'number' ? data.total : items.length };
+  const cacheKey = `contractors:${city || 'all'}:${q || ''}`;
+  try {
+    const data = await getJson(`${cleanServerUrl(serverUrl)}/api/v1/contractors?${qs.toString()}`, headers, signal);
+    const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+    const items = list.map(normalizeContractor);
+    const total = typeof data?.total === 'number' ? data.total : items.length;
+    writeCache(cacheKey, { items, total });
+    return { items, total, cached: false };
+  } catch (e) {
+    if (e.aborted) throw e;
+    const cached = readCache(cacheKey);
+    if (cached && Array.isArray(cached.items)) {
+      return { items: cached.items, total: cached.total || cached.items.length, cached: true, error: e.message };
+    }
+    throw e;
+  }
 }
 
-export function formatPrice(v) {
-  return `${Math.round(num(v)).toLocaleString('ru-RU')} ₸`;
+export function formatPrice(v, currencyCode = 'KZT') {
+  const c = CURRENCY_BY_CODE[String(currencyCode || 'KZT').toUpperCase()] || CURRENCY_BY_CODE.KZT;
+  const val = c.code === 'KZT' ? num(v) : num(v) / c.kztPerUnit;
+  if (c.decimals === 0 || Math.abs(val) >= 1000) {
+    const rounded = Math.round(val).toLocaleString('ru-RU');
+    return c.code === 'USD' || c.code === 'EUR' ? `${c.symbol}${rounded}` : `${rounded} ${c.symbol}`;
+  }
+  const fixed = val.toLocaleString('ru-RU', { minimumFractionDigits: c.decimals, maximumFractionDigits: c.decimals });
+  return c.code === 'USD' || c.code === 'EUR' ? `${c.symbol}${fixed}` : `${fixed} ${c.symbol}`;
 }
 
 export function telHref(phone) {

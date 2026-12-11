@@ -1,15 +1,25 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Search, Plus, Check, Phone, Star, Truck, Package, RefreshCw, AlertTriangle, MapPin, X, HardHat, Users } from 'lucide-react';
-import { fetchEquipment, fetchMaterials, fetchContractors, formatPrice, telHref } from '../api/marketApi';
+import { Search, Plus, Check, Phone, Star, RefreshCw, AlertTriangle, MapPin, X, Users, ChevronDown, ChevronUp, Package } from 'lucide-react';
+import {
+  fetchEquipment, fetchMaterials, fetchContractors, formatPrice, telHref,
+  normalizeMaterial, normalizeEquipment,
+  MATERIAL_CATEGORIES, EQUIPMENT_CATEGORIES,
+  MARKET_CURRENCIES, getStoredCurrency, setStoredCurrency
+} from '../api/marketApi';
 import { EmptyState, SkeletonList } from './ui/kit';
 
-// Shared marketplace screen (identical copy in mobile-engineer and mobile-executor).
-// Live data from the server; built-in positions are only an offline fallback marked «Демо».
+// Shared marketplace screen across mobile-customer, mobile-executor and mobile-engineer.
+// Uses 3D .webp icons bundled into public/ and supports offline caching + multicurrency.
+
+const BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || './';
+const matIcon = (name) => `${BASE}material-icons/${name || 'all'}.webp`;
+const eqIcon = (name) => `${BASE}equipment-icons/${name || 'all'}.webp`;
+const roleIcon = `${BASE}role-icons/executor.webp`;
 
 const TABS = [
-  { id: 'materials', label: 'Материалы', icon: Package },
-  { id: 'equipment', label: 'Техника', icon: Truck },
-  { id: 'contractors', label: 'Бригады', icon: HardHat }
+  { id: 'materials', label: 'Материалы', img: matIcon('all') },
+  { id: 'equipment', label: 'Техника', img: eqIcon('all') },
+  { id: 'contractors', label: 'Бригады', img: roleIcon }
 ];
 const PLACEHOLDER = {
   materials: 'Кольцо КС-15, труба 110, цемент',
@@ -31,6 +41,20 @@ function Rating({ value, count }) {
   );
 }
 
+function IconBox({ src, size = 48, radius = 12 }) {
+  return (
+    <span style={{
+      width: size, height: size, borderRadius: radius, flexShrink: 0,
+      background: 'linear-gradient(155deg, rgba(242,184,75,0.16), rgba(90,65,165,0.22))',
+      border: '1px solid rgba(255,255,255,0.12)',
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14), 0 6px 16px -8px rgba(0,0,0,0.7)',
+      display: 'grid', placeItems: 'center', overflow: 'hidden'
+    }}>
+      <img src={src} alt="" width={Math.round(size * 0.78)} height={Math.round(size * 0.78)} style={{ objectFit: 'contain' }} decoding="async" />
+    </span>
+  );
+}
+
 export default function MarketplaceView({
   serverUrl,
   authHeaders,
@@ -46,79 +70,80 @@ export default function MarketplaceView({
   const [debounced, setDebounced] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [category, setCategory] = useState('all');
+  const [showAllCats, setShowAllCats] = useState(false);
+  const [currency, setCurrencyState] = useState(getStoredCurrency);
+  const [detail, setDetail] = useState(null); // { kind: 'material'|'equipment', item }
   const [addedIds, setAddedIds] = useState(() => new Set());
   const timersRef = useRef([]);
 
-  const [materials, setMaterials] = useState({ status: 'idle', items: [], total: 0, error: null, demo: false });
-  const [equipment, setEquipment] = useState({ status: 'idle', items: [], error: null, demo: false });
-  const [contractors, setContractors] = useState({ status: 'idle', items: [], total: 0, error: null, demo: false });
+  const [materials, setMaterials] = useState({ status: 'idle', items: [], total: 0, error: null, demo: false, cached: false });
+  const [equipment, setEquipment] = useState({ status: 'idle', items: [], error: null, demo: false, cached: false });
+  const [contractors, setContractors] = useState({ status: 'idle', items: [], total: 0, error: null, demo: false, cached: false });
 
   useEffect(() => () => timersRef.current.forEach(clearTimeout), []);
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query.trim()), 350);
     return () => clearTimeout(t);
   }, [query]);
-  useEffect(() => { setCategory('all'); }, [tab]);
+  useEffect(() => { setCategory('all'); setShowAllCats(false); }, [tab]);
 
-  // Materials: server-side search
+  const changeCurrency = (code) => setCurrencyState(setStoredCurrency(code));
+
+  const selectedMatCat = useMemo(() => MATERIAL_CATEGORIES.find(c => c.id === category) || MATERIAL_CATEGORIES[0], [category]);
+
+  // Materials: server-side search + category filter + offline cache fallback
   useEffect(() => {
     if (tab !== 'materials') return undefined;
     const ac = new AbortController();
     setMaterials(prev => ({ ...prev, status: 'loading', error: null }));
-    fetchMaterials(serverUrl, authHeaders, debounced, ac.signal)
-      .then(({ items, total }) => setMaterials({ status: 'ready', items, total, error: null, demo: false }))
+    fetchMaterials(serverUrl, authHeaders, debounced, ac.signal, 24, selectedMatCat.api)
+      .then(({ items, total, cached }) => setMaterials({ status: 'ready', items, total, error: null, demo: false, cached: !!cached }))
       .catch(err => {
         if (err.aborted) return;
         const q = debounced.toLowerCase();
-        const items = fallbackMaterials.filter(m => !q || `${m.name} ${m.category}`.toLowerCase().includes(q));
-        setMaterials({ status: 'error', items, total: items.length, error: err.message, demo: true });
+        const items = fallbackMaterials.map(normalizeMaterial).filter(m => !q || `${m.name} ${m.category}`.toLowerCase().includes(q));
+        setMaterials({ status: 'error', items, total: items.length, error: err.message, demo: true, cached: false });
       });
     return () => ac.abort();
-  }, [tab, debounced, reloadKey, serverUrl, authHeaders, fallbackMaterials]);
+  }, [tab, debounced, selectedMatCat.api, reloadKey, serverUrl, authHeaders, fallbackMaterials]);
 
-  // Equipment: whole list, filtered on the device
+  // Equipment: whole list with offline cache fallback, filtered on the device
   useEffect(() => {
     if (tab !== 'equipment') return undefined;
     const ac = new AbortController();
     setEquipment(prev => ({ ...prev, status: 'loading', error: null }));
     fetchEquipment(serverUrl, authHeaders, ac.signal)
-      .then(items => setEquipment({ status: 'ready', items, error: null, demo: false }))
+      .then(({ items, cached }) => setEquipment({ status: 'ready', items, error: null, demo: false, cached: !!cached }))
       .catch(err => {
         if (err.aborted) return;
-        setEquipment({ status: 'error', items: fallbackEquipment, error: err.message, demo: true });
+        setEquipment({ status: 'error', items: fallbackEquipment.map(normalizeEquipment), error: err.message, demo: true, cached: false });
       });
     return () => ac.abort();
   }, [tab, reloadKey, serverUrl, authHeaders, fallbackEquipment]);
 
-  // Contractors (brigades): server-side search, no offline demo — contacts must be real
+  // Contractors (brigades): server-side search + offline cache
   useEffect(() => {
     if (tab !== 'contractors') return undefined;
     const ac = new AbortController();
     setContractors(prev => ({ ...prev, status: 'loading', error: null }));
     fetchContractors(serverUrl, authHeaders, { city: defaultCity, q: debounced }, ac.signal)
-      .then(({ items, total }) => setContractors({ status: 'ready', items, total, error: null, demo: false }))
+      .then(({ items, total, cached }) => setContractors({ status: 'ready', items, total, error: null, demo: false, cached: !!cached }))
       .catch(err => {
         if (err.aborted) return;
-        setContractors({ status: 'error', items: [], total: 0, error: err.message, demo: false });
+        setContractors({ status: 'error', items: [], total: 0, error: err.message, demo: false, cached: false });
       });
     return () => ac.abort();
   }, [tab, debounced, reloadKey, serverUrl, authHeaders, defaultCity]);
 
   const source = tab === 'materials' ? materials : (tab === 'equipment' ? equipment : contractors);
 
-  const categories = useMemo(() => {
-    if (tab === 'contractors') return [];
-    const counts = new Map();
-    source.items.forEach(it => { if (it.category) counts.set(it.category, (counts.get(it.category) || 0) + 1); });
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c]) => c);
-  }, [source.items, tab]);
-
   const visible = useMemo(() => {
+    if (tab === 'materials' || tab === 'contractors') return source.items;
     const q = debounced.toLowerCase();
     return source.items.filter(it => {
       if (category !== 'all' && it.category !== category) return false;
-      if (tab === 'equipment' && q) {
-        const hay = `${it.name} ${it.category} ${it.city} ${it.ownerName} ${it.plateNumber} ${it.capacity}`.toLowerCase();
+      if (q) {
+        const hay = `${it.name} ${it.categoryLabel || it.category} ${it.city} ${it.ownerName} ${it.plateNumber} ${it.capacity}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -134,16 +159,43 @@ export default function MarketplaceView({
     timersRef.current.push(t);
   }, [onAddItem]);
 
+  const catList = tab === 'materials'
+    ? (showAllCats ? MATERIAL_CATEGORIES : MATERIAL_CATEGORIES.slice(0, 6))
+    : (tab === 'equipment' ? (showAllCats ? EQUIPMENT_CATEGORIES : EQUIPMENT_CATEGORIES.slice(0, 6)) : []);
+
   return (
     <div className="qz-page">
-      <div className="qz-segmented" role="tablist" aria-label="Раздел маркетплейса">
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-            <span className="qz-row" style={{ justifyContent: 'center', gap: 6 }}><Icon size={16} aria-hidden="true" />{label}</span>
-          </button>
-        ))}
+      {/* 3D Navigation Cards */}
+      <div role="tablist" aria-label="Раздел маркетплейса" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+        {TABS.map(t => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.id)}
+              style={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
+                padding: '10px 6px', borderRadius: 14, cursor: 'pointer',
+                border: active ? '1.5px solid rgba(242,184,75,0.75)' : '1px solid var(--line)',
+                background: active
+                  ? 'linear-gradient(160deg, rgba(242,184,75,0.22), rgba(52,37,104,0.65))'
+                  : 'var(--surface)',
+                boxShadow: active ? '0 8px 20px -10px rgba(242,184,75,0.65)' : 'none',
+                color: active ? '#ffe29a' : 'var(--text-2)',
+                fontWeight: active ? 750 : 600, fontSize: 12.5
+              }}
+            >
+              <img src={t.img} alt="" width={32} height={32} style={{ objectFit: 'contain' }} />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
       </div>
 
+      {/* Search */}
       <label className="qz-search" style={{ marginTop: 'var(--sp-3)' }}>
         <Search size={18} aria-hidden="true" />
         <span className="qz-sr-only">Поиск</span>
@@ -155,13 +207,73 @@ export default function MarketplaceView({
         )}
       </label>
 
-      {categories.length > 1 && (
-        <div className="qz-chips">
-          {['all', ...categories].map(c => (
-            <button key={c} type="button" className={`qz-chip${category === c ? ' is-active' : ''}`} onClick={() => setCategory(c)}>
-              {c === 'all' ? 'Все' : c}
-            </button>
-          ))}
+      {/* Currency Switcher (Materials & Equipment) */}
+      {tab !== 'contractors' && (
+        <div className="qz-chips" role="group" aria-label="Валюта цен" style={{ marginTop: 8, marginBottom: 6 }}>
+          {MARKET_CURRENCIES.map(c => {
+            const on = currency === c.code;
+            return (
+              <button
+                key={c.code}
+                type="button"
+                className={`qz-chip${on ? ' is-active' : ''}`}
+                onClick={() => changeCurrency(c.code)}
+                style={{ padding: '4px 10px', minHeight: 30, fontSize: 12 }}
+              >
+                {c.flag} {c.code} ({c.symbol})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 3D Category Tiles */}
+      {catList.length > 0 && (
+        <div style={{ marginTop: 6, marginBottom: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+            {catList.map(c => {
+              const on = category === c.id;
+              const img = tab === 'materials' ? matIcon(c.icon) : eqIcon(c.icon);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCategory(c.id)}
+                  style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 4,
+                    padding: '8px 6px', borderRadius: 12, cursor: 'pointer',
+                    border: on ? '1px solid rgba(242,184,75,0.7)' : '1px solid var(--line)',
+                    background: on ? 'rgba(242,184,75,0.16)' : 'var(--surface)',
+                    color: on ? '#ffe29a' : 'var(--text-2)',
+                    fontSize: 11.5, fontWeight: on ? 700 : 550, lineHeight: 1.2
+                  }}
+                >
+                  <img src={img} alt="" width={28} height={28} style={{ objectFit: 'contain' }} loading="lazy" />
+                  <span style={{ overflowWrap: 'anywhere' }}>{c.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAllCats(v => !v)}
+            className="qz-xs"
+            style={{
+              marginTop: 6, width: '100%', padding: '6px 10px', borderRadius: 9,
+              border: '1px solid var(--line)', background: 'transparent', color: 'var(--text-2)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'pointer'
+            }}
+          >
+            {showAllCats ? <><ChevronUp size={14} /> Свернуть категории</> : <><ChevronDown size={14} /> Все категории</>}
+          </button>
+        </div>
+      )}
+
+      {/* Cached offline notice */}
+      {source.cached && (
+        <div className="qz-card" style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '0 0 var(--sp-3)', padding: '8px 12px', borderColor: 'rgba(242,184,75,0.35)' }}>
+          <span className="qz-grow qz-xs" style={{ color: 'var(--text-2)' }}>Офлайн-кэш: показаны сохранённые позиции с телефона.</span>
+          <button type="button" className="qz-btn is-sm" onClick={() => setReloadKey(k => k + 1)}><RefreshCw size={14} /> Обновить</button>
         </div>
       )}
 
@@ -183,6 +295,9 @@ export default function MarketplaceView({
           icon={tab === 'contractors' ? <Users size={28} /> : <Package size={28} />}
           title={debounced || category !== 'all' ? 'Ничего не найдено' : 'Список пуст'}
           text={debounced || category !== 'all' ? 'Измените запрос или категорию.' : 'Позиции появятся, когда их добавят на сервере.'}
+          action={(debounced || category !== 'all') ? (
+            <button type="button" className="qz-btn is-sm" onClick={() => { setQuery(''); setCategory('all'); }}>Сбросить фильтры</button>
+          ) : null}
         />
       )}
 
@@ -190,26 +305,37 @@ export default function MarketplaceView({
       {source.status !== 'loading' && tab === 'materials' && visible.length > 0 && (
         <>
           {!materials.demo && materials.total > visible.length && (
-            <div className="qz-xs qz-faint" style={{ margin: '0 0 6px' }}>Показано {visible.length} из {materials.total.toLocaleString('ru-RU')}. Уточните поиск.</div>
+            <div className="qz-xs qz-faint" style={{ margin: '0 0 6px' }}>Показано {visible.length} из {materials.total.toLocaleString('ru-RU')}. Уточните поиск или категорию.</div>
           )}
           <div style={{ display: 'grid', gap: 8 }}>
             {visible.map(item => {
               const added = addedIds.has(item.id);
               return (
-                <div key={item.id} className="qz-card" style={{ padding: 'var(--sp-3)', display: 'flex', gap: 'var(--sp-3)', alignItems: 'center' }}>
-                  <div className="qz-grow">
+                <div
+                  key={item.id}
+                  className="qz-card"
+                  style={{ padding: 'var(--sp-3)', display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer' }}
+                  onClick={() => setDetail({ kind: 'material', item })}
+                >
+                  <IconBox src={matIcon(item.categoryIcon)} size={48} />
+                  <div className="qz-grow" style={{ minWidth: 0 }}>
                     <div className="qz-row" style={{ alignItems: 'flex-start', gap: 6 }}>
-                      <span className="qz-h3" style={{ lineHeight: 1.3, overflowWrap: 'anywhere' }}>{item.name}</span>
+                      <span className="qz-h3" style={{ lineHeight: 1.28, overflowWrap: 'anywhere' }}>{item.name}</span>
                       {materials.demo && <DemoTag />}
                     </div>
-                    {(item.code || item.category) && <div className="qz-xs qz-faint" style={{ marginTop: 2 }}>{[item.code, item.category].filter(Boolean).join(', ')}</div>}
+                    <div className="qz-xs qz-faint" style={{ marginTop: 2 }}>{item.category || 'Стройматериалы'}</div>
                     <div className="qz-amount" style={{ fontSize: 'var(--fs-md)', marginTop: 4 }}>
-                      {formatPrice(item.price)} <span className="qz-small qz-faint" style={{ fontWeight: 500 }}>за {item.unit}</span>
+                      {formatPrice(item.price, currency)} <span className="qz-small qz-faint" style={{ fontWeight: 500 }}>за {item.unit}</span>
                     </div>
                   </div>
                   {onAddItem && (
-                    <button type="button" className={`qz-btn is-sm${added ? ' is-ok' : ''}`} onClick={() => handleAdd(item)} aria-label={`${addLabel}: ${item.name}`}>
-                      {added ? <Check size={16} /> : <Plus size={16} />} {added ? 'Добавлено' : addLabel}
+                    <button
+                      type="button"
+                      className={`qz-btn is-sm${added ? ' is-ok' : ''}`}
+                      onClick={(e) => { e.stopPropagation(); handleAdd(item); }}
+                      aria-label={`${addLabel}: ${item.name}`}
+                    >
+                      {added ? <Check size={16} /> : <Plus size={16} />} {added ? 'Готово' : addLabel}
                     </button>
                   )}
                 </div>
@@ -226,19 +352,19 @@ export default function MarketplaceView({
             const tel = telHref(eq.ownerPhone);
             const free = /доступ|свобод|available/i.test(eq.status);
             return (
-              <div key={eq.id} className="qz-card" style={{ padding: 'var(--sp-3)' }}>
+              <div key={eq.id} className="qz-card" style={{ padding: 'var(--sp-3)', cursor: 'pointer' }} onClick={() => setDetail({ kind: 'equipment', item: eq })}>
                 <div className="qz-row" style={{ alignItems: 'flex-start', gap: 'var(--sp-3)' }}>
                   {eq.image && !equipment.demo ? (
-                    <img src={eq.image} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} style={{ width: 60, height: 60, borderRadius: 'var(--r-md)', objectFit: 'cover', flexShrink: 0, background: 'var(--surface-2)' }} />
+                    <img src={eq.image} alt="" loading="lazy" onError={(e) => { e.currentTarget.src = eqIcon(eq.categoryIcon); }} style={{ width: 60, height: 60, borderRadius: 'var(--r-md)', objectFit: 'cover', flexShrink: 0, background: 'var(--surface-2)' }} />
                   ) : (
-                    <span style={{ width: 60, height: 60, borderRadius: 'var(--r-md)', flexShrink: 0, background: 'var(--accent-soft)', color: 'var(--accent)', display: 'grid', placeItems: 'center' }} aria-hidden="true"><Truck size={26} /></span>
+                    <IconBox src={eqIcon(eq.categoryIcon)} size={60} radius={14} />
                   )}
-                  <div className="qz-grow">
+                  <div className="qz-grow" style={{ minWidth: 0 }}>
                     <div className="qz-row" style={{ alignItems: 'flex-start', gap: 6 }}>
                       <span className="qz-h3" style={{ lineHeight: 1.25, overflowWrap: 'anywhere' }}>{eq.name}</span>
                       {equipment.demo && <DemoTag />}
                     </div>
-                    <div className="qz-small qz-muted" style={{ marginTop: 2 }}>{[eq.category, eq.capacity].filter(Boolean).join(', ')}</div>
+                    <div className="qz-small qz-muted" style={{ marginTop: 2 }}>{[eq.categoryLabel || eq.category, eq.capacity].filter(Boolean).join(', ')}</div>
                     <div className="qz-row qz-small" style={{ flexWrap: 'wrap', gap: '2px 10px', marginTop: 4 }}>
                       {eq.city && <span className="qz-row qz-muted" style={{ gap: 3 }}><MapPin size={13} aria-hidden="true" />{eq.city}</span>}
                       {eq.plateNumber && <span className="num" style={{ fontWeight: 600 }}>{eq.plateNumber}</span>}
@@ -250,12 +376,12 @@ export default function MarketplaceView({
                 <hr className="qz-divider" />
                 <div className="qz-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                   <div>
-                    {eq.pricePerHour > 0 && <div className="qz-amount" style={{ fontSize: 'var(--fs-md)' }}>{formatPrice(eq.pricePerHour)} <span className="qz-small qz-faint" style={{ fontWeight: 500 }}>в час</span></div>}
-                    {eq.pricePerDay > 0 && <div className="qz-small qz-muted num">{formatPrice(eq.pricePerDay)} за смену</div>}
+                    {eq.pricePerHour > 0 && <div className="qz-amount" style={{ fontSize: 'var(--fs-md)' }}>{formatPrice(eq.pricePerHour, currency)} <span className="qz-small qz-faint" style={{ fontWeight: 500 }}>в час</span></div>}
+                    {eq.pricePerDay > 0 && <div className="qz-small qz-muted num">{formatPrice(eq.pricePerDay, currency)} за смену</div>}
                     {eq.ownerName && <div className="qz-xs qz-faint">Владелец: {eq.ownerName}</div>}
                   </div>
                   {tel && !equipment.demo
-                    ? <a className="qz-btn is-ok is-sm" href={tel}><Phone size={16} /> Позвонить</a>
+                    ? <a className="qz-btn is-ok is-sm" href={tel} onClick={(e) => e.stopPropagation()}><Phone size={16} /> Позвонить</a>
                     : <span className="qz-xs qz-faint">{equipment.demo ? 'В демо нет контактов' : 'Телефон не указан'}</span>}
                 </div>
               </div>
@@ -272,14 +398,15 @@ export default function MarketplaceView({
             const tel = telHref(c.phone);
             return (
               <div key={c.id} className="qz-card" style={{ padding: 'var(--sp-3)' }}>
-                <div className="qz-row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div className="qz-grow">
+                <div className="qz-row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                  <IconBox src={roleIcon} size={44} radius={12} />
+                  <div className="qz-grow" style={{ minWidth: 0 }}>
                     <div className="qz-h3" style={{ overflowWrap: 'anywhere' }}>{c.name}</div>
                     {c.companyName && c.companyName !== c.name && <div className="qz-small qz-muted">{c.companyName}</div>}
                   </div>
                   <Rating value={c.rating} />
                 </div>
-                <div className="qz-row qz-small qz-muted" style={{ flexWrap: 'wrap', gap: '2px 12px', marginTop: 6 }}>
+                <div className="qz-row qz-small qz-muted" style={{ flexWrap: 'wrap', gap: '2px 12px', marginTop: 8 }}>
                   {c.foreman && <span>Бригадир: {c.foreman}</span>}
                   {c.size > 0 && <span className="num">{c.size} чел.</span>}
                   {c.city && <span className="qz-row" style={{ gap: 3 }}><MapPin size={13} aria-hidden="true" />{c.city}</span>}
@@ -298,6 +425,62 @@ export default function MarketplaceView({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Detail Bottom Sheet */}
+      {detail && (
+        <div className="qz-scrim" onClick={() => setDetail(null)} role="presentation">
+          <section className="qz-sheet" role="dialog" aria-modal="true" aria-label={detail.item.name} onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+            <div className="qz-row" style={{ alignItems: 'flex-start', gap: 12, marginBottom: 12 }}>
+              <IconBox
+                src={detail.kind === 'material' ? matIcon(detail.item.categoryIcon) : eqIcon(detail.item.categoryIcon)}
+                size={56}
+              />
+              <div className="qz-grow" style={{ minWidth: 0 }}>
+                <h2 className="qz-h2" style={{ fontSize: 17, lineHeight: 1.25 }}>{detail.item.name}</h2>
+                <p className="qz-small qz-muted" style={{ marginTop: 3 }}>
+                  {detail.kind === 'material' ? detail.item.category : (detail.item.categoryLabel || detail.item.category)}
+                </p>
+              </div>
+              <button type="button" className="qz-iconbtn" aria-label="Закрыть" onClick={() => setDetail(null)}><X size={20} /></button>
+            </div>
+            {detail.kind === 'material' ? (
+              <div className="qz-card" style={{ padding: 12, marginBottom: 14 }}>
+                <div className="qz-amount" style={{ fontSize: 20 }}>
+                  {formatPrice(detail.item.price, currency)} <span className="qz-small qz-faint">за {detail.item.unit}</span>
+                </div>
+                {currency !== 'KZT' && (
+                  <div className="qz-xs qz-faint" style={{ marginTop: 4 }}>Базовая цена: {formatPrice(detail.item.price, 'KZT')}</div>
+                )}
+                <div className="qz-xs qz-muted" style={{ marginTop: 6 }}>Единица измерения: {detail.item.unit} · База расценок QazGost</div>
+              </div>
+            ) : (
+              <div className="qz-card" style={{ padding: 12, marginBottom: 14, display: 'grid', gap: 6 }}>
+                {detail.item.pricePerHour > 0 && <div className="qz-amount" style={{ fontSize: 18 }}>{formatPrice(detail.item.pricePerHour, currency)} / час</div>}
+                {detail.item.pricePerDay > 0 && <div className="qz-small qz-muted">{formatPrice(detail.item.pricePerDay, currency)} / смена</div>}
+                {detail.item.city && <div className="qz-small">Город: {detail.item.city}</div>}
+                {detail.item.capacity && <div className="qz-small">Характеристика: {detail.item.capacity}</div>}
+                {detail.item.plateNumber && <div className="qz-small">Госномер: {detail.item.plateNumber}</div>}
+                {detail.item.ownerName && <div className="qz-small">Владелец: {detail.item.ownerName}</div>}
+              </div>
+            )}
+            <div className="qz-row" style={{ gap: 8 }}>
+              {detail.kind === 'material' && onAddItem && (
+                <button type="button" className="qz-btn is-primary is-block" onClick={() => { handleAdd(detail.item); setDetail(null); }}>
+                  <Plus size={18} /> {addLabel}
+                </button>
+              )}
+              {detail.kind === 'equipment' && telHref(detail.item.ownerPhone) && (
+                <a className="qz-btn is-ok is-block" href={telHref(detail.item.ownerPhone)}><Phone size={18} /> Позвонить владельцу</a>
+              )}
+              {detail.kind === 'equipment' && onAddItem && (
+                <button type="button" className="qz-btn is-primary is-block" onClick={() => { handleAdd(detail.item); setDetail(null); }}>
+                  <Plus size={18} /> {addLabel}
+                </button>
+              )}
+            </div>
+          </section>
         </div>
       )}
     </div>
