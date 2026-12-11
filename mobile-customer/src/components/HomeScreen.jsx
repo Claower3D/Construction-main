@@ -1,17 +1,45 @@
-import React from 'react';
-import { Camera, ScanSearch, Hammer, HardHat, Package, Truck, ShieldCheck, FileText, MapPin, ChevronRight, Sparkles } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Camera, ScanSearch, Hammer, HardHat, Package, Truck, ShieldCheck, FileText, MapPin, ChevronRight, Sparkles, Search, Globe } from 'lucide-react';
 import { SERVICES } from '../data/services';
 import { Ticket, formatMoney } from './ui/kit';
 
 const POPULAR = ['otdelka-sten', 'poly-i-plitka', 'elektrika', 'santehnika', 'krovlya', 'fundament', 'okna-i-dveri', 'otoplenie'];
 
-export default function HomeScreen({ user, city, orders, onEstimate, onDefects, onOrder, onOpenService, onMarket, onOpenOrders, onOpenOrder }) {
+export default function HomeScreen({ user, city, orders, onEstimate, onDefects, onOrder, onOpenService, onMarket, onGlobalSearch, onOpenOrders, onOpenOrder }) {
+  const [homeQuery, setHomeQuery] = useState('');
+  const homeSearchRef = useRef(null);
   const firstName = (user?.name || '').split(' ')[0];
   const popular = POPULAR.map((slug) => SERVICES.find((s) => s.slug === slug)).filter(Boolean);
   const active = orders.filter((o) => !/заверш|отмен/i.test(o.status)).slice(0, 2);
 
+  const submitHomeSearch = (e) => {
+    e.preventDefault();
+    const q = (homeSearchRef.current ? homeSearchRef.current.value : homeQuery).trim();
+    if (homeSearchRef.current) homeSearchRef.current.blur();
+    if (onGlobalSearch) onGlobalSearch(q);
+    else onMarket('world');
+  };
+
   return (
     <div className="qz-page cl-home">
+      <form className="qz-search" onSubmit={submitHomeSearch} style={{ margin: '0 0 12px' }}>
+        <Search size={18} aria-hidden="true" />
+        <input
+          ref={homeSearchRef}
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          aria-label="Глобальный поиск"
+          value={homeQuery}
+          onChange={(e) => setHomeQuery(e.target.value)}
+          onInput={(e) => setHomeQuery(e.currentTarget.value)}
+          placeholder="Глобальный поиск: кран, цемент, техника, 47 площадок"
+        />
+        <button type="submit" className="qz-btn is-primary is-sm" style={{ padding: '0 10px', minHeight: 30, fontSize: 12, flexShrink: 0 }}>
+          <Globe size={14} /> Найти
+        </button>
+      </form>
       <section className="cl-hero">
         <img className="cl-hero-img" src="img/hero.webp" alt="" />
         <div className="cl-hero-body">

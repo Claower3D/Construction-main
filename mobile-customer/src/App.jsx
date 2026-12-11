@@ -31,6 +31,7 @@ export default function App() {
   const [sheet, setSheet] = useState(null); // { kind: 'order'|'estimate'|'defect', prefill }
   const [openOrder, setOpenOrder] = useState(null);
   const [marketTab, setMarketTab] = useState('materials');
+  const [marketQuery, setMarketQuery] = useState('');
   const [toastMsg, setToastMsg] = useState('');
   const toastTimer = useRef(null);
 
@@ -95,7 +96,7 @@ export default function App() {
 
   const openOrderSheet = (prefill) => setSheet({ kind: 'order', prefill: prefill || {} });
   const openService = (s) => openOrderSheet({ service: s.name, description: '' });
-  const goMarket = (t) => { setMarketTab(t); setTab('market'); };
+  const goMarket = (t, q = '') => { setMarketTab(t); setMarketQuery(q); setTab('market'); };
 
   const onCreated = ({ order, queued, reason }) => {
     setSheet(null);
@@ -129,6 +130,7 @@ export default function App() {
             onOrder={openOrderSheet}
             onOpenService={openService}
             onMarket={goMarket}
+            onGlobalSearch={(q) => goMarket('world', q)}
             onOpenOrders={() => setTab('orders')}
             onOpenOrder={(o) => { setOpenOrder(o); setTab('orders'); }}
           />
@@ -152,8 +154,9 @@ export default function App() {
         {tab === 'market' && (
           <div className="qz-page" style={{ paddingTop: 8 }}>
             <MarketplaceView
-              key={marketTab}
+              key={`${marketTab}:${marketQuery}`}
               initialTab={marketTab}
+              initialQuery={marketQuery}
               serverUrl={getServerUrl()}
               authHeaders={marketHeaders}
               addLabel="В заказ"

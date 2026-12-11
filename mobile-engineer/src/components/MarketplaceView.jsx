@@ -7,7 +7,7 @@ import {
   MARKET_CURRENCIES, getStoredCurrency, setStoredCurrency
 } from '../api/marketApi';
 import {
-  MARKETPLACES, REGIONS, DELIVERY_CITIES, MATERIAL_QUERIES,
+  MARKETPLACES, REGIONS, DELIVERY_CITIES,
   searchUrl, marketplacesFor, estimateDelivery
 } from '@world-marketplaces';
 import { EmptyState, SkeletonList } from './ui/kit';
@@ -70,11 +70,13 @@ export default function MarketplaceView({
   fallbackMaterials = [],
   fallbackEquipment = [],
   defaultCity = '',
-  initialTab = 'materials'
+  initialTab = 'materials',
+  initialQuery = ''
 }) {
   const [tab, setTab] = useState(initialTab);
-  const [query, setQuery] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const [query, setQuery] = useState(initialQuery);
+  const [debounced, setDebounced] = useState(String(initialQuery || '').trim());
+  const searchInputRef = useRef(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [category, setCategory] = useState('all');
   const [showAllCats, setShowAllCats] = useState(false);
@@ -86,17 +88,25 @@ export default function MarketplaceView({
   const [materials, setMaterials] = useState({ status: 'idle', items: [], total: 0, filtered: 0, error: null, demo: false, cached: false });
   const [equipment, setEquipment] = useState({ status: 'idle', items: [], error: null, demo: false, cached: false });
   const [contractors, setContractors] = useState({ status: 'idle', items: [], total: 0, error: null, demo: false, cached: false });
-  const [worldLive, setWorldLive] = useState({ status: 'idle', items: [], error: null, cached: false });
+  const [worldLive, setWorldLive] = useState({ status: 'idle', items: [], mats: [], equip: [], crew: [], error: null, cached: false });
   const [worldRegions, setWorldRegions] = useState([]);
   const [worldCityId, setWorldCityId] = useState(() => {
     const found = DELIVERY_CITIES.find(c => c.name === defaultCity || c.id === defaultCity);
     return found ? found.id : 'almaty';
   });
 
+  useEffect(() => {
+    if (initialQuery) {
+      const clean = String(initialQuery).trim();
+      setQuery(clean);
+      setDebounced(clean);
+    }
+  }, [initialQuery]);
+
   useEffect(() => () => timersRef.current.forEach(clearTimeout), []);
   useEffect(() => {
     const trimmed = query.trim();
-    const t = setTimeout(() => setDebounced(trimmed), trimmed ? 300 : 120);
+    const t = setTimeout(() => setDebounced(trimmed), trimmed ? 150 : 80);
     return () => clearTimeout(t);
   }, [query]);
   useEffect(() => { setCategory('all'); setShowAllCats(false); }, [tab]);
@@ -156,23 +166,34 @@ export default function MarketplaceView({
     return () => ac.abort();
   }, [tab, debounced, reloadKey, serverUrl, authHeaders, defaultCity]);
 
-  // Global Search: live external products + PriceDB + 47 marketplaces
+  // Unified Global Search: live external products + PriceDB materials + Equipment + Contractors + 47 marketplaces
   useEffect(() => {
     if (tab !== 'world') return undefined;
     if (debounced.length < 2) {
-      setWorldLive({ status: 'idle', items: [], error: null, cached: false });
+      setWorldLive({ status: 'idle', items: [], mats: [], equip: [], crew: [], error: null, cached: false });
       return undefined;
     }
     const ac = new AbortController();
     setWorldLive(prev => ({ ...prev, status: 'loading', error: null }));
-    fetchGlobalSearch(serverUrl, authHeaders, debounced, ac.signal, 12)
-      .then(({ items, cached }) => setWorldLive({ status: 'ready', items, error: null, cached: !!cached }))
-      .catch(err => {
-        if (err.aborted) return;
-        setWorldLive({ status: 'error', items: [], error: err.message, cached: false });
-      });
+    Promise.allSettled([
+      fetchGlobalSearch(serverUrl, authHeaders, debounced, ac.signal, 12),
+      fetchMaterials(serverUrl, authHeaders, debounced, ac.signal, 8, ''),
+      fetchEquipment(serverUrl, authHeaders, ac.signal),
+      fetchContractors(serverUrl, authHeaders, { city: defaultCity, q: debounced }, ac.signal)
+    ]).then(([gRes, mRes, eRes, cRes]) => {
+      if (ac.signal.aborted) return;
+      const gItems = gRes.status === 'fulfilled' ? gRes.value.items : [];
+      const mItems = mRes.status === 'fulfilled'
+        ? mRes.value.items
+        : fallbackMaterials.map(normalizeMaterial).filter(m => matchesLocalSearch(m, debounced)).slice(0, 6);
+      const eqPool = eRes.status === 'fulfilled' ? eRes.value.items : fallbackEquipment.map(normalizeEquipment);
+      const eItems = eqPool.filter(eq => matchesLocalSearch(eq, debounced)).slice(0, 6);
+      const cItems = cRes.status === 'fulfilled' ? cRes.value.items.slice(0, 4) : [];
+      const anyCached = [gRes, mRes, eRes, cRes].some(r => r.status === 'fulfilled' && r.value.cached);
+      setWorldLive({ status: 'ready', items: gItems, mats: mItems, equip: eItems, crew: cItems, error: null, cached: anyCached });
+    });
     return () => ac.abort();
-  }, [tab, debounced, reloadKey, serverUrl, authHeaders]);
+  }, [tab, debounced, reloadKey, serverUrl, authHeaders, defaultCity, fallbackMaterials, fallbackEquipment]);
 
   const worldMarketplaces = useMemo(() => marketplacesFor(worldRegions), [worldRegions]);
 
@@ -232,25 +253,41 @@ export default function MarketplaceView({
         })}
       </div>
 
-      {/* Search */}
+      {/* Search (Android WebView IME-safe: syncs onChange + onInput + onCompositionEnd + reads ref on Submit) */}
       <form
         className="qz-search"
         style={{ marginTop: 'var(--sp-3)' }}
-        onSubmit={(e) => { e.preventDefault(); setDebounced(query.trim()); }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const live = (searchInputRef.current ? searchInputRef.current.value : query).trim();
+          setQuery(live);
+          setDebounced(live);
+          if (searchInputRef.current) searchInputRef.current.blur();
+        }}
       >
         <Search size={18} aria-hidden="true" />
         <input
-          type="search"
+          ref={searchInputRef}
+          type="text"
+          inputMode="search"
           enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
           aria-label="Поиск"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onInput={(e) => setQuery(e.currentTarget.value)}
+          onCompositionEnd={(e) => {
+            const v = e.currentTarget.value;
+            setQuery(v);
+            setDebounced(v.trim());
+          }}
           placeholder={PLACEHOLDER[tab]}
         />
         {query && (
           <button
             type="button"
-            onClick={() => { setQuery(''); setDebounced(''); }}
+            onClick={() => { setQuery(''); setDebounced(''); searchInputRef.current?.focus(); }}
             aria-label="Очистить поиск"
             className="qz-iconbtn"
             style={{ width: 32, height: 32 }}
@@ -260,7 +297,7 @@ export default function MarketplaceView({
         )}
         <button
           type="submit"
-          className="qz-btn is-sm"
+          className="qz-btn is-primary is-sm"
           style={{ padding: '0 10px', minHeight: 30, fontSize: 12, flexShrink: 0 }}
         >
           Найти
@@ -530,80 +567,128 @@ export default function MarketplaceView({
         </div>
       )}
 
-      {/* Global Search across 47 marketplaces */}
+      {/* Unified Global Search (QazGost + Live Stores + 47 Marketplaces) */}
       {tab === 'world' && (
         <div style={{ display: 'grid', gap: 10 }}>
-          {/* Delivery City + Regions */}
-          <div className="qz-card" style={{ padding: '10px 12px', display: 'grid', gap: 8 }}>
-            <div className="qz-row" style={{ justifyContent: 'space-between', gap: 8 }}>
-              <span className="qz-xs qz-muted" style={{ fontWeight: 650 }}>Город доставки для расчёта сроков:</span>
-              <select
-                aria-label="Город доставки"
-                value={worldCityId}
-                onChange={(e) => setWorldCityId(e.target.value)}
-                className="qz-input"
-                style={{ width: 'auto', minHeight: 34, padding: '4px 10px', fontSize: 12.5 }}
-              >
-                {DELIVERY_CITIES.map(c => <option key={c.id} value={c.id}>{c.flag} {c.name}</option>)}
-              </select>
-            </div>
-            <div className="qz-chips" role="group" aria-label="Страны и регионы" style={{ margin: 0 }}>
-              <button
-                type="button"
-                className={`qz-chip${worldRegions.length === 0 ? ' is-active' : ''}`}
-                onClick={() => setWorldRegions([])}
-                style={{ padding: '4px 10px', minHeight: 30, fontSize: 12 }}
-              >
-                🌍 Все ({MARKETPLACES.length})
-              </button>
-              {REGIONS.map(([id, label, flag]) => {
-                const on = worldRegions.includes(id);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`qz-chip${on ? ' is-active' : ''}`}
-                    onClick={() => setWorldRegions(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])}
-                    style={{ padding: '4px 10px', minHeight: 30, fontSize: 12 }}
-                  >
-                    {flag} {label}
-                  </button>
-                );
-              })}
-            </div>
+          {/* Compact City + Regions Filter Strip */}
+          <div className="qz-chips" role="group" aria-label="Город и страны доставки" style={{ margin: 0, alignItems: 'center' }}>
+            <select
+              aria-label="Город доставки"
+              value={worldCityId}
+              onChange={(e) => setWorldCityId(e.target.value)}
+              className="qz-chip"
+              style={{ padding: '4px 10px', minHeight: 30, fontSize: 12, fontWeight: 650 }}
+            >
+              {DELIVERY_CITIES.map(c => <option key={c.id} value={c.id}>{c.flag} {c.name}</option>)}
+            </select>
+            <button
+              type="button"
+              className={`qz-chip${worldRegions.length === 0 ? ' is-active' : ''}`}
+              onClick={() => setWorldRegions([])}
+              style={{ padding: '4px 10px', minHeight: 30, fontSize: 12 }}
+            >
+              🌍 Все ({MARKETPLACES.length})
+            </button>
+            {REGIONS.map(([id, label, flag]) => {
+              const on = worldRegions.includes(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`qz-chip${on ? ' is-active' : ''}`}
+                  onClick={() => setWorldRegions(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])}
+                  style={{ padding: '4px 10px', minHeight: 30, fontSize: 12 }}
+                >
+                  {flag} {label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Popular quick queries */}
-          {debounced.length < 2 && (
+          {/* Popular quick queries (hidden immediately as soon as user starts typing) */}
+          {!query.trim() && (
             <div className="qz-card" style={{ padding: '10px 12px' }}>
-              <div className="qz-xs qz-muted" style={{ marginBottom: 8, fontWeight: 650 }}>Быстрый поиск по 47 площадкам мира:</div>
+              <div className="qz-xs qz-muted" style={{ marginBottom: 8, fontWeight: 650 }}>Быстрый глобальный поиск (материалы, техника, {MARKETPLACES.length} площадок):</div>
               <div className="qz-row" style={{ flexWrap: 'wrap', gap: 6 }}>
-                {MATERIAL_QUERIES.slice(0, 10).map(m => (
+                {['кран', 'цемент', 'арматура', 'экскаватор', 'перфоратор', 'смеситель', 'керамогранит', 'дверная ручка'].map(term => (
                   <button
-                    key={m.id}
+                    key={term}
                     type="button"
                     className="qz-chip"
-                    onClick={() => { setQuery(m.ru); setDebounced(m.ru); }}
+                    onClick={() => { setQuery(term); setDebounced(term); }}
                     style={{ padding: '5px 10px', minHeight: 30, fontSize: 12 }}
                   >
-                    {m.ru}
+                    {term}
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Live global catalog cards */}
-          {debounced.length >= 2 && worldLive.status === 'loading' && <SkeletonList count={2} height={96} />}
+          {/* Loading */}
+          {debounced.length >= 2 && worldLive.status === 'loading' && (
+            <>
+              <div className="qz-xs qz-faint">Ищем «{debounced}» по базе QazGost и мировым площадкам…</div>
+              <SkeletonList count={2} height={84} />
+            </>
+          )}
+
+          {/* 1. Matching Equipment from QazGost */}
+          {debounced.length >= 2 && worldLive.equip.length > 0 && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <div className="qz-xs qz-faint">🏗️ Спецтехника QazGost ({worldLive.equip.length}):</div>
+              {worldLive.equip.map(eq => (
+                <div key={eq.id} className="qz-card" style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer' }} onClick={() => setDetail({ kind: 'equipment', item: eq })}>
+                  {eq.image ? (
+                    <img src={eq.image} alt="" loading="lazy" onError={(e) => { e.currentTarget.src = eqIcon(eq.categoryIcon); }} style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
+                  ) : (
+                    <IconBox src={eqIcon(eq.categoryIcon)} size={48} />
+                  )}
+                  <div className="qz-grow" style={{ minWidth: 0 }}>
+                    <div className="qz-h3" style={{ fontSize: 13.5, lineHeight: 1.25 }}>{eq.name}</div>
+                    <div className="qz-xs qz-faint">{eq.categoryLabel}{eq.city ? ` · ${eq.city}` : ''}</div>
+                    {eq.pricePerDay > 0 && <div className="qz-amount" style={{ fontSize: 13.5, marginTop: 2 }}>{formatPrice(eq.pricePerDay, currency)} / смена</div>}
+                  </div>
+                  {telHref(eq.ownerPhone) ? (
+                    <a className="qz-btn is-ok is-sm" href={telHref(eq.ownerPhone)} onClick={(e) => e.stopPropagation()}><Phone size={14} /></a>
+                  ) : onAddItem && (
+                    <button type="button" className="qz-btn is-sm" onClick={(e) => { e.stopPropagation(); handleAdd(eq); }}>{addLabel}</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* 2. Matching Materials from QazGost PriceDB */}
+          {debounced.length >= 2 && worldLive.mats.length > 0 && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <div className="qz-xs qz-faint">📦 Материалы из базы QazGost ({worldLive.mats.length}):</div>
+              {worldLive.mats.map(item => (
+                <div key={item.id} className="qz-card" style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer' }} onClick={() => setDetail({ kind: 'material', item })}>
+                  <IconBox src={matIcon(item.categoryIcon)} size={44} />
+                  <div className="qz-grow" style={{ minWidth: 0 }}>
+                    <div className="qz-h3" style={{ fontSize: 13.5, lineHeight: 1.25 }}>{item.name}</div>
+                    <div className="qz-xs qz-faint">{item.category}</div>
+                    <div className="qz-amount" style={{ fontSize: 13.5, marginTop: 2 }}>{formatPrice(item.price, currency)} за {item.unit}</div>
+                  </div>
+                  {onAddItem && (
+                    <button type="button" className="qz-btn is-sm" onClick={(e) => { e.stopPropagation(); handleAdd(item); }}><Plus size={14} /> {addLabel}</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* 3. Live global catalog cards (/api/v1/marketplace/global-search) */}
           {debounced.length >= 2 && worldLive.items.length > 0 && (
             <div style={{ display: 'grid', gap: 8 }}>
-              <div className="qz-xs qz-faint">Живые товары с ценами ({worldLive.items.length}):</div>
+              <div className="qz-xs qz-faint">🌐 Живые товары с мировых площадок ({worldLive.items.length}):</div>
               {worldLive.items.map(p => (
                 <div key={p.id} className="qz-card" style={{ padding: 'var(--sp-3)', display: 'flex', gap: 12, alignItems: 'center' }}>
                   {p.image ? (
-                    <img src={p.image} alt="" loading="lazy" style={{ width: 56, height: 56, borderRadius: 10, objectFit: 'contain', background: '#fff', padding: 4, flexShrink: 0 }} />
+                    <img src={p.image} alt="" loading="lazy" style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'contain', background: '#fff', padding: 4, flexShrink: 0 }} />
                   ) : (
-                    <IconBox src={worldIcon} size={56} />
+                    <IconBox src={worldIcon} size={52} />
                   )}
                   <div className="qz-grow" style={{ minWidth: 0 }}>
                     <div className="qz-h3" style={{ fontSize: 13.5, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{p.title}</div>
@@ -623,9 +708,26 @@ export default function MarketplaceView({
             </div>
           )}
 
-          {/* Direct marketplace links across 47 global stores */}
+          {/* 4. Matching Contractors */}
+          {debounced.length >= 2 && worldLive.crew.length > 0 && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <div className="qz-xs qz-faint">👷 Бригады ({worldLive.crew.length}):</div>
+              {worldLive.crew.map(c => (
+                <div key={c.id} className="qz-card" style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}>
+                  <IconBox src={roleIcon} size={42} />
+                  <div className="qz-grow" style={{ minWidth: 0 }}>
+                    <div className="qz-h3" style={{ fontSize: 13.5 }}>{c.name}</div>
+                    <div className="qz-xs qz-faint">{[c.city, c.foreman].filter(Boolean).join(' · ')}</div>
+                  </div>
+                  {telHref(c.phone) && <a className="qz-btn is-ok is-sm" href={telHref(c.phone)}><Phone size={14} /> Позвонить</a>}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* 5. Direct marketplace links across 47 global stores */}
           <div className="qz-xs qz-faint" style={{ marginTop: 2 }}>
-            Прямой поиск по площадкам ({worldMarketplaces.length}): {debounced ? `запрос «${debounced}»` : 'введите товар сверху или выберите площадку'}
+            🌍 Прямой поиск по {worldMarketplaces.length} площадкам: {debounced ? `запрос «${debounced}»` : 'введите товар сверху или выберите площадку'}
           </div>
           <div style={{ display: 'grid', gap: 8 }}>
             {worldMarketplaces.map(mp => {
