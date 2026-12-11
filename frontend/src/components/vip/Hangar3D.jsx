@@ -504,26 +504,32 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     }
     // ряд ковшей с материалом вдоль эстакады конвейера
     for (let i = 0; i < P.ladles.n; i++) ladle(mx(P.ladles.x + i * P.ladles.gap), 0.4, mz(P.ladles.z), i > 0);
-    // тележки с ковшами на рельсах под площадкой грохота; над каждой — зонт аспирации; тянут лебёдки тросом
+    // тележки с ковшами под площадкой грохота (по фото): у каждой своя пара рельсов поперёк цеха — от зонта у стены
+    // к середине; на конце пути — лебёдка, она тянет тележку тросом через блок на полу. Всё стоит на бетонной подушке.
     {
-      const C = P.carts, cz = mz(C.z), cy = 0.4 + floorRise(C.from + 1, C.z), x0 = mx(C.from), x1 = mx(C.to);
-      for (const dz of [-0.9, 0.9]) plant.add(box(x1 - x0, 0.14, 0.1, darkMat, (x0 + x1) / 2, cy + 0.07, cz + dz));
+      const C = P.carts, cz = mz(C.z), oz = mz(C.out), xs = C.at.map(mx);
+      const base = 0.4 + floorRise(C.at[0], C.z), pad = 0.3, cy = base + pad;
+      const px0 = Math.min(...xs) - 2.4, px1 = Math.max(...xs) + 2.0, pz0 = oz - 3.2, pz1 = cz + 1.8;
+      plant.add(box(px1 - px0, pad, pz1 - pz0, concMat, (px0 + px1) / 2, base + pad / 2, (pz0 + pz1) / 2)); // бетонная подушка
+      const padEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(px1 - px0, pad, pz1 - pz0)), new THREE.LineBasicMaterial({ color: 0x94a3b8 }));
+      padEdge.position.set((px0 + px1) / 2, base + pad / 2, (pz0 + pz1) / 2); plant.add(padEdge);
       const y1 = 0.4 + floorRise(P.screen.x + 1, P.screen.z + 1) + P.screen.levels[0];
-      for (const at of C.at) {
-        const x = mx(at);
-        plant.add(box(2.6, 0.35, 2.3, whiteMat, x, cy + 0.42, cz));
-        for (const dx of [-0.9, 0.9]) for (const dz of [-0.9, 0.9]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12), darkMat); wh.rotation.x = Math.PI / 2; wh.position.set(x + dx, cy + 0.24, cz + dz); plant.add(wh); }
+      for (const x of xs) {
+        for (const dx of [-0.76, 0.76]) plant.add(box(0.1, 0.14, cz + 1.4 - (oz + 1.2), darkMat, x + dx, cy + 0.07, (cz + 1.4 + oz + 1.2) / 2)); // рельсы
+        plant.add(box(2.3, 0.35, 2.6, whiteMat, x, cy + 0.42, cz)); // тележка под зонтом
+        for (const dx of [-0.76, 0.76]) for (const dz of [-0.9, 0.9]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12), darkMat); wh.rotation.z = Math.PI / 2; wh.position.set(x + dx, cy + 0.24, cz + dz); plant.add(wh); }
         ladle(x, cy + 0.6, cz, false);
         plant.add(pyramid(0.45, 1.9, 1.2, plantMat, x, y1 - 1.0, cz)); // зонт над ковшом
         plant.add(tube(V(x, y1 - 0.4, cz), V(x, y1 + 0.2, cz), 0.25, binMat));
-      }
-      for (let i = 0; i < 3; i++) { // лебёдки: барабан, редуктор и красный тормоз на синей раме
-        const wx = x0 + 0.6 + i * 3.2, wz = cz - 4.2;
-        plant.add(box(2.6, 0.2, 1.3, blueMat, wx, cy + 0.1, wz));
-        const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.0, 16), blueMat); dr.rotation.x = Math.PI / 2; dr.position.set(wx - 0.6, cy + 0.75, wz); plant.add(dr);
-        plant.add(box(0.9, 0.9, 1.1, blueMat, wx + 0.5, cy + 0.65, wz));
-        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10), redMat); br.position.set(wx + 1.15, cy + 0.6, wz + 0.4); plant.add(br);
-        plant.add(beam(V(wx - 0.6, cy + 0.5, wz + 0.6), V(mx(C.at[i]) - 1.3, cy + 0.5, cz), 0.04, darkMat)); // трос к тележке
+        // лебёдка на конце пути: рама, барабан поперёк пути, редуктор, красный тормоз
+        const wz = oz;
+        plant.add(box(1.5, 0.2, 2.4, blueMat, x, cy + 0.1, wz));
+        const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.1, 16), blueMat); dr.rotation.z = Math.PI / 2; dr.position.set(x, cy + 0.75, wz + 0.5); plant.add(dr);
+        plant.add(box(1.1, 0.9, 0.9, blueMat, x, cy + 0.65, wz - 0.6));
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10), redMat); br.position.set(x + 0.75, cy + 0.6, wz - 0.4); plant.add(br);
+        plant.add(box(0.6, 1.2, 0.4, redMat, x + 1.6, cy + 0.6, wz - 0.4)); // пульт
+        const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.14, 14), yellowMat); sh.rotation.z = Math.PI / 2; sh.position.set(x, cy + 0.35, wz + 1.6); plant.add(sh); // блок на полу
+        plant.add(beam(V(x, cy + 0.75, wz + 0.5), V(x, cy + 0.5, cz - 1.3), 0.04, darkMat)); // трос к тележке
       }
     }
     // четыре места фасовки в биг-бэги под этажеркой: портал, рукав, роликовый стол, шкаф управления, жёлтое ограждение
