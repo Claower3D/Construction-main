@@ -72,6 +72,35 @@ const MAT_CATEGORY_RULES = [
   [/wood|timber|lumber|доск|брус|фанера|осб|osb/i, 'roofing', 'Пиломатериалы']
 ];
 
+const CATEGORY_PHOTO_RULES = [
+  [/jbi|кольц|люк|плит/, 'zhbi'],
+  [/mix|plaster|screed|putty|cement|цемент|смес|штукатур|шпакл/, 'cement'],
+  [/brick|block|masonry|кирпич|газоблок|пеноблок/, 'blocks'],
+  [/metal|rebar|steel|weld|арматур|швеллер/, 'metal'],
+  [/aggregat|bulk|concrete|щеб|песок|грав|бетон|бутов/, 'bulk'],
+  [/insulat|waterproof|soundproof|утепл|минват/, 'insulation'],
+  [/roof|facade|кровл|профлист|фасад/, 'roofing'],
+  [/drywall|ceiling|гипсокартон|гкл/, 'drywall'],
+  [/cable|electr|light|earthing|кабел|провод|электр/, 'electric_cables'],
+  [/switch|lowvolt|low_volt|smart|розет|выключат/, 'electric_switches'],
+  [/sewe|drain|канализац|септик/, 'sewer'],
+  [/water|насос|водоснаб|пнд/, 'water'],
+  [/plumb|sanit|pipe|piping|сантех|труб|смесител|кран/, 'plumbing'],
+  [/heat|radiat|warmfloor|chimney|fireplace|отопл|радиатор/, 'heating'],
+  [/tool|consumab|инструмент|перфоратор/, 'tools'],
+  [/fasten|metiz|fixing|крепёж|саморез|болт/, 'fasteners'],
+  [/paint|wood_protect|краск|грунт|лак/, 'paint'],
+  [/floor|tile|tiling|плитк|ламинат|керамогранит/, 'flooring']
+];
+
+export function resolveMaterialPhoto(rawCategory = '', name = '') {
+  const hay = `${String(rawCategory || '').toLowerCase()} ${String(name || '').toLowerCase()}`;
+  for (const [re, img] of CATEGORY_PHOTO_RULES) {
+    if (re.test(hay)) return `images/products/${img}.jpg`;
+  }
+  return '';
+}
+
 export function resolveMaterialCategory(rawCategory = '', name = '') {
   const raw = String(rawCategory || '').trim();
   const hay = `${raw} ${name || ''}`;
@@ -199,16 +228,27 @@ export function normalizeEquipment(e) {
   };
 }
 
+function sortMaterialsList(items, sort = '') {
+  if (!sort || !Array.isArray(items)) return items;
+  const copy = [...items];
+  if (sort === 'price_asc') copy.sort((a, b) => num(a.price) - num(b.price));
+  else if (sort === 'price_desc') copy.sort((a, b) => num(b.price) - num(a.price));
+  else if (sort === 'name') copy.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ru'));
+  return copy;
+}
+
 export function normalizeMaterial(m) {
   const cat = resolveMaterialCategory(m.category, m.name || m.title);
+  const title = m.name || m.title || 'Материал';
   return {
-    id: String(m.code || m.id || m.name),
+    id: String(m.code || m.id || title),
     code: m.code || '',
-    name: m.name || m.title || 'Материал',
+    name: title,
     unit: m.unit || 'шт',
     price: num(m.price),
     category: cat.label,
     categoryIcon: cat.icon,
+    photo: m.photo || resolveMaterialPhoto(m.category, title),
     rawCategory: m.category || ''
   };
 }
@@ -229,10 +269,11 @@ export async function fetchEquipment(serverUrl, headers, signal) {
   }
 }
 
-export async function fetchMaterials(serverUrl, headers, query = '', signal, limit = 24, categoryApi = '') {
+export async function fetchMaterials(serverUrl, headers, query = '', signal, limit = 24, categoryApi = '', sort = '') {
   const qs = new URLSearchParams({ type: 'material', q: query || '', limit: String(limit), unique: '1' });
   if (categoryApi) qs.set('category', categoryApi);
-  const cacheKey = `materials:${categoryApi || 'all'}:${query || ''}`;
+  if (sort) qs.set('sort', sort);
+  const cacheKey = `materials:${categoryApi || 'all'}:${sort || 'popular'}:${query || ''}`;
   try {
     const data = await getJson(`${cleanServerUrl(serverUrl)}/api/v1/prices?${qs.toString()}`, headers, signal);
     const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
@@ -241,7 +282,7 @@ export async function fetchMaterials(serverUrl, headers, query = '', signal, lim
     const filtered = typeof data?.filtered === 'number' ? data.filtered : items.length;
     writeCache(cacheKey, { items, total, filtered });
     mergeMaterialsPool(items);
-    if (!query && !categoryApi) writeCache('materials:fallback_all', { items, total, filtered });
+    if (!query && !categoryApi && !sort) writeCache('materials:fallback_all', { items, total, filtered });
     return { items, total, filtered, cached: false };
   } catch (e) {
     if (e.aborted) throw e;
@@ -253,7 +294,8 @@ export async function fetchMaterials(serverUrl, headers, query = '', signal, lim
     if (Array.isArray(pool) && pool.length) {
       const catObj = categoryApi ? MATERIAL_CATEGORIES.find(c => c.api === categoryApi) : null;
       const filteredPool = pool.filter(it => (!catObj || it.category === catObj.label || String(it.rawCategory || '').toLowerCase().includes(categoryApi)) && matchesLocalSearch(it, query));
-      return { items: filteredPool.slice(0, limit), total: pool.length, filtered: filteredPool.length, cached: true, error: e.message };
+      const sortedPool = sortMaterialsList(filteredPool, sort);
+      return { items: sortedPool.slice(0, limit), total: pool.length, filtered: filteredPool.length, cached: true, error: e.message };
     }
     throw e;
   }

@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Search, Plus, Check, Phone, Star, RefreshCw, AlertTriangle, MapPin, X, Users, ChevronDown, ChevronUp, Package, ExternalLink, Globe } from 'lucide-react';
+import {
+  Search, Plus, Check, Phone, Star, RefreshCw, AlertTriangle, MapPin, X, Users,
+  ChevronDown, ChevronUp, Package, ExternalLink, Globe, ShoppingCart, Trash2, ArrowUpRight, ArrowRight
+} from 'lucide-react';
 import {
   fetchEquipment, fetchMaterials, fetchContractors, fetchGlobalSearch, formatPrice, telHref,
   normalizeMaterial, normalizeEquipment, matchesLocalSearch,
@@ -11,15 +14,33 @@ import {
   searchUrl, marketplacesFor, estimateDelivery
 } from '@world-marketplaces';
 import { EmptyState, SkeletonList } from './ui/kit';
+import './MarketplaceCards.css';
 
 // Shared marketplace screen across mobile-customer, mobile-executor and mobile-engineer.
-// Uses 3D .webp icons bundled into public/ and supports offline caching, multicurrency and global search across 47 marketplaces.
+// Uses 3D .webp icons + website category photos bundled into public/, persisted cart with checkboxes, multicurrency and global search across 47 marketplaces.
 
 const BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || './';
 const matIcon = (name) => `${BASE}material-icons/${name || 'all'}.webp`;
 const eqIcon = (name) => `${BASE}equipment-icons/${name || 'all'}.webp`;
 const roleIcon = `${BASE}role-icons/executor.webp`;
 const worldIcon = `${BASE}vip-icons/inspect.webp`;
+const CART_STORAGE_KEY = 'qazgost_market_cart';
+
+function readStoredCart() {
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredCart(items) {
+  try {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+  } catch { /* ignore */ }
+}
 
 const TABS = [
   { id: 'materials', label: 'Материалы', img: matIcon('all') },
@@ -80,9 +101,15 @@ export default function MarketplaceView({
   const [reloadKey, setReloadKey] = useState(0);
   const [category, setCategory] = useState('all');
   const [showAllCats, setShowAllCats] = useState(false);
+  const [sort, setSort] = useState('');
   const [currency, setCurrencyState] = useState(getStoredCurrency);
   const [detail, setDetail] = useState(null); // { kind: 'material'|'equipment', item }
   const [addedIds, setAddedIds] = useState(() => new Set());
+  const [qtyById, setQtyById] = useState({});
+  const [brokenPhotos, setBrokenPhotos] = useState({});
+  const [cart, setCart] = useState(readStoredCart);
+  const [showCart, setShowCart] = useState(false);
+  const [copiedNotice, setCopiedNotice] = useState(false);
   const timersRef = useRef([]);
 
   const [materials, setMaterials] = useState({ status: 'idle', items: [], total: 0, filtered: 0, error: null, demo: false, cached: false });
@@ -123,12 +150,14 @@ export default function MarketplaceView({
 
   const selectedMatCat = useMemo(() => MATERIAL_CATEGORIES.find(c => c.id === category) || MATERIAL_CATEGORIES[0], [category]);
 
-  // Materials: server-side search + category filter + offline cache fallback
+  useEffect(() => { writeStoredCart(cart); }, [cart]);
+
+  // Materials: server-side search + category filter + sort + offline cache fallback
   useEffect(() => {
     if (tab !== 'materials') return undefined;
     const ac = new AbortController();
     setMaterials(prev => ({ ...prev, status: 'loading', error: null }));
-    fetchMaterials(serverUrl, authHeaders, debounced, ac.signal, 24, selectedMatCat.api)
+    fetchMaterials(serverUrl, authHeaders, debounced, ac.signal, 24, selectedMatCat.api, sort)
       .then(({ items, total, filtered, cached }) => setMaterials({ status: 'ready', items, total, filtered: filtered ?? items.length, error: null, demo: false, cached: !!cached }))
       .catch(err => {
         if (err.aborted) return;
@@ -136,9 +165,9 @@ export default function MarketplaceView({
         setMaterials({ status: 'error', items, total: items.length, filtered: items.length, error: err.message, demo: true, cached: false });
       });
     return () => ac.abort();
-  }, [tab, debounced, selectedMatCat.api, reloadKey, serverUrl, authHeaders, fallbackMaterials]);
+  }, [tab, debounced, selectedMatCat.api, sort, reloadKey, serverUrl, authHeaders, fallbackMaterials]);
 
-  // Equipment: whole list with offline cache fallback, filtered on the device
+  // Equipment: whole list with offline cache fallback, filtered & sorted on the device
   useEffect(() => {
     if (tab !== 'equipment') return undefined;
     const ac = new AbortController();
@@ -201,21 +230,99 @@ export default function MarketplaceView({
 
   const visible = useMemo(() => {
     if (tab === 'materials' || tab === 'contractors') return source.items;
-    return source.items.filter(it => {
+    const filtered = source.items.filter(it => {
       if (category !== 'all' && it.category !== category) return false;
       if (debounced && !matchesLocalSearch(it, debounced)) return false;
       return true;
     });
-  }, [source.items, category, debounced, tab]);
+    if (tab === 'equipment' && sort) {
+      const priceOf = (eq) => (eq.pricePerHour > 0 ? eq.pricePerHour : eq.pricePerDay) || 0;
+      const sorted = [...filtered];
+      if (sort === 'price_asc') sorted.sort((a, b) => priceOf(a) - priceOf(b));
+      else if (sort === 'price_desc') sorted.sort((a, b) => priceOf(b) - priceOf(a));
+      else if (sort === 'name') sorted.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ru'));
+      return sorted;
+    }
+    return filtered;
+  }, [source.items, category, debounced, tab, sort]);
 
-  const handleAdd = useCallback((item) => {
+  const getCardQty = useCallback((id) => Math.max(1, qtyById[id] || 1), [qtyById]);
+  const stepCardQty = useCallback((id, delta) => {
+    setQtyById(prev => ({ ...prev, [id]: Math.max(1, Math.min(999, (prev[id] || 1) + delta)) }));
+  }, []);
+
+  const addToCart = useCallback((kind, item, qtyOverride) => {
+    const qty = Math.max(1, qtyOverride || qtyById[item.id] || 1);
+    const price = kind === 'equipment'
+      ? ((item.pricePerDay > 0 ? item.pricePerDay : item.pricePerHour) || 0)
+      : (item.price || 0);
+    const unit = kind === 'equipment'
+      ? (item.pricePerDay > 0 ? 'смена' : 'час')
+      : (item.unit || 'шт');
+    setCart(prev => {
+      const idx = prev.findIndex(x => x.id === item.id && x.kind === kind);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], qty: next[idx].qty + qty, selected: true };
+        return next;
+      }
+      return [...prev, {
+        id: item.id,
+        kind,
+        name: item.name,
+        category: item.categoryLabel || item.category || '',
+        categoryIcon: item.categoryIcon || 'all',
+        photo: item.photo || item.image || '',
+        unit,
+        price,
+        qty,
+        selected: true
+      }];
+    });
     setAddedIds(prev => new Set(prev).add(item.id));
-    if (onAddItem) onAddItem({ ...item, title: item.name });
     const t = setTimeout(() => {
       setAddedIds(prev => { const next = new Set(prev); next.delete(item.id); return next; });
-    }, 1500);
+    }, 1400);
     timersRef.current.push(t);
-  }, [onAddItem]);
+  }, [qtyById]);
+
+  const selectedCartItems = useMemo(() => cart.filter(x => x.selected !== false), [cart]);
+  const selectedCartTotal = useMemo(
+    () => selectedCartItems.reduce((sum, x) => sum + (x.price || 0) * (x.qty || 1), 0),
+    [selectedCartItems]
+  );
+
+  const checkoutSelected = useCallback(() => {
+    if (!selectedCartItems.length) return;
+    const estimateItems = selectedCartItems.map(x => ({
+      name: x.name,
+      unit: x.unit,
+      qty: x.qty,
+      price: x.price,
+      total: Math.round((x.price || 0) * (x.qty || 1))
+    }));
+    const lines = selectedCartItems.map(x => `• ${x.name} — ${x.qty} ${x.unit} × ${formatPrice(x.price, currency)} = ${formatPrice((x.price || 0) * x.qty, currency)}`);
+    const title = selectedCartItems.length === 1
+      ? selectedCartItems[0].name
+      : `Заказ из маркета (${selectedCartItems.length} поз.)`;
+    const description = `Позиции из корзины:\n${lines.join('\n')}\nИтого: ${formatPrice(selectedCartTotal, currency)}`;
+    if (onAddItem) {
+      onAddItem({
+        title,
+        name: title,
+        budget: selectedCartTotal > 0 ? String(Math.round(selectedCartTotal)) : '',
+        description,
+        estimateItems
+      });
+      setCart(prev => prev.filter(x => x.selected === false));
+      setShowCart(false);
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(description).catch(() => {});
+      setCopiedNotice(true);
+      const t = setTimeout(() => setCopiedNotice(false), 1800);
+      timersRef.current.push(t);
+    }
+  }, [selectedCartItems, selectedCartTotal, currency, onAddItem]);
 
   const catList = tab === 'materials'
     ? (showAllCats ? MATERIAL_CATEGORIES : MATERIAL_CATEGORIES.slice(0, 6))
@@ -413,7 +520,22 @@ export default function MarketplaceView({
         />
       )}
 
-      {/* Materials */}
+      {/* Persistent Cart Bar when cart is non-empty */}
+      {cart.length > 0 && tab !== 'contractors' && (
+        <button type="button" className="mkc-cart-bar" onClick={() => setShowCart(true)}>
+          <span className="qz-row" style={{ gap: 8, minWidth: 0 }}>
+            <ShoppingCart size={18} style={{ color: '#fbbf24', flexShrink: 0 }} />
+            <span style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              Корзина ({cart.length}) · {formatPrice(selectedCartTotal, currency)}
+            </span>
+          </span>
+          <span style={{ fontSize: 12, fontWeight: 750, color: '#fde68a', whiteSpace: 'nowrap' }}>
+            Выбрать ({selectedCartItems.length}) →
+          </span>
+        </button>
+      )}
+
+      {/* Materials — 2-column website-style cards */}
       {tab === 'materials' && visible.length > 0 && (
         <>
           {debounced.length >= 2 && (
@@ -435,48 +557,106 @@ export default function MarketplaceView({
               </span>
             </button>
           )}
-          {!materials.demo && (
-            <div className="qz-xs qz-faint" style={{ margin: '0 0 6px' }}>
-              {(debounced || category !== 'all')
-                ? (materials.filtered > visible.length
-                  ? `Найдено ${materials.filtered.toLocaleString('ru-RU')} (показано ${visible.length})`
-                  : `Найдено: ${visible.length}`)
-                : (materials.total > visible.length
-                  ? `Показано ${visible.length} из ${materials.total.toLocaleString('ru-RU')}. Уточните поиск или категорию.`
-                  : `Показано: ${visible.length}`)}
-            </div>
-          )}
-          <div style={{ display: 'grid', gap: 8 }}>
+          <div className="mkc-toolbar">
+            {!materials.demo && (
+              <div className="qz-xs qz-faint">
+                {(debounced || category !== 'all')
+                  ? (materials.filtered > visible.length
+                    ? `Найдено ${materials.filtered.toLocaleString('ru-RU')} (пок. ${visible.length})`
+                    : `Найдено: ${visible.length}`)
+                  : (materials.total > visible.length
+                    ? `Показано ${visible.length} из ${materials.total.toLocaleString('ru-RU')}`
+                    : `Показано: ${visible.length}`)}
+              </div>
+            )}
+            <label className="mkc-sort-wrap">
+              <span className="qz-xs qz-faint">Сортировка:</span>
+              <select
+                aria-label="Сортировка материалов"
+                className="mkc-sort-select"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="">По популярности</option>
+                <option value="price_asc">Сначала дешевле</option>
+                <option value="price_desc">Сначала дороже</option>
+                <option value="name">По названию</option>
+              </select>
+            </label>
+          </div>
+          <div className="mkc-grid">
             {visible.map(item => {
               const added = addedIds.has(item.id);
+              const qty = getCardQty(item.id);
+              const hasPhoto = Boolean(item.photo) && !brokenPhotos[item.id];
               return (
                 <div
                   key={item.id}
-                  className="qz-card"
-                  style={{ padding: 'var(--sp-3)', display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer' }}
+                  className="mkc-card"
                   onClick={() => setDetail({ kind: 'material', item })}
                 >
-                  <IconBox src={matIcon(item.categoryIcon)} size={48} />
-                  <div className="qz-grow" style={{ minWidth: 0 }}>
-                    <div className="qz-row" style={{ alignItems: 'flex-start', gap: 6 }}>
-                      <span className="qz-h3" style={{ lineHeight: 1.28, overflowWrap: 'anywhere' }}>{item.name}</span>
-                      {materials.demo && <DemoTag />}
+                  <div className="mkc-banner">
+                    {hasPhoto ? (
+                      <img
+                        className="mkc-photo"
+                        src={`${BASE}${item.photo}`}
+                        alt=""
+                        loading="lazy"
+                        onError={() => setBrokenPhotos(prev => ({ ...prev, [item.id]: true }))}
+                      />
+                    ) : (
+                      <span className="mkc-unit-pill">Фото нет · {item.unit}</span>
+                    )}
+                    <div className="mkc-banner-scrim" />
+                    <span className="mkc-icon-chip" aria-hidden="true">
+                      <img src={matIcon(item.categoryIcon)} alt="" width={20} height={20} style={{ objectFit: 'contain' }} loading="lazy" />
+                    </span>
+                    <span className="mkc-ref-badge">
+                      {materials.demo ? 'Демо цена' : 'Справочная цена'}
+                    </span>
+                  </div>
+
+                  <div className="mkc-body">
+                    <div className="mkc-title">{item.name}</div>
+                    <div className="mkc-price-box">
+                      <span className="mkc-price-val">{formatPrice(item.price, currency)}</span>
+                      <span className="mkc-price-unit">за {item.unit}</span>
                     </div>
-                    <div className="qz-xs qz-faint" style={{ marginTop: 2 }}>{item.category || 'Стройматериалы'}</div>
-                    <div className="qz-amount" style={{ fontSize: 'var(--fs-md)', marginTop: 4 }}>
-                      {formatPrice(item.price, currency)} <span className="qz-small qz-faint" style={{ fontWeight: 500 }}>за {item.unit}</span>
+
+                    <div className="mkc-controls" onClick={(e) => e.stopPropagation()}>
+                      <div className="mkc-buy-row">
+                        <div className="mkc-stepper" aria-label="Количество">
+                          <button type="button" onClick={() => stepCardQty(item.id, -1)} aria-label="Уменьшить">−</button>
+                          <span>{qty}</span>
+                          <button type="button" onClick={() => stepCardQty(item.id, 1)} aria-label="Увеличить">+</button>
+                        </div>
+                        <button
+                          type="button"
+                          className={`mkc-btn-cart${added ? ' is-ok' : ''}`}
+                          onClick={() => addToCart('material', item, qty)}
+                          aria-label={`В корзину: ${item.name}`}
+                        >
+                          {added ? <Check size={13} /> : <ShoppingCart size={13} />}
+                          <span>{added ? 'Готово' : 'В корзину'}</span>
+                        </button>
+                      </div>
+                      <div className="mkc-foot">
+                        <button type="button" className="mkc-btn-detail" onClick={() => setDetail({ kind: 'material', item })}>
+                          <span>Подробнее</span>
+                          <ArrowRight size={12} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="mkc-btn-ext"
+                          onClick={() => openGlobalSearch(item.name)}
+                          aria-label={`Найти на площадках: ${item.name}`}
+                          title="Найти на 47 площадках"
+                        >
+                          <ArrowUpRight size={14} />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  {onAddItem && (
-                    <button
-                      type="button"
-                      className={`qz-btn is-sm${added ? ' is-ok' : ''}`}
-                      onClick={(e) => { e.stopPropagation(); handleAdd(item); }}
-                      aria-label={`${addLabel}: ${item.name}`}
-                    >
-                      {added ? <Check size={16} /> : <Plus size={16} />} {added ? 'Готово' : addLabel}
-                    </button>
-                  )}
                 </div>
               );
             })}
@@ -484,49 +664,115 @@ export default function MarketplaceView({
         </>
       )}
 
-      {/* Equipment */}
+      {/* Equipment — 2-column website-style cards */}
       {source.status !== 'loading' && tab === 'equipment' && visible.length > 0 && (
-        <div style={{ display: 'grid', gap: 'var(--sp-3)' }}>
-          {visible.map(eq => {
-            const tel = telHref(eq.ownerPhone);
-            const free = /доступ|свобод|available/i.test(eq.status);
-            return (
-              <div key={eq.id} className="qz-card" style={{ padding: 'var(--sp-3)', cursor: 'pointer' }} onClick={() => setDetail({ kind: 'equipment', item: eq })}>
-                <div className="qz-row" style={{ alignItems: 'flex-start', gap: 'var(--sp-3)' }}>
-                  {eq.image && !equipment.demo ? (
-                    <img src={eq.image} alt="" loading="lazy" onError={(e) => { e.currentTarget.src = eqIcon(eq.categoryIcon); }} style={{ width: 60, height: 60, borderRadius: 'var(--r-md)', objectFit: 'cover', flexShrink: 0, background: 'var(--surface-2)' }} />
-                  ) : (
-                    <IconBox src={eqIcon(eq.categoryIcon)} size={60} radius={14} />
-                  )}
-                  <div className="qz-grow" style={{ minWidth: 0 }}>
-                    <div className="qz-row" style={{ alignItems: 'flex-start', gap: 6 }}>
-                      <span className="qz-h3" style={{ lineHeight: 1.25, overflowWrap: 'anywhere' }}>{eq.name}</span>
-                      {equipment.demo && <DemoTag />}
+        <>
+          <div className="mkc-toolbar">
+            <div className="qz-xs qz-faint">Техники: {visible.length}</div>
+            <label className="mkc-sort-wrap">
+              <span className="qz-xs qz-faint">Сортировка:</span>
+              <select
+                aria-label="Сортировка техники"
+                className="mkc-sort-select"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="">По умолчанию</option>
+                <option value="price_asc">Сначала дешевле</option>
+                <option value="price_desc">Сначала дороже</option>
+                <option value="name">По названию</option>
+              </select>
+            </label>
+          </div>
+          <div className="mkc-grid">
+            {visible.map(eq => {
+              const tel = telHref(eq.ownerPhone);
+              const free = /доступ|свобод|available/i.test(eq.status);
+              const added = addedIds.has(eq.id);
+              const qty = getCardQty(eq.id);
+              const hasImg = Boolean(eq.image) && !equipment.demo && !brokenPhotos[`eq_${eq.id}`];
+              const mainPrice = eq.pricePerHour > 0 ? eq.pricePerHour : eq.pricePerDay;
+              const mainUnit = eq.pricePerHour > 0 ? 'час' : 'смену';
+              return (
+                <div key={eq.id} className="mkc-card" onClick={() => setDetail({ kind: 'equipment', item: eq })}>
+                  <div className="mkc-banner">
+                    {hasImg ? (
+                      <img
+                        className="mkc-photo"
+                        src={eq.image}
+                        alt=""
+                        loading="lazy"
+                        onError={() => setBrokenPhotos(prev => ({ ...prev, [`eq_${eq.id}`]: true }))}
+                      />
+                    ) : (
+                      <span className="mkc-unit-pill">{eq.city || 'Спецтехника'}</span>
+                    )}
+                    <div className="mkc-banner-scrim" />
+                    <span className="mkc-icon-chip" aria-hidden="true">
+                      <img src={eqIcon(eq.categoryIcon)} alt="" width={20} height={20} style={{ objectFit: 'contain' }} loading="lazy" />
+                    </span>
+                    <span className="mkc-ref-badge" style={free ? { borderColor: 'rgba(52,211,153,0.45)', color: '#a7f3d0' } : undefined}>
+                      {eq.status || (equipment.demo ? 'Демо' : 'В аренду')}
+                    </span>
+                  </div>
+
+                  <div className="mkc-body">
+                    <div className="mkc-title">{eq.name}</div>
+                    <div className="mkc-price-box">
+                      {mainPrice > 0 ? (
+                        <>
+                          <span className="mkc-price-val">{formatPrice(mainPrice, currency)}</span>
+                          <span className="mkc-price-unit">за {mainUnit}</span>
+                        </>
+                      ) : (
+                        <span className="mkc-price-unit">Цена по запросу</span>
+                      )}
                     </div>
-                    <div className="qz-small qz-muted" style={{ marginTop: 2 }}>{[eq.categoryLabel || eq.category, eq.capacity].filter(Boolean).join(', ')}</div>
-                    <div className="qz-row qz-small" style={{ flexWrap: 'wrap', gap: '2px 10px', marginTop: 4 }}>
-                      {eq.city && <span className="qz-row qz-muted" style={{ gap: 3 }}><MapPin size={13} aria-hidden="true" />{eq.city}</span>}
-                      {eq.plateNumber && <span className="num" style={{ fontWeight: 600 }}>{eq.plateNumber}</span>}
-                      <Rating value={eq.rating} count={eq.reviewsCount} />
+
+                    <div className="mkc-controls" onClick={(e) => e.stopPropagation()}>
+                      <div className="mkc-buy-row">
+                        <div className="mkc-stepper" aria-label="Смен или часов">
+                          <button type="button" onClick={() => stepCardQty(eq.id, -1)} aria-label="Уменьшить">−</button>
+                          <span>{qty}</span>
+                          <button type="button" onClick={() => stepCardQty(eq.id, 1)} aria-label="Увеличить">+</button>
+                        </div>
+                        <button
+                          type="button"
+                          className={`mkc-btn-cart${added ? ' is-ok' : ''}`}
+                          onClick={() => addToCart('equipment', eq, qty)}
+                          aria-label={`В корзину: ${eq.name}`}
+                        >
+                          {added ? <Check size={13} /> : <ShoppingCart size={13} />}
+                          <span>{added ? 'Готово' : 'В корзину'}</span>
+                        </button>
+                      </div>
+                      <div className="mkc-foot">
+                        <button type="button" className="mkc-btn-detail" onClick={() => setDetail({ kind: 'equipment', item: eq })}>
+                          <span>Подробнее</span>
+                          <ArrowRight size={12} aria-hidden="true" />
+                        </button>
+                        {tel && !equipment.demo ? (
+                          <a className="mkc-btn-ext" href={tel} aria-label="Позвонить владельцу" title="Позвонить">
+                            <Phone size={13} />
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            className="mkc-btn-ext"
+                            onClick={() => openGlobalSearch(eq.name)}
+                            aria-label="Найти в мире"
+                          >
+                            <ArrowUpRight size={14} />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    {eq.status && <span className={`qz-status ${free ? 'is-st-done' : 'is-st-attention'}`} style={{ marginTop: 6 }}>{eq.status}</span>}
                   </div>
                 </div>
-                <hr className="qz-divider" />
-                <div className="qz-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                  <div>
-                    {eq.pricePerHour > 0 && <div className="qz-amount" style={{ fontSize: 'var(--fs-md)' }}>{formatPrice(eq.pricePerHour, currency)} <span className="qz-small qz-faint" style={{ fontWeight: 500 }}>в час</span></div>}
-                    {eq.pricePerDay > 0 && <div className="qz-small qz-muted num">{formatPrice(eq.pricePerDay, currency)} за смену</div>}
-                    {eq.ownerName && <div className="qz-xs qz-faint">Владелец: {eq.ownerName}</div>}
-                  </div>
-                  {tel && !equipment.demo
-                    ? <a className="qz-btn is-ok is-sm" href={tel} onClick={(e) => e.stopPropagation()}><Phone size={16} /> Позвонить</a>
-                    : <span className="qz-xs qz-faint">{equipment.demo ? 'В демо нет контактов' : 'Телефон не указан'}</span>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {/* Contractors / brigades */}
@@ -649,11 +895,14 @@ export default function MarketplaceView({
                     <div className="qz-xs qz-faint">{eq.categoryLabel}{eq.city ? ` · ${eq.city}` : ''}</div>
                     {eq.pricePerDay > 0 && <div className="qz-amount" style={{ fontSize: 13.5, marginTop: 2 }}>{formatPrice(eq.pricePerDay, currency)} / смена</div>}
                   </div>
-                  {telHref(eq.ownerPhone) ? (
-                    <a className="qz-btn is-ok is-sm" href={telHref(eq.ownerPhone)} onClick={(e) => e.stopPropagation()}><Phone size={14} /></a>
-                  ) : onAddItem && (
-                    <button type="button" className="qz-btn is-sm" onClick={(e) => { e.stopPropagation(); handleAdd(eq); }}>{addLabel}</button>
-                  )}
+                  <div className="qz-row" style={{ gap: 6, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                    {telHref(eq.ownerPhone) && (
+                      <a className="qz-btn is-ok is-sm" href={telHref(eq.ownerPhone)} aria-label="Позвонить"><Phone size={14} /></a>
+                    )}
+                    <button type="button" className="mkc-btn-cart" style={{ flex: 'none', padding: '0 10px' }} onClick={() => addToCart('equipment', eq, 1)}>
+                      <ShoppingCart size={13} /> В корзину
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -663,19 +912,48 @@ export default function MarketplaceView({
           {debounced.length >= 2 && worldLive.mats.length > 0 && (
             <div style={{ display: 'grid', gap: 8 }}>
               <div className="qz-xs qz-faint">📦 Материалы из базы QazGost ({worldLive.mats.length}):</div>
-              {worldLive.mats.map(item => (
-                <div key={item.id} className="qz-card" style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer' }} onClick={() => setDetail({ kind: 'material', item })}>
-                  <IconBox src={matIcon(item.categoryIcon)} size={44} />
-                  <div className="qz-grow" style={{ minWidth: 0 }}>
-                    <div className="qz-h3" style={{ fontSize: 13.5, lineHeight: 1.25 }}>{item.name}</div>
-                    <div className="qz-xs qz-faint">{item.category}</div>
-                    <div className="qz-amount" style={{ fontSize: 13.5, marginTop: 2 }}>{formatPrice(item.price, currency)} за {item.unit}</div>
-                  </div>
-                  {onAddItem && (
-                    <button type="button" className="qz-btn is-sm" onClick={(e) => { e.stopPropagation(); handleAdd(item); }}><Plus size={14} /> {addLabel}</button>
-                  )}
-                </div>
-              ))}
+              <div className="mkc-grid">
+                {worldLive.mats.map(item => {
+                  const added = addedIds.has(item.id);
+                  const qty = getCardQty(item.id);
+                  const hasPhoto = Boolean(item.photo) && !brokenPhotos[item.id];
+                  return (
+                    <div key={item.id} className="mkc-card" onClick={() => setDetail({ kind: 'material', item })}>
+                      <div className="mkc-banner" style={{ height: 68 }}>
+                        {hasPhoto ? (
+                          <img className="mkc-photo" src={`${BASE}${item.photo}`} alt="" loading="lazy" onError={() => setBrokenPhotos(prev => ({ ...prev, [item.id]: true }))} />
+                        ) : (
+                          <span className="mkc-unit-pill">Фото нет · {item.unit}</span>
+                        )}
+                        <div className="mkc-banner-scrim" />
+                        <span className="mkc-icon-chip" aria-hidden="true">
+                          <img src={matIcon(item.categoryIcon)} alt="" width={18} height={18} style={{ objectFit: 'contain' }} loading="lazy" />
+                        </span>
+                      </div>
+                      <div className="mkc-body">
+                        <div className="mkc-title">{item.name}</div>
+                        <div className="mkc-price-box">
+                          <span className="mkc-price-val">{formatPrice(item.price, currency)}</span>
+                          <span className="mkc-price-unit">за {item.unit}</span>
+                        </div>
+                        <div className="mkc-controls" onClick={(e) => e.stopPropagation()}>
+                          <div className="mkc-buy-row">
+                            <div className="mkc-stepper">
+                              <button type="button" onClick={() => stepCardQty(item.id, -1)} aria-label="Уменьшить">−</button>
+                              <span>{qty}</span>
+                              <button type="button" onClick={() => stepCardQty(item.id, 1)} aria-label="Увеличить">+</button>
+                            </div>
+                            <button type="button" className={`mkc-btn-cart${added ? ' is-ok' : ''}`} onClick={() => addToCart('material', item, qty)}>
+                              {added ? <Check size={13} /> : <ShoppingCart size={13} />}
+                              <span>{added ? 'Готово' : 'В корзину'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -758,10 +1036,17 @@ export default function MarketplaceView({
       {detail && (
         <div className="qz-scrim" onClick={() => setDetail(null)} role="presentation">
           <section className="qz-sheet" role="dialog" aria-modal="true" aria-label={detail.item.name} onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+            {detail.kind === 'material' && detail.item.photo && !brokenPhotos[detail.item.id] && (
+              <div className="mkc-banner" style={{ height: 120, borderRadius: 12, marginBottom: 12 }}>
+                <img className="mkc-photo" src={`${BASE}${detail.item.photo}`} alt="" onError={() => setBrokenPhotos(prev => ({ ...prev, [detail.item.id]: true }))} />
+                <div className="mkc-banner-scrim" />
+                <span className="mkc-ref-badge">Справочная цена</span>
+              </div>
+            )}
             <div className="qz-row" style={{ alignItems: 'flex-start', gap: 12, marginBottom: 12 }}>
               <IconBox
                 src={detail.kind === 'material' ? matIcon(detail.item.categoryIcon) : eqIcon(detail.item.categoryIcon)}
-                size={56}
+                size={52}
               />
               <div className="qz-grow" style={{ minWidth: 0 }}>
                 <h2 className="qz-h2" style={{ fontSize: 17, lineHeight: 1.25 }}>{detail.item.name}</h2>
@@ -772,9 +1057,9 @@ export default function MarketplaceView({
               <button type="button" className="qz-iconbtn" aria-label="Закрыть" onClick={() => setDetail(null)}><X size={20} /></button>
             </div>
             {detail.kind === 'material' ? (
-              <div className="qz-card" style={{ padding: 12, marginBottom: 14 }}>
-                <div className="qz-amount" style={{ fontSize: 20 }}>
-                  {formatPrice(detail.item.price, currency)} <span className="qz-small qz-faint">за {detail.item.unit}</span>
+              <div className="mkc-price-box" style={{ padding: '10px 12px', marginBottom: 14, display: 'block', borderRadius: '0 10px 10px 0' }}>
+                <div className="mkc-price-val" style={{ fontSize: 20 }}>
+                  {formatPrice(detail.item.price, currency)} <span className="mkc-price-unit" style={{ fontSize: 13 }}>за {detail.item.unit}</span>
                 </div>
                 {currency !== 'KZT' && (
                   <div className="qz-xs qz-faint" style={{ marginTop: 4 }}>Базовая цена: {formatPrice(detail.item.price, 'KZT')}</div>
@@ -791,26 +1076,143 @@ export default function MarketplaceView({
                 {detail.item.ownerName && <div className="qz-small">Владелец: {detail.item.ownerName}</div>}
               </div>
             )}
-            <div className="qz-row" style={{ gap: 8, flexWrap: 'wrap' }}>
-              {detail.kind === 'material' && onAddItem && (
-                <button type="button" className="qz-btn is-primary is-block" onClick={() => { handleAdd(detail.item); setDetail(null); }}>
-                  <Plus size={18} /> {addLabel}
+            <div style={{ display: 'grid', gap: 8 }}>
+              <div className="mkc-buy-row" style={{ gap: 8 }}>
+                <div className="mkc-stepper" style={{ height: 42 }}>
+                  <button type="button" style={{ width: 32 }} onClick={() => stepCardQty(detail.item.id, -1)} aria-label="Уменьшить">−</button>
+                  <span style={{ minWidth: 28, fontSize: 14 }}>{getCardQty(detail.item.id)}</span>
+                  <button type="button" style={{ width: 32 }} onClick={() => stepCardQty(detail.item.id, 1)} aria-label="Увеличить">+</button>
+                </div>
+                <button
+                  type="button"
+                  className="mkc-btn-cart"
+                  style={{ height: 42, fontSize: 14 }}
+                  onClick={() => { addToCart(detail.kind, detail.item); setDetail(null); setShowCart(true); }}
+                >
+                  <ShoppingCart size={17} /> Добавить в корзину
                 </button>
-              )}
-              {detail.kind === 'material' && (
-                <button type="button" className="qz-btn is-block" onClick={() => { const t = detail.item.name; setDetail(null); openGlobalSearch(t); }}>
-                  <Globe size={18} /> Найти и заказать на {MARKETPLACES.length} площадках мира
-                </button>
-              )}
+              </div>
               {detail.kind === 'equipment' && telHref(detail.item.ownerPhone) && (
                 <a className="qz-btn is-ok is-block" href={telHref(detail.item.ownerPhone)}><Phone size={18} /> Позвонить владельцу</a>
               )}
-              {detail.kind === 'equipment' && onAddItem && (
-                <button type="button" className="qz-btn is-primary is-block" onClick={() => { handleAdd(detail.item); setDetail(null); }}>
-                  <Plus size={18} /> {addLabel}
-                </button>
-              )}
+              <button type="button" className="qz-btn is-block" onClick={() => { const t = detail.item.name; setDetail(null); openGlobalSearch(t); }}>
+                <Globe size={18} /> Найти и заказать на {MARKETPLACES.length} площадках мира
+              </button>
             </div>
+          </section>
+        </div>
+      )}
+
+      {/* Cart Bottom Sheet with Checkboxes */}
+      {showCart && (
+        <div className="qz-scrim" onClick={() => setShowCart(false)} role="presentation">
+          <section className="qz-sheet" role="dialog" aria-modal="true" aria-label="Корзина маркетплейса" onClick={(e) => e.stopPropagation()} style={{ padding: 18 }}>
+            <div className="qz-row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <div className="qz-row" style={{ gap: 8 }}>
+                <ShoppingCart size={20} style={{ color: '#fbbf24' }} />
+                <h2 className="qz-h2" style={{ fontSize: 18 }}>Корзина ({cart.length})</h2>
+              </div>
+              <div className="qz-row" style={{ gap: 6 }}>
+                {cart.length > 0 && (
+                  <button type="button" className="qz-btn is-sm" onClick={() => { setCart([]); setShowCart(false); }}>
+                    Очистить
+                  </button>
+                )}
+                <button type="button" className="qz-iconbtn" aria-label="Закрыть корзину" onClick={() => setShowCart(false)}><X size={20} /></button>
+              </div>
+            </div>
+
+            {cart.length === 0 ? (
+              <div className="qz-small qz-muted" style={{ padding: '16px 0', textAlign: 'center' }}>
+                Корзина пуста. Добавьте материалы или технику из карточек.
+              </div>
+            ) : (
+              <>
+                <div className="qz-row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+                  <label className="qz-row qz-small" style={{ gap: 8, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      className="mkc-cart-check"
+                      checked={selectedCartItems.length === cart.length && cart.length > 0}
+                      onChange={() => {
+                        const allOn = selectedCartItems.length === cart.length;
+                        setCart(prev => prev.map(x => ({ ...x, selected: !allOn })));
+                      }}
+                    />
+                    <span>Выбрать все ({selectedCartItems.length} из {cart.length})</span>
+                  </label>
+                  <span className="qz-xs qz-faint">Отметьте нужные позиции</span>
+                </div>
+
+                <div style={{ display: 'grid', gap: 8, maxHeight: '46vh', overflowY: 'auto', marginBottom: 14 }}>
+                  {cart.map(row => {
+                    const checked = row.selected !== false;
+                    return (
+                      <div key={`${row.kind}_${row.id}`} className="mkc-cart-row" style={{ opacity: checked ? 1 : 0.6 }}>
+                        <input
+                          type="checkbox"
+                          className="mkc-cart-check"
+                          checked={checked}
+                          aria-label={`Выбрать ${row.name}`}
+                          onChange={() => setCart(prev => prev.map(x => (x.id === row.id && x.kind === row.kind ? { ...x, selected: !checked } : x)))}
+                        />
+                        <IconBox src={row.kind === 'equipment' ? eqIcon(row.categoryIcon) : matIcon(row.categoryIcon)} size={38} radius={10} />
+                        <div className="qz-grow" style={{ minWidth: 0 }}>
+                          <div className="qz-small" style={{ fontWeight: 700, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{row.name}</div>
+                          <div className="qz-xs qz-faint" style={{ marginTop: 2 }}>
+                            {formatPrice(row.price, currency)} за {row.unit}
+                          </div>
+                          <div className="qz-row" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 6, gap: 8 }}>
+                            <div className="mkc-stepper" style={{ height: 28 }}>
+                              <button
+                                type="button"
+                                aria-label="Уменьшить количество"
+                                onClick={() => setCart(prev => prev.map(x => (x.id === row.id && x.kind === row.kind ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}
+                              >−</button>
+                              <span>{row.qty}</span>
+                              <button
+                                type="button"
+                                aria-label="Увеличить количество"
+                                onClick={() => setCart(prev => prev.map(x => (x.id === row.id && x.kind === row.kind ? { ...x, qty: Math.min(999, x.qty + 1) } : x)))}
+                              >+</button>
+                            </div>
+                            <strong className="qz-amount" style={{ fontSize: 13.5, color: '#fbbf24' }}>
+                              {formatPrice((row.price || 0) * (row.qty || 1), currency)}
+                            </strong>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="qz-iconbtn"
+                          style={{ width: 30, height: 30, color: 'var(--text-2)' }}
+                          aria-label={`Удалить ${row.name}`}
+                          onClick={() => setCart(prev => prev.filter(x => !(x.id === row.id && x.kind === row.kind)))}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mkc-price-box" style={{ padding: '10px 12px', marginBottom: 12, justifyContent: 'space-between', borderRadius: 10 }}>
+                  <span className="qz-small" style={{ color: '#e2e8f0' }}>Выбрано {selectedCartItems.length} поз.:</span>
+                  <span className="mkc-price-val" style={{ fontSize: 17 }}>{formatPrice(selectedCartTotal, currency)}</span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={selectedCartItems.length === 0}
+                  className="mkc-btn-cart"
+                  style={{ width: '100%', height: 44, fontSize: 14, opacity: selectedCartItems.length === 0 ? 0.5 : 1 }}
+                  onClick={checkoutSelected}
+                >
+                  {onAddItem
+                    ? `Оформить выбранные (${selectedCartItems.length}) →`
+                    : (copiedNotice ? 'Смета скопирована ✓' : `Скопировать выбранные (${selectedCartItems.length})`)}
+                </button>
+              </>
+            )}
           </section>
         </div>
       )}

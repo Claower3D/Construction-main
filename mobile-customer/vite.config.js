@@ -27,6 +27,10 @@ function copyMarketIconsPlugin() {
         mkdirSync(path.join(outDir, 'vip-icons'), { recursive: true })
         cpSync(inspectSrc, path.join(outDir, 'vip-icons/inspect.webp'))
       }
+      const prodImgsSrc = path.join(pub, 'images/products')
+      if (existsSync(prodImgsSrc)) {
+        cpSync(prodImgsSrc, path.join(outDir, 'images/products'), { recursive: true })
+      }
     }
   }
 }

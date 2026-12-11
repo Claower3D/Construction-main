@@ -2,8 +2,8 @@
 // менеджер, застройщик, администратор). В магазинах его пока нет, поэтому файл APK лежит на самом сайте:
 // frontend/public/downloads/. При выпуске новой версии положите новый файл рядом и поменяйте
 // три значения ниже — имя файла с номером версии нужно, чтобы телефон не взял старый файл из кэша.
-export const ANDROID_APP_VERSION = '2.1';
-export const ANDROID_APK_SIZE_MB = 20;
+export const ANDROID_APP_VERSION = '2.2';
+export const ANDROID_APK_SIZE_MB = 24;
 export const ANDROID_APK_URL = `/downloads/QazGost-${ANDROID_APP_VERSION}.apk`;
 export const ANDROID_APK_FILE = `QazGost-${ANDROID_APP_VERSION}.apk`;
 

@@ -159,8 +159,13 @@ export default function App() {
               initialQuery={marketQuery}
               serverUrl={getServerUrl()}
               authHeaders={marketHeaders}
-              addLabel="В заказ"
-              onAddItem={(item) => openOrderSheet({ service: item.title || item.name })}
+              addLabel="В корзину"
+              onAddItem={(item) => openOrderSheet({
+                service: item.title || item.name,
+                budget: item.budget || '',
+                description: item.description || '',
+                estimateItems: item.estimateItems || []
+              })}
               fallbackMaterials={FALLBACK_MATERIALS}
               fallbackEquipment={FALLBACK_EQUIPMENT}
               defaultCity={city}
