@@ -308,14 +308,14 @@ test('место и фигура работы на модели', () => {
   assert.equal(p.get('a').label, '1 этаж');
 });
 
-test('выступ пола — плита на всю дальнюю от входа половину здания, от стены до стены', () => {
+test('выступ пола — плита в восточном конце здания, от стены до стены: на ней этажерка с фасовкой', () => {
   assert.equal(HANGAR.bump, undefined);
   const s = HANGAR.step, p = HANGAR_PLANT;
   assert.deepEqual([s.from + s.length, s.z, s.width], [HANGAR.length, 0, HANGAR.width]); // до дальнего торца, на всю ширину
-  assert.ok(s.from > HANGAR.length * 0.35 && s.from <= HANGAR.length / 2); // около половины здания
+  assert.ok(s.from > HANGAR.length / 2 && s.from === p.track.from); // восточная часть цеха; плита начинается там, где кончается ж/д тупик
   const corners = (o) => [[o.x, o.z], [o.x + o.l, o.z], [o.x, o.z + o.w], [o.x + o.l, o.z + o.w]];
-  for (const o of [p.rack, p.rackStair, p.screen]) for (const [x, z] of corners(o)) assert.equal(floorRise(x, z), s.height, `на плите: ${x}, ${z}`);
-  for (const o of [p.crusher, p.crusherStair, p.booth]) for (const [x, z] of corners(o)) assert.equal(floorRise(x, z), 0, `на нижнем полу: ${x}, ${z}`);
+  for (const o of [p.rack, p.rackStair]) for (const [x, z] of corners(o)) assert.equal(floorRise(x, z), s.height, `на плите: ${x}, ${z}`);
+  for (const o of [p.crusher, p.crusherStair, p.booth, p.screen]) for (const [x, z] of corners(o)) assert.equal(floorRise(x, z), 0, `на нижнем полу: ${x}, ${z}`);
   assert.equal(floorRise(s.from + 1, 0.5), s.height); // у самой северной стены
   assert.equal(floorRise(s.from + 1, HANGAR.width - 0.5), s.height); // у самой южной стены
   assert.equal(floorRise(HANGAR.length, HANGAR.width / 2), s.height); // у дальнего торца
@@ -378,7 +378,7 @@ test('работы на полу не лежат на краю выступа: �
     assert.equal(levels.size, 1, `${id} (${pl.shape}) лежит на двух уровнях`);
     assert.ok(pl.x - bx >= 0 && pl.x + fx <= HANGAR.length && pl.z - nz >= 0 && pl.z + sz <= HANGAR.width, `${id} выходит за стены`);
   }
-  assert.equal(floorRise(p.get('r').x, p.get('r').z), HANGAR.step.height); // рельсы — на плите
+  assert.equal(floorRise(p.get('r').x, p.get('r').z), 0); // рельсы тележек — на основном полу, у грохота
 });
 
 test('много однотипных внутренних работ (короба, пины, лестницы) не вылетают за стены ангара', () => {
