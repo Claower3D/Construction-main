@@ -388,7 +388,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       // западнее плита на всю ширину, её торец поперёк выемки — стенка, в которую упирается путь
       const tr = P.track && S.z < P.track.z ? Math.min(P.track.trench || 0, sw - 1) : 0, pz = cz + tr / 2, pw = sw - tr;
       const xe = tr > 0 ? Math.max(sx0, Math.min(sx1 - 1, mx(P.track.from))) : sx0; // где кончается путь
-      const edgeMat = new THREE.LineBasicMaterial({ color: 0xfcd34d, depthTest: false });
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0xfcd34d });
       const slabPart = (x0, x1, w, zc) => {
         if (x1 - x0 < 0.01) return;
         plant.add(box(x1 - x0, S.height, w, concMat, (x0 + x1) / 2, cy, zc));
@@ -689,9 +689,10 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     // обшивка: две длинные стены, два торца, два ската кровли, ворота, ленты окон и световой конёк
     const skins = [];
     let cutSide = ''; // какая стена сейчас убрана, чтобы не загораживать цех
+    let inside = false; // показываем работу внутри здания: обшивка на это время прозрачная
     const cover = (color, opacity) => new THREE.MeshStandardMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, roughness: 0.7, metalness: 0.1, depthWrite: false });
     const wallMat = cover(COLORS.wall, 0.26), roofMat = cover(COLORS.roof, 0.5);
-    const glassMat = new THREE.MeshBasicMaterial({ color: 0xd6e8ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+    const glassMat = new THREE.MeshBasicMaterial({ color: 0x9fc4ee, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
     const gateMat = new THREE.MeshStandardMaterial({ color: 0x334155, side: THREE.DoubleSide, roughness: 0.8, transparent: true, opacity: 0.85 });
     // длинные стены в два тона, как снаружи на фото: низ до 8 м темнее, верх светлее
     const wallLowMat = cover(0x7d8798, 0.34), LOW = 8;
@@ -768,9 +769,9 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     const dispose = (o) => o.traverse((m) => { if (m.geometry) m.geometry.dispose(); });
     const paint = () => {
       const interior = picked && shapes.has(picked) && !['storm', 'sewer', 'sheet_roof', 'sheet_wall'].includes(shapes.get(picked).shape);
-      wallMat.opacity = interior ? 0.1 : 0.26;
-      wallLowMat.opacity = interior ? 0.12 : 0.34;
-      roofMat.opacity = interior ? 0.12 : 0.5;
+      // обшивка настоящая, непрозрачная; прозрачной становится только на время показа работы внутри здания
+      for (const [m, o] of [[wallMat, 0.1], [wallLowMat, 0.12], [roofMat, 0.12], [glassMat, 0.25], [gateMat, 0.3]]) { m.transparent = !!interior; m.opacity = interior ? o : 1; m.depthWrite = !interior; m.needsUpdate = true; }
+      inside = !!interior;
       // работу внутри здания не должен заслонять каркас: на время показа он становится полупрозрачным
       steel.transparent = true; steel.opacity = interior ? 0.3 : 1; steel.depthWrite = !interior;
       for (const m of ctxMats) { m.transparent = true; m.opacity = interior ? Math.min(m.userData.base, 0.22) : m.userData.base; m.depthWrite = !interior && m.userData.base === 1; }
@@ -862,7 +863,8 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
         const outside = Math.abs(x) > hl + 1 || Math.abs(z) > hw + 1;
         const far = outside && (x * cx + z * cz) / cl < -Math.min(hw, hl) * 0.5; // снаружи с той стороны, куда камера не смотрит
         q.set(x, y, z).project(camera);
-        let on = !far && q.z < 1 && Math.abs(q.x) < 1.1 && Math.abs(q.y) < 1.1;
+        const hidden = skinOn && !inside && !outside && y < eave; // подписи того, что внутри, не просвечивают сквозь обшивку
+        let on = !far && !hidden && q.z < 1 && Math.abs(q.x) < 1.1 && Math.abs(q.y) < 1.1;
         if (on) {
           const sx = (q.x * 0.5 + 0.5) * w, sy = (-q.y * 0.5 + 0.5) * h;
           const hwPx = (t.scale.x * pm[0] * w) / 4 * 0.82, hhPx = (t.scale.y * pm[5] * h) / 4 * 0.8; // буквы занимают не весь холст подписи
@@ -873,6 +875,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       }
     };
     const cutaway = () => {
+      if (!inside) { if (cutSide) { cutSide = ''; for (const sd of Object.values(sides)) for (const m of sd.list) m.visible = skinOn; } return; } // стену убираем только когда смотрим работу внутри
       const dx = camera.position.x - controls.target.x, dz = camera.position.z - controls.target.z, dl = Math.hypot(dx, dz) || 1;
       let best = '', bestDot = 0.45;
       for (const [k, sd] of Object.entries(sides)) { const d = (sd.nx * dx + sd.nz * dz) / dl; if (d > bestDot) { bestDot = d; best = k; } }
