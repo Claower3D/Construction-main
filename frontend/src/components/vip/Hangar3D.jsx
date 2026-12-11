@@ -387,6 +387,14 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(sl, S.height, pw)), new THREE.LineBasicMaterial({ color: 0xfcd34d }));
       edge.position.set(cx, cy + 0.03, pz); edge.renderOrder = 5; edge.material.depthTest = false;
       scene.add(edge);
+      if (tr > 0) { // со стороны пути торец плиты — бетонная подпорная стенка (рампа) с жёлто-чёрной полосой по краю
+        const wz = pz - pw / 2; // грань стенки, обращённая к пути
+        plant.add(box(sl, S.height + 0.1, 0.35, ballastMat, cx, cy + 0.05, wz - 0.18));
+        for (let x = sx0 + 3; x < sx1 - 0.5; x += 3) plant.add(box(0.12, S.height, 0.08, darkMat, x, cy, wz - 0.38)); // швы бетонных секций
+        plant.add(box(sl, 0.18, 0.5, ballastMat, cx, 0.4 + S.height + 0.09, wz - 0.1)); // отбойный бортик
+        for (let x = sx0, k = 0; x < sx1; x += 0.8, k += 1) plant.add(box(Math.min(0.8, sx1 - x), 0.26, 0.04, k % 2 ? darkMat : yellowMat, x + Math.min(0.8, sx1 - x) / 2, 0.4 + S.height - 0.15, wz - 0.39));
+        put(label('Рампа', '#cbd5e1'), sx0 + 4, 0.4 + S.height + 1.2, wz - 0.6);
+      }
       put(label(`выступ +${S.height} м`, '#fcd34d'), sx0 + Math.min(6, sl / 2), 0.4 + S.height + 1.4, sz0 + Math.min(4, sw / 2)); // у края плиты, на свободной стороне цеха
     }
 
