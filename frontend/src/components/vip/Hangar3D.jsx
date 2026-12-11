@@ -9,6 +9,10 @@ import { translate } from '../../i18n';
 // ленты окон и два мостовых крана. Внутри — оборудование, как на фотографиях объекта: будка в углу у входа,
 // дробилка на бетонном коробе с двухэтажной лестницей, наклонный конвейер вдоль южной стены, площадка грохота
 // с двумя маршами, этажерка с бункерами и своей лестницей на бетонном основании (выступ пола).
+// По фотографиям 12.12.2026 добавлены: решётчатые колонны, двухцветная обшивка, ж/д путь вдоль северной стены,
+// тележки с ковшами и лебёдки под грохотом, зонты аспирации, ряд ковшей у конвейера, галерея конвейера с ограждением,
+// щёковая дробилка с вибропитателем, четыре места фасовки BOSHI, ограждение и шкаф на мостах кранов WEIHUA 20/5 т;
+// снаружи — рукавный фильтр с вентилятором и трубой, подстанция 1000 кВА и опоры ЛЭП.
 // Каждая работа объекта нарисована на своём месте и подсвечивается при выборе, камера поворачивается к ней.
 //
 // items: [{ id, title, status, shape, floor, x, z, count }] — x от западного торца, z от северной стены, м.
@@ -321,10 +325,10 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     scene.add(sun);
 
     // площадка и пол
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(L + 90, Wd + 90), new THREE.MeshStandardMaterial({ color: COLORS.outside, roughness: 1 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(L + 170, Wd + 150), new THREE.MeshStandardMaterial({ color: COLORS.outside, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05;
     scene.add(ground);
-    const grid = new THREE.GridHelper(Math.max(L, Wd) + 90, 16, 0x334155, 0x1e293b);
+    const grid = new THREE.GridHelper(Math.max(L, Wd) + 170, 24, 0x334155, 0x1e293b);
     grid.position.y = 0.01;
     scene.add(grid);
     scene.add(box(L, 0.4, Wd, new THREE.MeshStandardMaterial({ color: COLORS.floor, roughness: 0.9 }), 0, 0.2, 0));
@@ -338,7 +342,11 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     const railY = 0.4 + P.cranes.rail; // верх подкрановой балки — по нему идёт рельс
     for (let i = 0; i <= bays; i++) {
       const x = -hl + i * step;
-      frame.add(beam(V(x, 0.4, -hw), V(x, eave, -hw), 0.55, steel), beam(V(x, 0.4, hw), V(x, eave, hw), 0.55, steel));
+      for (const side of [-1, 1]) { // колонна из двух ветвей с решёткой: наружная до карниза, внутренняя — под подкрановую балку
+        const zo = side * hw, zi = side * (hw - 0.9);
+        frame.add(beam(V(x, 0.4, zo), V(x, eave, zo), 0.45, steel), beam(V(x, 0.4, zi), V(x, railY - 0.8, zi), 0.4, steel));
+        for (let y = 0.4, k = 0; y < railY - 1.8; y += 1.6, k += 1) frame.add(beam(V(x, y, k % 2 ? zo : zi), V(x, y + 1.6, k % 2 ? zi : zo), 0.09, steel));
+      }
       frame.add(beam(V(x, eave, -hw), V(x, ridge, 0), 0.4, steel), beam(V(x, eave, hw), V(x, ridge, 0), 0.4, steel));
       frame.add(beam(V(x, eave, -hw), V(x, eave, hw), 0.26, steel)); // нижний пояс фермы
       frame.add(beam(V(x, eave, 0), V(x, ridge, 0), 0.16, steel)); // решётка фермы
@@ -358,7 +366,10 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     const craneMat = solid(0xd4532c), darkMat = solid(0x3a435b, { metalness: 0.1 });
     const slabMat = solid(0x7c8aa5, { transparent: true, opacity: 0.55, depthWrite: false });
     const boothMat = solid(0x2b3349, { transparent: true, opacity: 0.6, depthWrite: false });
-    const ctxMats = [plantMat, concMat, binMat, craneMat, darkMat, slabMat, boothMat];
+    const yellowMat = solid(0xf2c418, { metalness: 0.2 }), whiteMat = solid(0xe9edf2, { metalness: 0.1 }), redMat = solid(0xd8332b, { metalness: 0.2 });
+    const blueMat = solid(0x2f6fc9, { metalness: 0.2 }), ballastMat = solid(0x3c3f46, { roughness: 1, metalness: 0 }), ladleMat = solid(0xc9c2b2, { roughness: 0.9, metalness: 0.1 });
+    const coalMat = solid(0x26272b, { roughness: 1, metalness: 0 });
+    const ctxMats = [plantMat, concMat, binMat, craneMat, darkMat, slabMat, boothMat, yellowMat, whiteMat, redMat, blueMat, ballastMat, ladleMat, coalMat];
     ctxMats.forEach((m) => { m.userData.base = m.opacity; });
     const plant = new THREE.Group();
     const put = (s, x, y, z) => { s.position.set(x, y, z); scene.add(s); return s; };
@@ -369,9 +380,11 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     if (S && S.height > 0) {
       const sx0 = mx(S.from), sx1 = Math.min(hl, sx0 + S.length), sz0 = mz(S.z), sz1 = Math.min(hw, sz0 + S.width);
       const sl = sx1 - sx0, sw = sz1 - sz0, cx = (sx0 + sx1) / 2, cz = (sz0 + sz1) / 2, cy = 0.4 + S.height / 2;
-      plant.add(box(sl, S.height, sw, concMat, cx, cy, cz));
-      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(sl, S.height, sw)), new THREE.LineBasicMaterial({ color: 0xfcd34d }));
-      edge.position.set(cx, cy + 0.03, cz); edge.renderOrder = 5; edge.material.depthTest = false;
+      // вдоль северной стены в плите выемка до основного пола: по ней идёт железнодорожный путь (на фото — путь у края платформы)
+      const tr = P.track && S.z < P.track.z ? Math.min(P.track.trench || 0, sw - 1) : 0, pz = cz + tr / 2, pw = sw - tr;
+      plant.add(box(sl, S.height, pw, concMat, cx, cy, pz));
+      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(sl, S.height, pw)), new THREE.LineBasicMaterial({ color: 0xfcd34d }));
+      edge.position.set(cx, cy + 0.03, pz); edge.renderOrder = 5; edge.material.depthTest = false;
       scene.add(edge);
       put(label(`выступ +${S.height} м`, '#fcd34d'), sx0 + Math.min(6, sl / 2), 0.4 + S.height + 1.4, sz0 + Math.min(4, sw / 2)); // у края плиты, на свободной стороне цеха
     }
@@ -421,10 +434,13 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       const c = P.conveyor, a = V(mx(c.x1), 0.4 + c.y1, mz(c.z)), b = V(mx(c.x2), 0.4 + c.y2, mz(c.z)), half = c.w / 2;
       for (const dz of [-half, half]) plant.add(beam(a.clone().add(V(0, 0, dz)), b.clone().add(V(0, 0, dz)), 0.28, plantMat));
       const belt = beam(a.clone().add(V(0, 0.22, 0)), b.clone().add(V(0, 0.22, 0)), 0.16, darkMat); belt.scale.x = (c.w * 0.72) / 0.16; plant.add(belt);
-      const walk = beam(a.clone().add(V(0, 0.05, -half - 0.45)), b.clone().add(V(0, 0.05, -half - 0.45)), 0.08, plantMat); walk.scale.x = 0.7 / 0.08; plant.add(walk);
-      plant.add(beam(a.clone().add(V(0, 1.15, -half - 0.8)), b.clone().add(V(0, 1.15, -half - 0.8)), 0.07, plantMat));
-      for (let i = 0; i <= 8; i++) { const q = a.clone().lerp(b, i / 8).add(V(0, 0.05, -half - 0.8)); plant.add(beam(q, q.clone().add(V(0, 1.1, 0)), 0.06, plantMat)); }
-      for (const tt of [0.22, 0.5, 0.78]) {
+      // галерея: проходы с обеих сторон ленты и жёлтое ограждение (как на фото сверху)
+      for (const sd of [-1, 1]) {
+        const walk = beam(a.clone().add(V(0, 0.05, sd * (half + 0.45))), b.clone().add(V(0, 0.05, sd * (half + 0.45))), 0.08, plantMat); walk.scale.x = 0.7 / 0.08; plant.add(walk);
+        for (const yy of [1.15, 0.6]) plant.add(beam(a.clone().add(V(0, yy, sd * (half + 0.8))), b.clone().add(V(0, yy, sd * (half + 0.8))), 0.07, yellowMat));
+        for (let i = 0; i <= 12; i++) { const q = a.clone().lerp(b, i / 12).add(V(0, 0.05, sd * (half + 0.8))); plant.add(beam(q, q.clone().add(V(0, 1.1, 0)), 0.06, yellowMat)); }
+      }
+      for (const tt of [0.12, 0.3, 0.48, 0.66, 0.84]) {
         const q = a.clone().lerp(b, tt), fy = 0.4 + floorRise(q.x + hl, c.z); // пол под опорой
         for (const dz of [-half, half]) plant.add(beam(V(q.x, fy, q.z + dz), V(q.x, q.y - 0.15, q.z + dz), 0.3, plantMat));
         plant.add(beam(V(q.x, fy, q.z - half), V(q.x, q.y - 0.4, q.z + half), 0.1, plantMat), beam(V(q.x, fy, q.z + half), V(q.x, q.y - 0.4, q.z - half), 0.1, plantMat));
@@ -441,7 +457,15 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       for (const px of [x0 + 0.2, x1 - 0.2]) plant.add(beam(V(px, 0.4, z0 + 0.2), V(px, yt, z0 + 0.2), 0.3, plantMat), beam(V(px, yd, z1 - 0.5), V(px, yt, z1 - 0.5), 0.3, plantMat));
       addDeck(plant, plantMat, x0, x1, z0, z1, yd, 'ne', 0.22);
       plant.add(box(2.6, 2.1, 2.0, binMat, cx - 0.2, yd + 1.05, cz)); // корпус дробилки
-      for (const dz of [-1.2, 1.2]) { const fw = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.3, 24), dz < 0 ? plantMat : binMat); fw.rotation.x = Math.PI / 2; fw.position.set(cx, yd + 1.45, cz + dz); plant.add(fw); } // маховики
+      // щёковая дробилка: большой шкив в жёлтом ободе с одной стороны, маховик с другой
+      const fw = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.36, 28), plantMat); fw.rotation.x = Math.PI / 2; fw.position.set(cx - 0.5, yd + 1.5, cz - 1.25); plant.add(fw);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.1, 8, 32), yellowMat); rim.position.copy(fw.position); plant.add(rim);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.5, 12), yellowMat); hub.rotation.x = Math.PI / 2; hub.position.copy(fw.position); plant.add(hub);
+      const fw2 = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.3, 24), darkMat); fw2.rotation.x = Math.PI / 2; fw2.position.set(cx - 0.5, yd + 1.5, cz + 1.25); plant.add(fw2);
+      // вибропитатель на пружинах с двумя красными мотор-вибраторами — подаёт из воронки в дробилку
+      plant.add(box(2.4, 0.8, 1.5, binMat, cx + 1.7, yd + 2.55, cz));
+      for (const [sx, sz] of [[0.6, -0.6], [0.6, 0.6], [2.8, -0.6], [2.8, 0.6]]) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.5, 8), darkMat); sp.position.set(cx + sx, yd + 1.95, cz + sz); plant.add(sp); }
+      for (const dz of [-0.45, 0.45]) { const mo = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.6, 14), redMat); mo.rotation.z = Math.PI / 2; mo.position.set(cx + 3.2, yd + 2.55, cz + dz); plant.add(mo); }
       addDeck(plant, plantMat, x0, x1, z0, z1, yt, 'ne', 0.22);
       plant.add(pyramid(2.1, 0.75, 2.3, binMat, cx - 0.2, yt - 1.35, cz));
       put(label('Дробилка', '#cbd5e1'), cx, yt + 2.6, cz);
@@ -452,6 +476,61 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       const c = P.booth, cx = mx(c.x + c.l / 2), cz = mz(c.z + c.w / 2);
       plant.add(box(c.l, c.h, c.w, boothMat, cx, 0.4 + c.h / 2, cz));
       plant.add(box(c.l + 0.5, 0.16, c.w + 0.5, binMat, cx, 0.4 + c.h + 0.08, cz));
+    }
+
+    // ── по фотографиям 12.12.2026 ──
+    // ковш: бетонированный короб с цапфами; полный — с кусковым материалом сверху
+    const ladle = (x, y, z, full) => {
+      plant.add(box(1.8, 1.4, 1.7, ladleMat, x, y + 0.7, z));
+      for (const dz of [-0.95, 0.95]) { const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.25, 10), darkMat); tr.rotation.x = Math.PI / 2; tr.position.set(x, y + 0.95, z + dz); plant.add(tr); }
+      if (full) { plant.add(box(1.6, 0.22, 1.5, coalMat, x, y + 1.5, z)); for (const [dx, dz] of [[-0.4, -0.3], [0.3, 0.2], [0, 0.45]]) plant.add(box(0.45, 0.3, 0.4, coalMat, x + dx, y + 1.7, z + dz)); }
+    };
+    // железнодорожный путь на шпалах по щебню вдоль северной стены — в выемке выступа и дальше в восточные ворота
+    if (P.track) {
+      const tz = mz(P.track.z), tx0 = mx(P.track.from), tx1 = hl + 14, tl = tx1 - tx0, tcx = (tx0 + tx1) / 2;
+      plant.add(box(tl, 0.12, 3.2, ballastMat, tcx, 0.46, tz));
+      for (let x = tx0 + 0.3; x < tx1; x += 0.7) plant.add(box(0.24, 0.12, 2.6, concMat, x, 0.58, tz));
+      for (const dz of [-0.76, 0.76]) plant.add(box(tl, 0.16, 0.08, darkMat, tcx, 0.72, tz + dz));
+      put(label('Ж/д путь', '#cbd5e1'), hl + 8, 2.4, tz);
+    }
+    // ряд ковшей с материалом вдоль эстакады конвейера
+    for (let i = 0; i < P.ladles.n; i++) ladle(mx(P.ladles.x + i * P.ladles.gap), 0.4, mz(P.ladles.z), i > 0);
+    // тележки с ковшами на рельсах под площадкой грохота; над каждой — зонт аспирации; тянут лебёдки тросом
+    {
+      const C = P.carts, cz = mz(C.z), cy = 0.4 + floorRise(C.from + 1, C.z), x0 = mx(C.from), x1 = mx(C.to);
+      for (const dz of [-0.9, 0.9]) plant.add(box(x1 - x0, 0.14, 0.1, darkMat, (x0 + x1) / 2, cy + 0.07, cz + dz));
+      const y1 = 0.4 + floorRise(P.screen.x + 1, P.screen.z + 1) + P.screen.levels[0];
+      for (const at of C.at) {
+        const x = mx(at);
+        plant.add(box(2.6, 0.35, 2.3, whiteMat, x, cy + 0.42, cz));
+        for (const dx of [-0.9, 0.9]) for (const dz of [-0.9, 0.9]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12), darkMat); wh.rotation.x = Math.PI / 2; wh.position.set(x + dx, cy + 0.24, cz + dz); plant.add(wh); }
+        ladle(x, cy + 0.6, cz, false);
+        plant.add(pyramid(0.45, 1.9, 1.2, plantMat, x, y1 - 1.0, cz)); // зонт над ковшом
+        plant.add(tube(V(x, y1 - 0.4, cz), V(x, y1 + 0.2, cz), 0.25, binMat));
+      }
+      for (let i = 0; i < 3; i++) { // лебёдки: барабан, редуктор и красный тормоз на синей раме
+        const wx = x0 + 0.6 + i * 3.2, wz = cz - 4.2;
+        plant.add(box(2.6, 0.2, 1.3, blueMat, wx, cy + 0.1, wz));
+        const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.0, 16), blueMat); dr.rotation.x = Math.PI / 2; dr.position.set(wx - 0.6, cy + 0.75, wz); plant.add(dr);
+        plant.add(box(0.9, 0.9, 1.1, blueMat, wx + 0.5, cy + 0.65, wz));
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10), redMat); br.position.set(wx + 1.15, cy + 0.6, wz + 0.4); plant.add(br);
+        plant.add(beam(V(wx - 0.6, cy + 0.5, wz + 0.6), V(mx(C.at[i]) - 1.3, cy + 0.5, cz), 0.04, darkMat)); // трос к тележке
+      }
+    }
+    // четыре места фасовки в биг-бэги под этажеркой: портал, рукав, роликовый стол, шкаф управления, жёлтое ограждение
+    {
+      const px = mx(P.packers.x), py = 0.4 + floorRise(P.packers.x, P.packers.z[0]);
+      for (const z of P.packers.z) {
+        const pz = mz(z);
+        for (const dx of [-1, 1]) for (const dz of [-1.1, 1.1]) plant.add(beam(V(px + dx, py, pz + dz), V(px + dx, py + 4.3, pz + dz), 0.16, whiteMat));
+        plant.add(box(2.2, 0.2, 2.4, whiteMat, px, py + 4.3, pz), box(1.6, 0.16, 1.6, whiteMat, px, py + 2.9, pz));
+        plant.add(tube(V(px, py + 4.3, pz), V(px, py + 2.3, pz), 0.45, binMat)); // рукав подачи и подвес мешка
+        plant.add(box(2.0, 0.18, 2.3, darkMat, px, py + 0.55, pz)); // роликовый стол
+        plant.add(box(0.9, 2.2, 1.3, whiteMat, px - 2.3, py + 1.1, pz)); // шкаф управления BOSHI
+        for (const dz of [-1.35, 1.35]) for (const yy of [1.1, 0.55]) plant.add(beam(V(px + 1.2, py + yy, pz + dz), V(px + 2.6, py + yy, pz + dz), 0.07, yellowMat));
+        for (const dz of [-1.35, 1.35]) plant.add(beam(V(px + 2.6, py, pz + dz), V(px + 2.6, py + 1.1, pz + dz), 0.07, yellowMat));
+      }
+      put(label('Фасовка', '#cbd5e1'), px, py + 5.6, mz(P.packers.z[0]) - 1.8);
     }
 
     // подкрановые рельсы по обеим балкам и два мостовых крана на них; у каждого крана под мостом — будка крановщика
@@ -473,8 +552,70 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
       plant.add(box(2.3, 0.14, 2.1, darkMat, cx, by + 1.2, bz), box(2.3, 0.14, 2.1, darkMat, cx, by - 1.2, bz));
       for (const dx of [-0.9, 0.9]) plant.add(beam(V(cx + dx, by + 1.2, bz), V(cx + dx, wy + 0.3, bz), 0.12, craneMat));
       const gl = new THREE.Mesh(new THREE.BoxGeometry(2.24, 1.0, 1.6), cabGlass); gl.position.set(cx, by + 0.35, bz + 0.25); scene.add(gl);
+      // на мосту: проходы с жёлтым ограждением, шкаф с электрикой, лестница из прохода в будку
+      const ty = wy + 1.75;
+      for (const sd of [-1, 1]) {
+        plant.add(box(0.9, 0.08, Wd - 2, craneMat, cx + sd * 2.4, ty, 0));
+        for (const yy of [1.1, 0.55]) plant.add(beam(V(cx + sd * 2.85, ty + yy, -hw + 1), V(cx + sd * 2.85, ty + yy, hw - 1), 0.06, yellowMat));
+        for (let zz = -hw + 1; zz <= hw - 1; zz += 2.5) plant.add(beam(V(cx + sd * 2.85, ty, zz), V(cx + sd * 2.85, ty + 1.1, zz), 0.05, yellowMat));
+      }
+      plant.add(box(2.0, 1.9, 6.5, whiteMat, cx, ty + 0.95, -1.5));
+      addFlight(plant, craneMat, cx + 1.2, by + 1.25, bz, 1, ty - by - 1.25, (ty - by - 1.25) * 0.9, 0.8);
     }
+    put(label('Кран WEIHUA 20/5 т', '#fdba74'), mx(P.cranes.at[0]), railY + 4.4, hw * 0.4);
     scene.add(fused(plant));
+
+    // ── снаружи: рукавный фильтр с вентилятором и трубой, подстанция и опоры ЛЭП ──
+    {
+      const yard = new THREE.Group();
+      const ys = (c, ex) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.3, ...ex });
+      const fMat = ys(0x9aa4b1), yMat = ys(0xf2c418), cMat = ys(0x8f97a6, { roughness: 0.95, metalness: 0 }), wMat = ys(0xe9edf2), dMat = ys(0x3a435b);
+      const F = P.filter, fx0 = mx(F.x), fx1 = fx0 + F.l, fz0 = hw + F.out, fz1 = fz0 + F.w, fcx = (fx0 + fx1) / 2, fcz = (fz0 + fz1) / 2;
+      const yRail = (x0, x1, z0, z1, y) => {
+        for (const [ax, az, bx, bz] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) {
+          for (const yy of [1.1, 0.55]) yard.add(beam(V(ax, y + yy, az), V(bx, y + yy, bz), 0.07, yMat));
+          const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 2)); for (let i = 0; i <= n; i++) { const qx = ax + (bx - ax) * i / n, qz = az + (bz - az) * i / n; yard.add(beam(V(qx, y, qz), V(qx, y + 1.1, qz), 0.06, yMat)); }
+        }
+      };
+      for (const lx of [fx0, fcx, fx1]) for (const lz of [fz0, fz1]) yard.add(beam(V(lx, 0, lz), V(lx, 10, lz), 0.34, fMat)); // ноги
+      for (const lz of [fz0, fz1]) { yard.add(beam(V(fx0, 0.6, lz), V(fcx, 6, lz), 0.12, fMat), beam(V(fx1, 0.6, lz), V(fcx, 6, lz), 0.12, fMat)); }
+      yard.add(box(F.l + 2, 0.2, F.w + 2, fMat, fcx, 6, fcz)); yRail(fx0 - 1, fx1 + 1, fz0 - 1, fz1 + 1, 6.1); // площадка обслуживания бункеров
+      for (let i = 0; i < 3; i++) yard.add(pyramid(2.7, 0.35, 3.6, fMat, fx0 + F.l * (i + 0.5) / 3, 8.2, fcz)); // три бункера
+      yard.add(box(F.l, 7, F.w, fMat, fcx, 13.5, fcz)); // корпус с рукавами
+      for (let x = fx0 + 0.6; x < fx1; x += 1.2) yard.add(box(0.12, 6.8, 0.12, fMat, x, 13.5, fz1 + 0.06));
+      yard.add(box(F.l, 0.2, F.w, fMat, fcx, 17.1, fcz)); yRail(fx0, fx1, fz0, fz1, 17.2);
+      addStairTower(yard, fMat, fx0 - 6.4, fz0, 5.2, 3.2, 0, [6, 11.5, 17]); // лестница на площадки
+      for (let i = 0; i < 3; i++) yRail(fx0 - 6.4, fx0 - 1.2, fz0, fz0 + 3.2, [6, 11.5, 17][i]);
+      yard.add(tube(V(fx1 - 1.2, 13, hw - 0.9), V(fx1 - 1.2, 13, fz0), 0.6, fMat)); // воздуховод из цеха
+      yard.add(box(1.6, 2.4, 2.4, fMat, fx1 + 0.8, 15.2, fcz)); // выходной короб
+      yard.add(tube(V(fx1 + 1.4, 14.2, fcz), V(fx1 + 1.4, 2.4, fcz), 0.75, fMat), tube(V(fx1 + 1.4, 2.4, fcz), V(fx1 + 2.8, 1.6, fcz), 0.75, fMat));
+      const fan = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.0, 24), fMat); fan.rotation.z = Math.PI / 2; fan.position.set(fx1 + 3.6, 1.9, fcz); yard.add(fan); // вентилятор
+      yard.add(box(3.2, 1.0, 2.4, fMat, fx1 + 4.4, 0.5, fcz), box(1.4, 0.8, 1.2, dMat, fx1 + 5.4, 1.4, fcz)); // рама и мотор
+      const sx = fx1 + 7.2;
+      yard.add(tube(V(fx1 + 4.4, 2.6, fcz), V(fx1 + 4.4, 7, fcz), 0.55, fMat), tube(V(fx1 + 4.4, 7, fcz), V(sx, 8, fcz), 0.55, fMat));
+      yard.add(tube(V(sx, 0, fcz), V(sx, 24, fcz), 0.62, fMat)); // дымовая труба
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.16, 24), fMat); ring.position.set(sx, 17, fcz); yard.add(ring);
+      for (const yy of [18.1, 17.6]) { const t = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.05, 6, 28), yMat); t.rotation.x = Math.PI / 2; t.position.set(sx, yy, fcz); yard.add(t); }
+      for (let i = 0; i < 4; i++) yard.add(box(0.7, 0.8, 0.25, wMat, fx0 + 2 + i * 1.1, 1.4, fz0 + 0.3)); // пульты фильтра
+      put(label('Рукавный фильтр', '#cbd5e1'), fcx, 19.5, fcz);
+      // трансформаторная подстанция 1000 кВА на бетонном основании
+      const kx = mx(P.ktp.x), kz = mz(P.ktp.z);
+      yard.add(box(8.6, 0.5, 3.8, cMat, kx, 0.25, kz), box(8, 3, 3.2, ys(0xc4ccd4), kx, 2, kz), box(8.3, 0.15, 3.5, dMat, kx, 3.58, kz));
+      for (const dx of [-2.7, 0, 2.7]) yard.add(box(1.5, 2.2, 0.06, ys(0x9aa6b4), kx + dx, 1.7, kz + 1.63));
+      put(label('КТП 1000 кВА', '#cbd5e1'), kx, 5.4, kz);
+      // опоры ЛЭП
+      const pylon = (x, z, h) => {
+        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) yard.add(beam(V(x + a * 2.2, 0, z + b * 2.2), V(x + a * 0.5, h, z + b * 0.5), 0.14, fMat));
+        for (let y = 4; y < h; y += 4) { const r = 2.2 - (1.7 * y) / h; yard.add(beam(V(x - r, y, z - r), V(x + r, y, z - r), 0.08, fMat), beam(V(x - r, y, z + r), V(x + r, y, z + r), 0.08, fMat), beam(V(x - r, y, z - r), V(x - r, y, z + r), 0.08, fMat), beam(V(x + r, y, z - r), V(x + r, y, z + r), 0.08, fMat)); }
+        for (const y of [h - 6, h - 2]) yard.add(beam(V(x, y, z - 5), V(x, y, z + 5), 0.16, fMat));
+      };
+      const pA = [kx - 30, -hw - 32], pB = [kx + 34, -hw - 44];
+      pylon(pA[0], pA[1], 26); pylon(pB[0], pB[1], 26);
+      scene.add(fused(yard));
+      const wire = new THREE.LineBasicMaterial({ color: 0x64748b });
+      for (const [y, dz] of [[20, -5], [20, 5], [24, -5], [24, 5]]) scene.add(dimLine(V(pA[0], y, pA[1] + dz), V(pB[0], y, pB[1] + dz), wire));
+      scene.add(dimLine(V(pA[0], 20, pA[1] + 5), V(kx - 3, 3.4, kz), wire));
+    }
 
     // лестницы серым — пока среди работ объекта нет своей «лестничной» работы (она рисует их в цвет состояния)
     const ghostDraft = new THREE.Group();
@@ -488,9 +629,14 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     const wallMat = cover(COLORS.wall, 0.26), roofMat = cover(COLORS.roof, 0.5);
     const glassMat = new THREE.MeshBasicMaterial({ color: 0xd6e8ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
     const gateMat = new THREE.MeshStandardMaterial({ color: 0x334155, side: THREE.DoubleSide, roughness: 0.8, transparent: true, opacity: 0.85 });
-    const wallGeo = new THREE.PlaneGeometry(L, eave);
-    const north = new THREE.Mesh(wallGeo, wallMat); north.position.set(0, eave / 2, -hw - 0.3);
-    const south = new THREE.Mesh(wallGeo, wallMat); south.position.set(0, eave / 2, hw + 0.3);
+    // длинные стены в два тона, как снаружи на фото: низ до 8 м темнее, верх светлее
+    const wallLowMat = cover(0x7d8798, 0.34), LOW = 8;
+    const lowGeo = new THREE.PlaneGeometry(L, LOW), highGeo = new THREE.PlaneGeometry(L, eave - LOW);
+    const north = new THREE.Mesh(highGeo, wallMat); north.position.set(0, LOW + (eave - LOW) / 2, -hw - 0.3);
+    const south = new THREE.Mesh(highGeo, wallMat); south.position.set(0, LOW + (eave - LOW) / 2, hw + 0.3);
+    const northLow = new THREE.Mesh(lowGeo, wallLowMat); northLow.position.set(0, LOW / 2, -hw - 0.3);
+    const southLow = new THREE.Mesh(lowGeo, wallLowMat); southLow.position.set(0, LOW / 2, hw + 0.3);
+    scene.add(northLow, southLow); skins.push(northLow, southLow);
     const gable = new THREE.Shape();
     gable.moveTo(-hw, 0); gable.lineTo(hw, 0); gable.lineTo(hw, eave); gable.lineTo(0, ridge); gable.lineTo(-hw, eave); gable.closePath();
     const gableGeo = new THREE.ShapeGeometry(gable);
@@ -499,7 +645,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     const gate = new THREE.Mesh(new THREE.PlaneGeometry(6, 7), gateMat); // вход — ворота в западном торце
     gate.rotation.y = Math.PI / 2; gate.position.set(-hl - 0.45, 3.5, 0);
     const gate2 = new THREE.Mesh(new THREE.PlaneGeometry(5, 5.5), gateMat); // вторые ворота — в восточном торце, ближе к северной стене
-    gate2.rotation.y = Math.PI / 2; gate2.position.set(hl + 0.45, 2.75 + floorRise(L - 1, Wd * 0.35), -hw * 0.3); // на уровне пола у этого торца
+    gate2.rotation.y = Math.PI / 2; gate2.position.set(hl + 0.45, 3.15, P.track ? mz(P.track.z) : -hw * 0.3); // напротив ж/д пути, на уровне основного пола
     scene.add(north, south, west, east, gate, gate2); skins.push(north, south, west, east, gate, gate2);
     const slopeLen = Math.hypot(hw, ridge - eave);
     for (const side of [-1, 1]) {
@@ -556,6 +702,7 @@ export default function Hangar3D({ items = [], selected = '', skin = true, heigh
     const paint = () => {
       const interior = picked && shapes.has(picked) && !['storm', 'sewer', 'sheet_roof', 'sheet_wall'].includes(shapes.get(picked).shape);
       wallMat.opacity = interior ? 0.1 : 0.26;
+      wallLowMat.opacity = interior ? 0.12 : 0.34;
       roofMat.opacity = interior ? 0.12 : 0.5;
       // работу внутри здания не должен заслонять каркас: на время показа он становится полупрозрачным
       steel.transparent = true; steel.opacity = interior ? 0.3 : 1; steel.depthWrite = !interior;
