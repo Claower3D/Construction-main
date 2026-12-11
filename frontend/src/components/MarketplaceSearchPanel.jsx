@@ -68,7 +68,10 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
   });
   const [category, setCategory] = useState('all');
   const [speedFilter, setSpeedFilter] = useState('all'); // 'all' | 'fast' | 'medium' | 'slow'
-  const [sourceTab, setSourceTab] = useState('all'); // 'all' | 'live' | 'catalog' | 'stores'
+  const [sourceTab, setSourceTab] = useState('all'); // 'all' | 'live' | 'catalog'
+  const [showStoresFilter, setShowStoresFilter] = useState(false);
+  const [storeFilterQ, setStoreFilterQ] = useState('');
+  const [selectedStoreIds, setSelectedStoreIds] = useState([]);
   const [apiCards, setApiCards] = useState([]);
   const [liveItems, setLiveItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -158,24 +161,47 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
   });
   const ourItems = query ? (ours.items || []).slice(0, 6) : [];
 
-  // Отбор площадок по странам и сроку доставки
-  const filteredMarketplaces = useMemo(() => {
+  // Отбор площадок по странам и сроку доставки (полный список для чекбоксов фильтра)
+  const regionSpeedMarketplaces = useMemo(() => {
     const base = marketplacesFor(regions);
     if (speedFilter === 'all') return base;
     return base.filter((m) => estimateDelivery(m, cityId).speed === speedFilter);
   }, [regions, speedFilter, cityId]);
+
+  const filteredMarketplaces = useMemo(() => {
+    if (!selectedStoreIds.length) return regionSpeedMarketplaces;
+    const picked = new Set(selectedStoreIds);
+    const narrowed = regionSpeedMarketplaces.filter((m) => picked.has(m.id));
+    return narrowed.length ? narrowed : regionSpeedMarketplaces;
+  }, [regionSpeedMarketplaces, selectedStoreIds]);
+
+  const storesInPanel = useMemo(() => {
+    const q = storeFilterQ.trim().toLowerCase();
+    if (!q) return regionSpeedMarketplaces;
+    return regionSpeedMarketplaces.filter((m) => `${m.name} ${m.note}`.toLowerCase().includes(q));
+  }, [regionSpeedMarketplaces, storeFilterQ]);
+
+  const filteredLiveItems = useMemo(() => {
+    if (!selectedStoreIds.length) return liveItems;
+    const activeNames = new Set(filteredMarketplaces.map((m) => m.name.toLowerCase()));
+    return liveItems.filter((it) => {
+      const s = String(it.store || '').toLowerCase();
+      return activeNames.has(s) || filteredMarketplaces.some((m) => s.includes(m.name.toLowerCase().split(' ')[0]));
+    });
+  }, [liveItems, selectedStoreIds, filteredMarketplaces]);
 
   // Главная площадка для кнопки «Заказать» на карточке (первая подходящая из выбранных стран)
   const primaryStore = filteredMarketplaces[0] || MARKETPLACES[0];
 
   // Быстрые площадки на карточке (3 читаемые строки без обрезки названий)
   const cardStores = useMemo(() => {
+    if (selectedStoreIds.length) return filteredMarketplaces.slice(0, 3);
     const quick = quickMarketplaces(regions);
     const list = speedFilter === 'all'
       ? quick
       : quick.filter((m) => estimateDelivery(m, cityId).speed === speedFilter);
     return (list.length ? list : filteredMarketplaces).slice(0, 3);
-  }, [regions, speedFilter, cityId, filteredMarketplaces]);
+  }, [regions, speedFilter, cityId, filteredMarketplaces, selectedStoreIds]);
 
   // Карточки каталога: популярные + результаты базы QazGost
   const productCards = useMemo(() => {
@@ -218,6 +244,7 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
   };
 
   const toggleRegion = (r) => setRegions((cur) => (cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r]));
+  const toggleStoreId = (id) => setSelectedStoreIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   const kzCities = DELIVERY_CITIES.filter((c) => c.country === 'kz');
   const worldCities = DELIVERY_CITIES.filter((c) => c.country !== 'kz');
@@ -225,7 +252,6 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
 
   const showLive = sourceTab === 'all' || sourceTab === 'live';
   const showCatalog = sourceTab === 'all' || sourceTab === 'catalog';
-  const showStores = sourceTab === 'all' || sourceTab === 'stores';
 
   return (
     <section className="mps">
@@ -340,7 +366,77 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            className={`mps-stores-trigger${showStoresFilter || selectedStoreIds.length > 0 ? ' on' : ''}`}
+            aria-expanded={showStoresFilter}
+            onClick={() => setShowStoresFilter((v) => !v)}
+          >
+            🌍 Площадки: {selectedStoreIds.length > 0 ? `выбрано ${selectedStoreIds.length}` : `Все (${regionSpeedMarketplaces.length})`} {showStoresFilter ? '▲' : '▼'}
+          </button>
         </div>
+
+        {/* Все 47 площадок внутри фильтра — чекбоксы отбора и быстрый переход */}
+        {showStoresFilter && (
+          <div className="mps-stores-panel" role="region" aria-label="Фильтр площадок мира">
+            <div className="mps-stores-panel-head">
+              <input
+                type="search"
+                className="mps-stores-search"
+                value={storeFilterQ}
+                onChange={(e) => setStoreFilterQ(e.target.value)}
+                placeholder="Найти площадку: Kaspi, Ozon, Wildberries, AliExpress, Temu..."
+                aria-label="Поиск площадки в фильтре"
+              />
+              <div className="mps-stores-actions">
+                <span style={{ fontSize: '0.76rem', color: '#cfc9e6' }}>
+                  Доставка в г. <b>{activeCity.name}</b> · запрос «{activeSearchTerm}»
+                </span>
+                {selectedStoreIds.length > 0 && (
+                  <button type="button" className="mps-stores-action-btn" onClick={() => setSelectedStoreIds([])}>
+                    Сбросить ({selectedStoreIds.length})
+                  </button>
+                )}
+                <button type="button" className="mps-stores-action-btn" onClick={() => setShowStoresFilter(false)}>
+                  Скрыть ✕
+                </button>
+              </div>
+            </div>
+
+            <div className="mps-stores-checklist">
+              {storesInPanel.map((m) => {
+                const picked = selectedStoreIds.includes(m.id);
+                const d = estimateDelivery(m, cityId);
+                const href = searchUrl(m, activeSearchTerm);
+                return (
+                  <div key={m.id} className={`mps-store-opt${picked ? ' is-picked' : ''}`} title={m.note}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={picked}
+                        onChange={() => toggleStoreId(m.id)}
+                      />
+                      <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                        <span className="mps-store-opt-title">{m.flag} {m.name}</span>
+                        <span className="mps-store-opt-eta">{d.icon} {d.label} · {d.method}</span>
+                      </span>
+                    </label>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mps-store-opt-go"
+                      title={`Открыть поиск «${activeSearchTerm}» на ${m.name}`}
+                    >
+                      ↗
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Вкладки переключения источников результатов + Категории */}
@@ -350,14 +446,11 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
         </button>
         {query && (
           <button type="button" role="tab" aria-selected={sourceTab === 'live'} className={sourceTab === 'live' ? 'on' : ''} onClick={() => setSourceTab('live')}>
-            🌐 Живые карточки ({liveItems.length + ourItems.length})
+            🌐 Живые карточки ({filteredLiveItems.length + ourItems.length})
           </button>
         )}
         <button type="button" role="tab" aria-selected={sourceTab === 'catalog'} className={sourceTab === 'catalog' ? 'on' : ''} onClick={() => setSourceTab('catalog')}>
           🛍️ Каталог товаров ({productCards.length})
-        </button>
-        <button type="button" role="tab" aria-selected={sourceTab === 'stores'} className={sourceTab === 'stores' ? 'on' : ''} onClick={() => setSourceTab('stores')}>
-          🌍 Все площадки ({filteredMarketplaces.length})
         </button>
       </div>
 
@@ -403,13 +496,13 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
       )}
 
       {/* 2. ЖИВЫЕ ТОВАРЫ С ПРЯМЫМИ ССЫЛКАМИ НА КОНКРЕТНУЮ СТРАНИЦУ ТОВАРА */}
-      {query && showLive && liveItems.length > 0 && (
+      {query && showLive && filteredLiveItems.length > 0 && (
         <>
           <div className="mps-section-head">
-            <h4>🌐 Найденные товары с прямой страницей заказа ({liveItems.length})</h4>
+            <h4>🌐 Найденные товары с прямой страницей заказа ({filteredLiveItems.length})</h4>
           </div>
           <div className="mps-live-grid">
-            {liveItems.map((item) => (
+            {filteredLiveItems.map((item) => (
               <article key={item.id} className="mps-live-card">
                 <div className="mps-live-img-wrap">
                   {item.image ? (
@@ -533,47 +626,7 @@ export default function MarketplaceSearchPanel({ initialQuery = '', initialCity 
         </>
       )}
 
-      {/* 4. ВСЕ ПЛОЩАДКИ МИРА ДЛЯ ТЕКУЩЕГО ЗАПРОСА */}
-      {showStores && (
-        <>
-          <div className="mps-section-head">
-            <h4>
-              🌍 Все площадки ({filteredMarketplaces.length}) для «{activeSearchTerm}» · доставка в г. {activeCity.name}
-            </h4>
-          </div>
-
-          <div className="mps-grid">
-            {filteredMarketplaces.map((m) => {
-              const href = searchUrl(m, activeSearchTerm);
-              const translated = queryFor(m, activeSearchTerm);
-              const d = estimateDelivery(m, cityId);
-              return (
-                <article key={m.id} className={`mps-card${m.local ? ' local' : ''}`}>
-                  <div className="mps-card-head">
-                    <span className="mps-name">{m.flag} {m.name}</span>
-                    <span className={`mps-eta-badge is-${d.speed}`}>
-                      {d.icon} {d.label}
-                    </span>
-                  </div>
-                  <span className="mps-note">{m.note}</span>
-                  <span className="mps-method">📦 {d.method}</span>
-                  {translated !== activeSearchTerm && (
-                    <span className="mps-tr">Перевод запроса: «{translated}»</span>
-                  )}
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mps-order-btn mps-order-btn--sm"
-                  >
-                    Заказать →
-                  </a>
-                </article>
-              );
-            })}
-          </div>
-        </>
-      )}
+      {/* Площадки мира доступны в кнопке «🌍 Площадки» в фильтре выше и в модальном окне «Ещё N площадок» на карточке */}
 
       {/* Модальное окно сравнения всех площадок для выбранного товара */}
       {modalProduct && (

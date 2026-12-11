@@ -77,6 +77,68 @@
 }
 .mps-regions button small { opacity: 0.75; font-weight: 700; }
 
+.mps-stores-trigger {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 10px; cursor: pointer;
+  border: 1px solid rgba(139, 92, 246, 0.45); background: rgba(139, 92, 246, 0.16); color: #e9d5ff;
+  font: inherit; font-size: 0.8rem; font-weight: 700; transition: all 0.15s ease;
+}
+.mps-stores-trigger:hover { border-color: rgba(246, 196, 83, 0.65); color: #fff; }
+.mps-stores-trigger.on {
+  background: linear-gradient(180deg, #f8d27a, #e5a03a); border-color: transparent; color: #241602; font-weight: 800;
+}
+
+/* Выпадающая панель фильтра «Все площадки (47)» */
+.mps-stores-panel {
+  margin-top: 10px; padding: 12px; border-radius: 14px;
+  background: rgba(12, 9, 30, 0.94); border: 1px solid rgba(189, 178, 230, 0.24);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+.mps-stores-panel-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+}
+.mps-stores-search {
+  flex: 1 1 220px; min-width: 180px; padding: 7px 11px; border-radius: 9px;
+  border: 1px solid rgba(189, 178, 230, 0.22); background: rgba(255, 255, 255, 0.05);
+  color: #fff; font: inherit; font-size: 0.82rem; outline: none;
+}
+.mps-stores-search:focus { border-color: rgba(246, 196, 83, 0.6); }
+.mps-stores-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mps-stores-action-btn {
+  padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(189, 178, 230, 0.22);
+  background: rgba(255, 255, 255, 0.05); color: #e2ddf5; font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+}
+.mps-stores-action-btn:hover { border-color: rgba(246, 196, 83, 0.55); color: #fff; }
+.mps-stores-checklist {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 7px;
+  max-height: 290px; overflow-y: auto; padding-right: 4px;
+}
+.mps-store-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 9px; border-radius: 10px; border: 1px solid rgba(189, 178, 230, 0.16);
+  background: rgba(255, 255, 255, 0.03); transition: border-color 0.15s ease, background 0.15s ease;
+}
+.mps-store-opt.is-picked {
+  border-color: rgba(246, 196, 83, 0.55); background: rgba(246, 196, 83, 0.09);
+}
+.mps-store-opt label {
+  display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; cursor: pointer;
+}
+.mps-store-opt input[type="checkbox"] {
+  width: 15px; height: 15px; accent-color: #f6c453; flex-shrink: 0; cursor: pointer;
+}
+.mps-store-opt-title {
+  font-size: 0.8rem; font-weight: 700; color: #f4f2fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mps-store-opt-eta {
+  font-size: 0.7rem; color: #a89ec9; white-space: nowrap;
+}
+.mps-store-opt-go {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0;
+  border-radius: 7px; border: 1px solid rgba(246, 196, 83, 0.4); background: rgba(246, 196, 83, 0.14);
+  color: #fde68a; text-decoration: none; font-size: 0.82rem; font-weight: 800;
+}
+.mps-store-opt-go:hover { background: #f6c453; color: #241602; }
+
 /* Вкладки источников результатов */
 .mps-source-tabs {
   display: flex; flex-wrap: wrap; gap: 8px;
