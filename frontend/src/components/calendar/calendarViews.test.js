@@ -53,3 +53,25 @@ test('список: событие стоит в день начала, нача
   assert.deepEqual(days.map((d) => [d.iso, d.list.map((x) => x.item.id)]), [['2026-11-27', [3]], ['2026-11-28', [2, 1]]]);
   assert.equal(days[0].list[0].carried, true);
 });
+
+test('полотно: многодневная работа переносится на следующую неделю, дорожки не наезжают', async () => {
+  const { canvasWeeks, canvasRange } = await import('./calendarViews.js');
+  const items = [
+    { id: 'a', title: 'Ступени', start: '2026-10-16', end: '2026-10-23' }, // пт → пт следующей недели
+    { id: 'b', title: 'Подготовка', start: '2026-10-18', end: '2026-10-19' },
+    { id: 'c', title: 'Разбивка осей', start: '2026-10-18', end: '2026-10-19' },
+  ];
+  const weeks = canvasWeeks(items, '2026-10-12', 2, '2026-10-20', 0);
+  assert.equal(weeks[0].monday, '2026-10-12');
+  const w1 = weeks[0].bars.find((b) => b.item.id === 'a');
+  assert.deepEqual([w1.col, w1.span, w1.cutR], [4, 3, true]);
+  const w2 = weeks[1].bars.find((b) => b.item.id === 'a');
+  assert.deepEqual([w2.col, w2.span, w2.cutL, w2.cutR], [0, 5, true, false]);
+  // во второй неделе три полосы пересекаются в понедельник → три дорожки
+  assert.equal(weeks[1].lanes, 3);
+  assert.equal(weeks[0].days[6].rest, true);
+  assert.equal(weeks[1].days[1].today, true);
+  const r = canvasRange(items, '2026-12-11');
+  assert.equal(r.from, '2026-10-12');
+  assert.ok(r.weeks > 20);
+});

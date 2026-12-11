@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { addDays, mondayOf, windowDays, rangeLabel, dayLabel, timelineRows, agendaDays, normalize } from './calendarViews';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { addDays, mondayOf, windowDays, rangeLabel, dayLabel, timelineRows, agendaDays, normalize, canvasWeeks, canvasRange, MONTHS_NOM, MONTHS_SHORT } from './calendarViews';
 import './CalendarViews.css';
 
 /* Два общих вида календаря для всех кабинетов.
@@ -8,7 +8,7 @@ import './CalendarViews.css';
    Данные приходят уже в общем виде (см. calendarViews.js), поэтому один и тот же
    компонент стоит в CRM, в расписании и в календаре инженера. */
 
-export const CALENDAR_VIEW_LABELS = { timeline: 'Таймлайн', list: 'Список' };
+export const CALENDAR_VIEW_LABELS = { timeline: 'Таймлайн', list: 'Список', canvas: 'Полотно' };
 
 const TL_DAYS = 15;
 const LIST_DAYS = 14;
@@ -24,12 +24,111 @@ function Nav({ label, onPrev, onNext, onToday, showToday }) {
   );
 }
 
+const WD_HEAD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+/* «Полотно»: недели одной сплошной лентой, листается колесом. Многодневные работы тянутся
+   полосой через дни, выходной день — узкая колонка. Месяц в шапке меняется при прокрутке. */
+function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint }) {
+  const range = useMemo(() => canvasRange(items, today), [items, today]);
+  const weeks = useMemo(() => canvasWeeks(items, range.from, range.weeks, today, restDay), [items, range, today, restDay]);
+  const scrollRef = useRef(null);
+  const [label, setLabel] = useState('');
+  const restCol = (restDay + 6) % 7; // колонка выходного: пн = 0 … вс = 6
+  const cols = WD_HEAD.map((_, i) => (i === restCol ? '0.42fr' : '1fr')).join(' ');
+
+  const weekIndexOf = (iso) => weeks.findIndex((w) => w.monday === mondayOf(iso));
+  const scrollToWeek = (idx, smooth) => {
+    const box = scrollRef.current;
+    const row = box && box.querySelector(`[data-week="${idx}"]`);
+    if (row) box.scrollTo({ top: row.offsetTop - box.querySelector('.cv-cn-head').offsetHeight, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  const updateLabel = () => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const top = box.scrollTop + box.querySelector('.cv-cn-head').offsetHeight + 8;
+    const rows = box.querySelectorAll('[data-week]');
+    let idx = 0;
+    for (let i = 0; i < rows.length; i += 1) { if (rows[i].offsetTop + rows[i].offsetHeight > top) { idx = i; break; } }
+    const thu = weeks[idx] && weeks[idx].days[3];
+    if (thu) setLabel(`${MONTHS_NOM[thu.month]} ${thu.iso.slice(0, 4)}`);
+  };
+  // открываемся на текущей неделе (за неделю до неё — чтобы было видно, что было)
+  useLayoutEffect(() => { scrollToWeek(Math.max(0, weekIndexOf(today) - 1), false); updateLabel(); }, [range.from]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { updateLabel(); }, [weeks]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const jumpMonth = (dir) => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const rows = [...box.querySelectorAll('[data-week]')];
+    const top = box.scrollTop + box.querySelector('.cv-cn-head').offsetHeight + 8;
+    const cur = Math.max(0, rows.findIndex((r) => r.offsetTop + r.offsetHeight > top));
+    const thu = weeks[cur].days[3];
+    const target = new Date(Date.UTC(Number(thu.iso.slice(0, 4)), thu.month + dir, 1));
+    const iso = `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    const idx = weekIndexOf(iso);
+    if (idx >= 0) scrollToWeek(idx, true);
+  };
+
+  const count = useMemo(() => normalize(items).length, [items]);
+
+  return (
+    <div className="cv cv-cn">
+      <div className="cv-bar">
+        <Nav label={label} onPrev={() => jumpMonth(-1)} onNext={() => jumpMonth(1)} onToday={() => scrollToWeek(Math.max(0, weekIndexOf(today) - 1), true)} showToday />
+        <span className="cv-count">{count ? `событий: ${count}` : (emptyHint || 'Событий пока нет')}</span>
+      </div>
+      <div className="cv-cn-scroll" ref={scrollRef} onScroll={updateLabel}>
+        <div className="cv-cn-inner" style={{ '--cols': cols }}>
+          <div className="cv-cn-head">
+            {WD_HEAD.map((d, i) => <span key={d} className={i === restCol ? 'rest' : ''}>{d}</span>)}
+          </div>
+          {weeks.map((w, wi) => (
+            <div className="cv-cn-week" key={w.monday} data-week={wi} style={{ '--lanes': Math.max(1, w.lanes) }}>
+              <div className="cv-cn-cells">
+                {w.days.map((d) => (
+                  <div key={d.iso} className={`cv-cn-cell${d.rest ? ' rest' : ''}${d.today ? ' today' : ''}${d.month % 2 ? ' odd' : ''}${d.first ? ' first' : ''}`}>
+                    <span className="cv-cn-num">{d.first ? `${d.day} ${MONTHS_SHORT[d.month]}` : d.day}</span>
+                    {onAddDay && !d.rest && (
+                      <button type="button" className="cv-cn-add" aria-label={`Добавить на ${d.day} ${MONTHS_SHORT[d.month]}`} title="Добавить на этот день" onClick={() => onAddDay(d.iso)}>+</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="cv-cn-bars">
+                {w.bars.map((b) => (
+                  <button type="button" key={b.item.id}
+                    className={`cv-cn-bar t-${b.item.tone || 'stage'}${b.cutL ? ' cut-l' : ''}${b.cutR ? ' cut-r' : ''}${b.item.done ? ' done' : ''}`}
+                    style={{ gridColumn: `${b.col + 1} / span ${b.span}`, gridRow: b.lane + 1, ...(b.item.color ? { background: b.item.color } : null) }}
+                    onClick={() => onOpen && onOpen(b.item)}
+                    title={[b.item.title, b.item.group !== 'Без объекта' ? b.item.group : '', b.item.sub, b.item.end > b.item.start ? `${b.item.start.slice(8)}.${b.item.start.slice(5, 7)}–${b.item.end.slice(8)}.${b.item.end.slice(5, 7)}` : ''].filter(Boolean).join('\n')}>
+                    {b.item.time && b.span === 1 && <em>{b.item.time}</em>}
+                    <span>{b.item.title}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <Legend legend={legend} />
+    </div>
+  );
+}
+
 function Legend({ legend }) {
   if (!legend || !legend.length) return null;
   return <div className="cv-legend">{legend.map((l) => <span key={l.tone}><i className={`cv-dot t-${l.tone}`} />{l.label}</span>)}</div>;
 }
 
-export default function CalendarViews({ mode, items, today, restDay = 0, onOpen, groupTitle = 'Объект', legend, emptyHint }) {
+export default function CalendarViews(props) {
+  if (props.mode === 'canvas') {
+    const { items, today, restDay = 0, onOpen, onAddDay, legend, emptyHint } = props;
+    return <CanvasView items={items} today={today} restDay={restDay} onOpen={onOpen} onAddDay={onAddDay} legend={legend} emptyHint={emptyHint} />;
+  }
+  return <ListOrTimeline {...props} />;
+}
+
+function ListOrTimeline({ mode, items, today, restDay = 0, onOpen, groupTitle = 'Объект', legend, emptyHint }) {
   const tlStart = mondayOf(addDays(today, -7));
   const all = useMemo(() => normalize(items), [items]);
   // Открываемся там, где есть события: если рядом с сегодняшним днём пусто, показываем

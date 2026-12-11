@@ -114,3 +114,64 @@ export function agendaDays(items, from, count) {
     .sort((a, b) => (a[0] < b[0] ? -1 : 1))
     .map(([iso, list]) => ({ iso, list: list.sort((a, b) => String(a.item.time || '99').localeCompare(String(b.item.time || '99')) || a.item.title.localeCompare(b.item.title, 'ru')) }));
 }
+
+/**
+ * «Полотно»: сплошная лента недель (пн–вс). В каждой неделе — полосы событий,
+ * многодневные тянутся через дни и переносятся на следующую неделю; пересекающиеся
+ * расходятся по дорожкам. Неделя: { monday, days: [{ iso, day, month, first, rest, today }], bars, lanes }.
+ */
+export function canvasWeeks(items, from, weeks, today, restDay = 0) {
+  const all = normalize(items);
+  const out = [];
+  let monday = mondayOf(from);
+  for (let w = 0; w < weeks; w += 1) {
+    const sunday = addDays(monday, 6);
+    const days = [];
+    for (let i = 0; i < 7; i += 1) {
+      const iso = addDays(monday, i);
+      const day = Number(iso.slice(8));
+      days.push({ iso, day, month: Number(iso.slice(5, 7)) - 1, first: day === 1, rest: weekday(iso) === restDay, today: iso === today });
+    }
+    const base = dayNo(monday);
+    const bars = [];
+    for (const it of all) {
+      if (it.end < monday || it.start > sunday) continue;
+      const s = it.start < monday ? monday : it.start;
+      const e = it.end > sunday ? sunday : it.end;
+      bars.push({ item: it, col: dayNo(s) - base, span: dayNo(e) - dayNo(s) + 1, cutL: it.start < monday, cutR: it.end > sunday, lane: 0 });
+    }
+    // длинные раньше, потом по началу и времени: так полосы меньше перескакивают между дорожками
+    bars.sort((a, b) => a.col - b.col || b.span - a.span || String(a.item.time || '99').localeCompare(String(b.item.time || '99')) || a.item.title.localeCompare(b.item.title, 'ru'));
+    const laneEnd = [];
+    for (const b of bars) {
+      let lane = laneEnd.findIndex((end) => end <= b.col);
+      if (lane < 0) { lane = laneEnd.length; laneEnd.push(0); }
+      laneEnd[lane] = b.col + b.span;
+      b.lane = lane;
+    }
+    out.push({ monday, days, bars, lanes: laneEnd.length });
+    monday = addDays(monday, 7);
+  }
+  return out;
+}
+
+/** Сколько недель показать на «Полотне»: от раннего события (не раньше года назад) до позднего, с запасом вокруг сегодня */
+export function canvasRange(items, today) {
+  const all = normalize(items);
+  let from = addDays(today, -8 * 7);
+  let to = addDays(today, 16 * 7);
+  for (const it of all) {
+    if (it.start < from) from = it.start;
+    if (it.end > to) to = it.end;
+  }
+  const minFrom = addDays(today, -365);
+  const maxTo = addDays(today, 2 * 365);
+  if (from < minFrom) from = minFrom;
+  if (to > maxTo) to = maxTo;
+  const start = mondayOf(from);
+  const weeks = Math.ceil((dayNo(to) - dayNo(start) + 1) / 7);
+  return { from: start, weeks };
+}
+
+export const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+export const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];

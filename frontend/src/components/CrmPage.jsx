@@ -390,7 +390,7 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
           group: card.objectName || card.location || card.contractor || '',
           sub: [card.contractor, card.status].filter(Boolean).join(' · '),
           time: card.time || '',
-          done: crmStatusBucket(card.status) === 'Закрыто',
+          done: crmStatusBucket(card.status) === 'Успешно',
         });
       });
     });
@@ -978,7 +978,7 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
 
         {/* Навигация по датам и Переключатель вида */}
         <div className="crm-top-group-2">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', visibility: view === 'timeline' || view === 'list' ? 'hidden' : 'visible' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', visibility: view === 'timeline' || view === 'list' || view === 'canvas' ? 'hidden' : 'visible' }}>
             <button type="button" className="crm-nav-btn" onClick={() => navigate(-1)} aria-label="Предыдущий период">‹</button>
             <span className="crm-period" aria-live="polite">{headerLabel}</span>
             <button type="button" className="crm-nav-btn" onClick={() => navigate(1)} aria-label="Следующий период">›</button>
@@ -989,6 +989,7 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
               { key: 'day', label: 'День' },
               { key: 'week', label: 'Неделя' },
               { key: 'month', label: 'Месяц' },
+              { key: 'canvas', label: 'Полотно' },
               { key: 'timeline', label: 'Таймлайн' },
               { key: 'list', label: 'Список' },
             ].map(v => (
@@ -1231,10 +1232,10 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
           {view === 'month' && renderMonthView()}
           {view === 'week' && renderWeekView()}
           {view === 'day' && renderDayView()}
-          {(view === 'timeline' || view === 'list') && (
+          {(view === 'timeline' || view === 'list' || view === 'canvas') && (
             <div className="crm-cv-wrap">
               <CalendarViews mode={view} items={viewItems} today={todayIso()} restDay={restDay} groupTitle="Объект"
-                legend={CRM_VIEW_LEGEND} onOpen={(it) => setSelectedCard({ ...it.raw, date: it.home, day: it.home })} />
+                legend={CRM_VIEW_LEGEND} onAddDay={teamMode ? undefined : (iso) => openCreateModalForSlot(iso)} onOpen={(it) => setSelectedCard({ ...it.raw, date: it.home, day: it.home })} />
             </div>
           )}
         </div>
