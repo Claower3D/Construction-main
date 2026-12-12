@@ -88,10 +88,26 @@ export function smetaSheets(result, scenarioId, info = {}, tr = same, date = new
     ['№', tr('Раздел'), tr('Этап'), tr('Наименование'), tr('Кол-во'), tr('Ед.'), tr('Цена, ₸'), tr('Сумма, ₸'), tr('Вид'), tr('Источник цены'), tr('Как посчитан объём'), tr('Ссылка')]];
   sc.items.forEach((it, i) => main.push([i + 1, tr(partName(info, it.category)), tr(it.stage), tr(it.name), it.qty, tr(it.unit), it.price, it.total,
     tr(KIND_NAME[it.kind] || it.kind), sourceText(it, tr), tr(it.why), it.url || '']));
+  // живые формулы для Excel: сумма строки = кол-во × цена, итоги — суммы по столбцу; правка цены или объёма пересчитывает смету
+  const first = main.length - sc.items.length + 1, last = main.length; // номера строк Excel (с 1)
+  const formulas = {};
+  sc.items.forEach((it, i) => { formulas[`H${first + i}`] = `ROUND(E${first + i}*G${first + i},0)`; });
   main.push([]);
-  docTotals(sc, tr).forEach(([label, value]) => main.push(['', '', '', label, '', '', '', value]));
+  const sumKind = (kind) => `SUMIF(I${first}:I${last},"${String(tr(KIND_NAME[kind])).replace(/"/g, '""')}",H${first}:H${last})`;
+  const totalRows = docTotals(sc, tr);
+  const at = (i) => main.length + 1 + i; // строка Excel i-го итога
+  const hasEq = !!sc.equipment, iSub = hasEq ? 3 : 2;
+  if (sc.items.length) {
+    formulas[`H${at(0)}`] = sumKind('work');
+    formulas[`H${at(1)}`] = sumKind('material');
+    if (hasEq) formulas[`H${at(2)}`] = sumKind('equipment');
+    formulas[`H${at(iSub)}`] = `SUM(H${first}:H${last})`;
+    formulas[`H${at(iSub + 1)}`] = `ROUND(H${at(iSub)}*${reservePercent(sc)}/100,0)`;
+    formulas[`H${at(iSub + 2)}`] = `H${at(iSub)}+H${at(iSub + 1)}`;
+  }
+  totalRows.forEach(([label, value]) => main.push(['', '', '', label, '', '', '', value]));
   main.push([], [tr('Это предварительный расчёт: итоговая смета — после выезда инженера и замеров')]);
-  sheets.push({ name: tr('Смета'), rows: main, widths: [5, 22, 22, 52, 10, 8, 12, 14, 10, 34, 60, 40] });
+  sheets.push({ name: tr('Смета'), rows: main, widths: [5, 22, 22, 52, 10, 8, 12, 14, 10, 34, 60, 40], formulas });
 
   const purchases = result.purchases?.[sc.id];
   if (purchases?.length) {
@@ -220,6 +236,7 @@ export function saveSmetaXlsx(XLSX, result, scenarioId, info, tr = same) {
   for (const sheet of smetaSheets(result, scenarioId, info, tr)) {
     const ws = XLSX.utils.aoa_to_sheet(sheet.rows);
     ws['!cols'] = sheet.widths.map((wch) => ({ wch }));
+    for (const [addr, f] of Object.entries(sheet.formulas || {})) if (ws[addr] && ws[addr].t === 'n') ws[addr].f = f; // значение остаётся — файл читается и без пересчёта
     XLSX.utils.book_append_sheet(wb, ws, String(sheet.name).slice(0, 31));
   }
   XLSX.writeFile(wb, docFileName(result, scenarioId, 'xlsx', tr), { compression: true });

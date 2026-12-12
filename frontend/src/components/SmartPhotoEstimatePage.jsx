@@ -28,7 +28,7 @@ const readDraft = () => {
     return { ...d, geo: okGeo ? g : null, result: okResult ? d.result : null };
   } catch { return null; }
 };
-const EMPTY_GEO = { area: 0, perimeter: 0, height: 2.7, doors: 1, windows: 1, source: '' };
+const EMPTY_GEO = { area: 0, perimeter: 0, height: 2.7, doors: 1, windows: 1, inner: 0, source: '' };
 
 // Документы и сообщения пишутся на языке страницы: тем же словарём, что и экран
 const tr = (text) => (getLang() === 'ru' ? text : (translate(text) ?? text));
@@ -452,7 +452,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
 
     const body = {
       ...(selection.type === 'complex' ? { complex: selection.id } : { category: selection.id }),
-      geometry: { area: geo.area, perimeter: geo.perimeter, height: geo.height, doors: geo.doors, windows: geo.windows },
+      geometry: { area: geo.area, perimeter: geo.perimeter, height: geo.height, doors: geo.doors, windows: geo.windows, inner: geo.inner || 0 },
       params: buildParams(techmaps, selection, complexes, paramValues),
       city,
       mode: smetaMode,
@@ -558,7 +558,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
   ) : null;
 
   const num = (v) => Number(v || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
-  const wallArea = Math.max(0, geo.perimeter * geo.height - geo.doors * 0.9 * 2.1 - geo.windows * 1.5 * 1.5);
+  const wallArea = Math.max(0, (geo.perimeter + 2 * (geo.inner || 0)) * geo.height - geo.doors * 0.9 * 2.1 - geo.windows * 1.5 * 1.5);
   const hasGeo = geo.area > 0 && geo.perimeter > 0;
   const modeInfo = MODES.find((m) => m.id === smetaMode) || MODES[1];
   const missing = [

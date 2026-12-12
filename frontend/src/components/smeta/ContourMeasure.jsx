@@ -387,7 +387,7 @@ export default function ContourMeasure({ photos = [], geo, setGeo, showToast, in
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, points, closed, hover, cellM, refPts, refMeters, rA, rB, calibMode, calibrating, calibrated, sideVecs, fit, sideFix, photos, photoIdx]);
 
-  const wallArea = Math.max(0, geo.perimeter * geo.height - geo.doors * 0.9 * 2.1 - geo.windows * 1.5 * 1.5);
+  const wallArea = Math.max(0, (geo.perimeter + 2 * (geo.inner || 0)) * geo.height - geo.doors * 0.9 * 2.1 - geo.windows * 1.5 * 1.5);
   const setG = (k, v) => setGeo((g) => ({ ...g, [k]: v }));
 
   return (
@@ -583,6 +583,11 @@ export default function ContourMeasure({ photos = [], geo, setGeo, showToast, in
           <label className="sm-field"><span>Окна 1,5×1,5 м</span>
             <input type="number" min="0" max="400" step="1" value={geo.windows} onChange={(e) => setG('windows', Math.max(0, Math.round(num(e.target.value))))} data-testid="geo-windows" /></label>
         </div>
+        <label className="sm-field" style={{ marginTop: '0.6rem' }}>
+          <span>Внутренние перегородки, м <i style={{ fontStyle: 'normal', opacity: 0.7 }}>— если обведена вся квартира или дом, а не одна комната</i></span>
+          <input type="number" min="0" max="2000" step="0.5" placeholder="0" value={geo.inner || ''} onChange={(e) => setG('inner', Math.max(0, num(e.target.value)))} data-testid="geo-inner" />
+          <span className="sm-hint">Сложите длины всех стен между комнатами. Их отделывают с двух сторон — без этого числа отделка стен и плинтус считаются только по наружному контуру и выходят заниженными.</span>
+        </label>
       </div>
     </div>
   );
