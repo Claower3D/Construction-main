@@ -12,6 +12,7 @@ import {
 } from './vip/vipSchedule';
 import { Avatar, MachinePic, MachineArt, WorkArt, PhotoPicker, PlanPicker } from './vip/VipVisuals';
 import VipIcon, { VipPic } from './vip/VipIcons';
+import CalendarViews from './calendar/CalendarViews';
 import {
   listProjects, getProject, createProjectOfflineSafe, saveProject, deleteProjectOfflineSafe,
   queueProjectSave, clearQueuedProjectSave, flushVipOutbox, pendingVipCount,
@@ -545,7 +546,8 @@ function ProjectCard({ data, isNew, onSave, onClose }) {
 /* ── Виды календаря ──
    «Лента» — полосы работ по дням (основной вид). «Месяц» — привычная сетка месяца.
    «Загрузка» — кто в какой день занят: строки — бригады или компании. */
-const CAL_MODES = [['line', 'Лента', 'Полосы работ по дням — основной вид'], ['month', 'Месяц', 'Сетка месяца: что идёт в каждый день'], ['load', 'Загрузка', 'Кто в какой день занят: бригады или компании']];
+const CANVAS_LEGEND = [{ tone: 's-plan', label: 'Запланировано' }, { tone: 's-work', label: 'В работе' }, { tone: 's-won', label: 'Выполнено' }, { tone: 's-lost', label: 'Срок вышел' }, { tone: 's-push', label: 'Приостановлено' }];
+const CAL_MODES = [['line', 'Лента', 'Полосы работ по дням — основной вид'], ['month', 'Месяц', 'Сетка месяца: что идёт в каждый день'], ['canvas', 'Полотно', 'Недели одной лентой: листается колесом, работы тянутся полосами, есть режим на весь экран'], ['load', 'Загрузка', 'Кто в какой день занят: бригады или компании']];
 const WEEK_HEAD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
 function MonthView({ project, works, today, ym, multi, onOpenWork }) {
@@ -781,7 +783,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
   const [cur, setCur] = useState(null); // { id, version, data, updatedAt }
   const [save, setSave] = useState({ state: 'idle', error: '', at: '' });
   const [view, setView] = useState('gantt');
-  const [calMode, setCalModeRaw] = useState(() => { try { const v = localStorage.getItem('vwb_cal_mode'); return ['line', 'month', 'load'].includes(v) ? v : 'line'; } catch { return 'line'; } });
+  const [calMode, setCalModeRaw] = useState(() => { try { const v = localStorage.getItem('vwb_cal_mode'); return ['line', 'month', 'load', 'canvas'].includes(v) ? v : 'line'; } catch { return 'line'; } });
   const setCalMode = (v) => { setCalModeRaw(v); try { localStorage.setItem('vwb_cal_mode', v); } catch { /* вид просто не запомнится */ } };
   const [calMonth, setCalMonth] = useState(() => todayIso().slice(0, 7));
   const [loadBy, setLoadBy] = useState('brigade');
@@ -1220,7 +1222,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
                   <button type="button" key={k} className={calMode === k ? 'active' : ''} aria-pressed={calMode === k} title={hint} onClick={() => { setCalMode(k); if (k !== 'line') setFact(false); }}>{label}</button>
                 ))}
               </div>
-              {calMode !== 'line' && (
+              {calMode !== 'line' && calMode !== 'canvas' && (
                 <div className="vwb-calnav">
                   <button type="button" aria-label="Предыдущий месяц" onClick={() => setCalMonth(shiftMonth(calMonth, -1))}>‹</button>
                   <b aria-live="polite">{monthTitle(calMonth)}</b>
@@ -1243,6 +1245,13 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
             <Analytics project={{ ...project, works }} today={today} onOpenWork={(w) => setModal({ type: 'work', isNew: false, item: w })} />
           ) : view === 'gantt' && calMode === 'month' ? (
             <MonthView project={project} works={works} today={today} ym={calMonth} multi={twoCompanies} onOpenWork={(w) => setModal({ type: 'work', isNew: false, item: w })} />
+          ) : view === 'gantt' && calMode === 'canvas' ? (
+            <CalendarViews mode="canvas" today={today} restDay={restDayOf(project)} legend={CANVAS_LEGEND}
+              items={works.filter((w) => w.start && w.end).map((w) => ({
+                id: w.id, title: w.title, start: w.start, end: w.end, raw: w, done: w.status === 'done',
+                tone: w.status === 'done' ? 's-won' : w.status === 'hold' ? 's-push' : isOverdue(w, today) ? 's-lost' : w.status === 'progress' ? 's-work' : 's-plan',
+              }))}
+              onOpen={(it) => setModal({ type: 'work', isNew: false, item: it.raw })} />
           ) : view === 'gantt' && calMode === 'load' ? (
             <LoadView project={project} works={works} today={today} ym={calMonth} by={loadBy} onOpenWork={(w) => setModal({ type: 'work', isNew: false, item: w })} />
           ) : view === 'gantt' ? (
