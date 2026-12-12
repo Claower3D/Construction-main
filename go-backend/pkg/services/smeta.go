@@ -99,6 +99,9 @@ type tmLine struct {
 	Only   string // "" — во всех сценариях, "eco", "std+", "prem"
 	PerDay float64
 	Qty    func(c *smetaCtx) (float64, string)
+	// Scale — пересчёт цены расценки под размер изделия (k ≠ 1): новое название и пояснение.
+	// Цена после пересчёта — расчётная оценка, а не цена из прайса.
+	Scale func(c *smetaCtx) (k float64, name, note string)
 }
 
 type tmStage struct {
@@ -499,6 +502,12 @@ func CalcSmeta(req SmetaRequest, db *PriceDBService) (SmetaResult, error) {
 					qty = r2(qty)
 				}
 				price := math.Round(rate.Price * coef)
+				if ln.Scale != nil {
+					if k, name, note := ln.Scale(ctx); k > 0 && math.Abs(k-1) > 1e-9 {
+						price = math.Round(rate.Price * k * coef)
+						rate.Name, rate.Verified, rate.Note = name, false, note
+					}
+				}
 				it := SmetaItem{
 					Stage: ln.Stage, Category: pt.tm.ID, Key: rate.Key, Name: rate.Name, Unit: rate.Unit,
 					Qty: qty, Price: price, Total: math.Round(qty * price), Kind: rate.Kind,
@@ -583,7 +592,7 @@ func CalcSmeta(req SmetaRequest, db *PriceDBService) (SmetaResult, error) {
 		if g.WinW > 0 || g.WinH > 0 {
 			for _, id := range res.Parts {
 				if id == "windows" {
-					add(fmt.Sprintf("Окна: в смете цена за штуку для типового ПВХ-окна 1,3×1,3 м с монтажом. Ваше окно %s×%s м (%s м² против 1,69 м²) будет стоить иначе — точная цена после замера у производителя.", f(ww), f(wh), f(r2(ww*wh))))
+					add(fmt.Sprintf("Окна: прайсовая цена — за типовое ПВХ-окно 1,3×1,3 м с монтажом; для окна %s×%s м она пересчитана пропорционально площади (%s м² против 1,69 м²). Это расчётная оценка — точную цену даст производитель после замера.", f(ww), f(wh), f(r2(ww*wh))))
 				}
 			}
 		}

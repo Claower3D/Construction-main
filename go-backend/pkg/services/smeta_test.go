@@ -467,3 +467,63 @@ func TestSmetaCustomOpenings(t *testing.T) {
 		t.Fatal("проёмы больше стен должны отклоняться")
 	}
 }
+
+// Окно своего размера: цена типового окна 1,3×1,3 м пересчитывается по площади и помечается как оценка.
+func TestSmetaWindowPriceByArea(t *testing.T) {
+	db := GetPriceDBService()
+	win := func(g SmetaGeo) SmetaItem {
+		res, err := CalcSmeta(SmetaRequest{Category: "windows", Geometry: g, City: "Алматы"}, db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, it := range res.Scenarios[1].Items {
+			if it.Key == "w.win.pvc" {
+				return it
+			}
+		}
+		t.Fatal("в смете нет окна")
+		return SmetaItem{}
+	}
+	g := SmetaGeo{Area: 20, Perimeter: 18, Height: 2.7, Doors: 1, Windows: 2}
+	std := win(g)
+	if !std.Verified || !strings.Contains(std.Name, "1,3×1,3") {
+		t.Fatalf("без своего размера — типовое окно из прайса: %+v", std)
+	}
+	g.WinW, g.WinH = 2.6, 1.3 // вдвое больше по площади
+	big := win(g)
+	if math.Abs(big.Price-2*std.Price) > 1 || big.Verified || !strings.Contains(big.Name, "2,6×1,3") || big.Qty != 2 {
+		t.Fatalf("окно 2,6×1,3: цена %v (нужно %v), строка %+v", big.Price, 2*std.Price, big)
+	}
+	if big.Total != math.Round(big.Qty*big.Price) {
+		t.Fatalf("сумма строки не равна кол-во × цена: %+v", big)
+	}
+}
+
+// Больше площадь — смета не дешевле; ведомость закупки равна сумме материалов.
+func TestSmetaMonotonicAndPurchases(t *testing.T) {
+	db := GetPriceDBService()
+	_, complexes := SmetaTechMapList()
+	for _, c := range complexes {
+		var prev float64
+		for _, g := range []SmetaGeo{{Area: 12, Perimeter: 14, Height: 2.7, Doors: 1, Windows: 1}, {Area: 60, Perimeter: 34, Height: 2.7, Doors: 4, Windows: 4}, {Area: 240, Perimeter: 70, Height: 3, Doors: 10, Windows: 12}} {
+			res, err := CalcSmeta(SmetaRequest{Complex: c.ID, Geometry: g, City: "Алматы", Mode: "full"}, db)
+			if err != nil {
+				t.Fatalf("%s: %v", c.ID, err)
+			}
+			for _, sc := range res.Scenarios {
+				var sum float64
+				for _, p := range res.Purchases[sc.ID] {
+					sum += p.Total
+				}
+				if math.Abs(sum-sc.Materials) > 2 {
+					t.Fatalf("%s/%s: закупка %v ≠ материалы %v", c.ID, sc.ID, sum, sc.Materials)
+				}
+			}
+			if std := res.Scenarios[1].Total; std < prev {
+				t.Fatalf("%s: при площади %v м² смета дешевле, чем при меньшей (%v < %v)", c.ID, g.Area, std, prev)
+			} else {
+				prev = std
+			}
+		}
+	}
+}

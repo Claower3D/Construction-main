@@ -975,7 +975,17 @@ var tmWindows = &TechMap{
 	Stages:   []tmStage{{"Установка окон", 0, ""}, {"Откосы и подоконники", 0, ""}},
 	Scenario: [3]string{"ПВХ-окно с монтажом", "ПВХ-окно с монтажом", "ПВХ-окно премиум-профиль"},
 	Lines: []tmLine{
-		{Stage: "Установка окон", Rate: "w.win", PerDay: 3, Qty: winCount},
+		{Stage: "Установка окон", Rate: "w.win", PerDay: 3, Qty: winCount, Scale: func(c *smetaCtx) (float64, string, string) {
+			if c.G.WinW <= 0 && c.G.WinH <= 0 {
+				return 1, "", "" // размер не задан — типовое окно из прайса
+			}
+			w, h := c.G.WindowSize()
+			name := fmt.Sprintf("Окно ПВХ %s×%s м с монтажом", f(w), f(h))
+			if c.Tier == 2 {
+				name = fmt.Sprintf("Окно ПВХ %s×%s м, премиум-профиль, с монтажом", f(w), f(h))
+			}
+			return w * h / (1.3 * 1.3), name, fmt.Sprintf("цена типового окна 1,3×1,3 м из прайса, пересчитанная по площади %s м²", f(r2(w*h)))
+		}},
 		{Stage: "Откосы и подоконники", Rate: "w.win.sill", PerDay: 6, Qty: winCount},
 		{Stage: "Откосы и подоконники", Rate: "w.win.drip", PerDay: 8, Qty: winCount},
 		{Stage: "Откосы и подоконники", Rate: "w.win.slopes", PerDay: 4, Qty: when(pOn("slopes"), winCount)},
