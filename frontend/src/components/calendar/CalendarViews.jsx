@@ -36,7 +36,7 @@ const readPalette = () => { try { return localStorage.getItem('cv_palette') === 
 
 /* «Полотно»: недели одной сплошной лентой, листается колесом. Многодневные работы тянутся
    полосой через дни, выходной день — узкая колонка. Месяц в шапке меняется при прокрутке. */
-function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint }) {
+function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint, statusLegend, typeLabel = 'по типу' }) {
   const range = useMemo(() => canvasRange(items, today), [items, today]);
   const hasStatus = useMemo(() => (items || []).some((it) => it && it.statusTone), [items]);
   const [palette, setPaletteState] = useState(readPalette);
@@ -147,7 +147,7 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
                 {w.bars.map((b) => (
                   <button type="button" key={b.item.id}
                     className={`cv-cn-bar t-${toneOf(b.item)}${b.item.vip ? ' is-vip' : ''}${b.cutL ? ' cut-l' : ''}${b.cutR ? ' cut-r' : ''}${b.item.done ? ' done' : ''}`}
-                    style={{ gridColumn: `${b.col + 1} / span ${b.span}`, gridRow: b.lane + 1, ...(b.item.color ? { background: b.item.color } : null) }}
+                    style={{ gridColumn: `${b.col + 1} / span ${b.span}`, gridRow: b.lane + 1, ...(b.item.color && !byStatus ? { background: b.item.color } : null) }}
                     onClick={() => onOpen && onOpen(b.item)}
                     title={[b.item.title, b.item.group !== 'Без объекта' ? b.item.group : '', b.item.sub, b.item.end > b.item.start ? `${b.item.start.slice(8)}.${b.item.start.slice(5, 7)}–${b.item.end.slice(8)}.${b.item.end.slice(5, 7)}` : ''].filter(Boolean).join('\n')}>
                     {b.item.vip && <i className="cv-cn-vip" aria-hidden="true">🏭</i>}
@@ -164,11 +164,11 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
         {hasStatus && (
           <div className="cv-seg" role="group" aria-label="Цвет полос">
             <span>Цвет:</span>
-            <button type="button" aria-pressed={!byStatus} className={!byStatus ? 'on' : ''} onClick={() => setPalette('type')}>по типу</button>
+            <button type="button" aria-pressed={!byStatus} className={!byStatus ? 'on' : ''} onClick={() => setPalette('type')}>{typeLabel}</button>
             <button type="button" aria-pressed={byStatus} className={byStatus ? 'on' : ''} onClick={() => setPalette('status')}>по статусу</button>
           </div>
         )}
-        <Legend legend={byStatus ? [...STATUS_LEGEND, ...(legend || []).filter((l) => l.vip).map((l) => ({ ...l, tone: 's-plan' }))] : legend} />
+        <Legend legend={byStatus ? (statusLegend || [...STATUS_LEGEND, ...(legend || []).filter((l) => l.vip).map((l) => ({ ...l, tone: 's-plan' }))]) : legend} />
       </div>
     </div>
   );
@@ -178,13 +178,13 @@ function CanvasView({ items, today, restDay, onOpen, onAddDay, legend, emptyHint
 
 function Legend({ legend }) {
   if (!legend || !legend.length) return null;
-  return <div className="cv-legend">{legend.map((l) => <span key={l.label}><i className={`cv-dot t-${l.tone}${l.vip ? ' is-vip' : ''}`} />{l.vip ? `🏭 ${l.label}` : l.label}</span>)}</div>;
+  return <div className="cv-legend">{legend.map((l) => <span key={l.label}><i className={`cv-dot t-${l.tone || 'stage'}${l.vip ? ' is-vip' : ''}`} style={l.color ? { background: l.color } : undefined} />{l.vip ? `🏭 ${l.label}` : l.label}</span>)}</div>;
 }
 
 export default function CalendarViews(props) {
   if (props.mode === 'canvas') {
-    const { items, today, restDay = 0, onOpen, onAddDay, legend, emptyHint } = props;
-    return <CanvasView items={items} today={today} restDay={restDay} onOpen={onOpen} onAddDay={onAddDay} legend={legend} emptyHint={emptyHint} />;
+    const { items, today, restDay = 0, onOpen, onAddDay, legend, emptyHint, statusLegend, typeLabel } = props;
+    return <CanvasView items={items} today={today} restDay={restDay} onOpen={onOpen} onAddDay={onAddDay} legend={legend} emptyHint={emptyHint} statusLegend={statusLegend} typeLabel={typeLabel} />;
   }
   return <ListOrTimeline {...props} />;
 }

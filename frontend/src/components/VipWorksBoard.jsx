@@ -1246,12 +1246,21 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
           ) : view === 'gantt' && calMode === 'month' ? (
             <MonthView project={project} works={works} today={today} ym={calMonth} multi={twoCompanies} onOpenWork={(w) => setModal({ type: 'work', isNew: false, item: w })} />
           ) : view === 'gantt' && calMode === 'canvas' ? (
-            <CalendarViews mode="canvas" today={today} restDay={restDayOf(project)} legend={CANVAS_LEGEND}
-              items={works.filter((w) => w.start && w.end).map((w) => ({
-                id: w.id, title: w.title, start: w.start, end: w.end, raw: w, done: w.status === 'done',
-                tone: w.status === 'done' ? 's-won' : w.status === 'hold' ? 's-push' : isOverdue(w, today) ? 's-lost' : w.status === 'progress' ? 's-work' : 's-plan',
-              }))}
-              onOpen={(it) => setModal({ type: 'work', isNew: false, item: it.raw })} />
+            (() => {
+              // все компании на одном полотне — полосы в цвет компании (переключатель «по статусу» вернёт цвета состояний)
+              const byCo = twoCompanies && !fCompany;
+              const st = (w) => (w.status === 'done' ? 's-won' : w.status === 'hold' ? 's-push' : isOverdue(w, today) ? 's-lost' : w.status === 'progress' ? 's-work' : 's-plan');
+              return (
+                <CalendarViews mode="canvas" today={today} restDay={restDayOf(project)}
+                  legend={byCo ? companies.map((c, i) => ({ label: c.name, color: c.color || COMPANY_COLORS[i % COMPANY_COLORS.length] })) : CANVAS_LEGEND}
+                  statusLegend={CANVAS_LEGEND} typeLabel="по компании"
+                  items={works.filter((w) => w.start && w.end).map((w) => {
+                    const co = byCo ? workCompany(project, w) : null;
+                    return { id: w.id, title: w.title, start: w.start, end: w.end, raw: w, done: w.status === 'done', tone: st(w), ...(byCo ? { statusTone: st(w), color: (co && co.color) || COMPANY_COLORS[0] } : null) };
+                  })}
+                  onOpen={(it) => setModal({ type: 'work', isNew: false, item: it.raw })} />
+              );
+            })()
           ) : view === 'gantt' && calMode === 'load' ? (
             <LoadView project={project} works={works} today={today} ym={calMonth} by={loadBy} onOpenWork={(w) => setModal({ type: 'work', isNew: false, item: w })} />
           ) : view === 'gantt' ? (
