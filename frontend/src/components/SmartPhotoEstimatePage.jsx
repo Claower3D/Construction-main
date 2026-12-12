@@ -89,6 +89,7 @@ const plural = (n, one, few, many) => {
 
 export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
   const [draft] = useState(readDraft);
+  const [calcSig, setCalcSig] = useState(''); // запрос, по которому посчитана смета на экране
   const [searchQuery, setSearchQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState(draft?.activeGroup || 'Комплекс');
   const [selectedCategory, setSelectedCategory] = useState(draft?.selectedCategory || 'apartment_renovation');
@@ -426,6 +427,22 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
     }
   };
 
+  // запрос расчёта по тому, что сейчас на экране; по нему же видно, что готовая смета устарела
+  const calcBody = () => ({
+    ...(selection && selection.type === 'complex' ? { complex: selection.id } : { category: selection ? selection.id : '' }),
+    geometry: { area: geo.area, perimeter: geo.perimeter, height: geo.height, doors: geo.doors, windows: geo.windows, inner: geo.inner || 0 },
+    params: selection ? buildParams(techmaps, selection, complexes, paramValues) : {},
+    city,
+    mode: smetaMode,
+  });
+  const resultStale = (() => {
+    if (!result || isScanning) return false;
+    if (calcSig) return calcSig !== JSON.stringify(calcBody());
+    const g = result.geometry || {}; // смета из черновика: сверяем хотя бы размеры, город и режим
+    return ['area', 'perimeter', 'height', 'doors', 'windows'].some((k) => Math.abs((g[k] || 0) - (geo[k] || 0)) > 1e-6)
+      || Math.abs((g.inner || 0) - (geo.inner || 0)) > 1e-6 || (result.city && result.city !== city) || (result.mode && result.mode !== smetaMode);
+  })();
+
   const handleCalculate = async () => {
     setCalcError('');
     if (!catalog) {
@@ -450,16 +467,11 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
     const withPhotos = smetaMode !== 'fast' && photos.length > 0;
     setScanStep(withPhotos ? 'Считаем смету и разбираем фото…' : 'Считаем смету по технологической карте…');
 
-    const body = {
-      ...(selection.type === 'complex' ? { complex: selection.id } : { category: selection.id }),
-      geometry: { area: geo.area, perimeter: geo.perimeter, height: geo.height, doors: geo.doors, windows: geo.windows, inner: geo.inner || 0 },
-      params: buildParams(techmaps, selection, complexes, paramValues),
-      city,
-      mode: smetaMode,
-    };
+    const body = calcBody();
     try {
       const [res, pa] = await Promise.all([calcSmeta(body), withPhotos ? runPhotoAnalysis() : Promise.resolve(null)]);
       setResult(res);
+      setCalcSig(JSON.stringify(body));
       setPhotoAnalysis(pa);
       setScenarioId('std');
       saveToHistory(res);
@@ -843,7 +855,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
 
             {result && currentScenario && (
               <div className="spe-slip-total">
-                <span>Итого · {currentScenario.name}</span>
+                <span>Итого · {currentScenario.name}{resultStale ? ' · по старым данным' : ''}</span>
                 <b className="qg-price-tag">{fmt(currentScenario.subtotal)} ₸</b>
                 <button type="button" className="spe-slip-link" onClick={() => scrollTo(resultRef)}>Открыть смету</button>
               </div>
@@ -893,6 +905,12 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
 
       {result && (
         <div ref={resultRef} className="spe-result-wrap">
+          {resultStale && (
+            <div role="alert" data-testid="smeta-stale" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.8rem', margin: '0 0 0.8rem', padding: '0.8rem 1rem', borderRadius: 12, background: 'rgba(245, 158, 11, 0.16)', border: '1px solid rgba(245, 158, 11, 0.55)', color: '#fde9b8', fontWeight: 600 }}>
+              <span style={{ flex: '1 1 320px' }}>Размеры, вид работ или параметры изменились после расчёта. Смета ниже посчитана по старым данным.</span>
+              <button type="button" className="spe-cta" style={{ width: 'auto', padding: '0.55rem 1.1rem' }} onClick={handleCalculate}>Пересчитать</button>
+            </div>
+          )}
           <SmetaResultView
             result={result}
             scenarioId={scenarioId}
