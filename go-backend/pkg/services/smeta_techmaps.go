@@ -176,7 +176,7 @@ var tmWallFinish = &TechMap{
 			return c.G.WallArea() * 4.5, fmt.Sprintf("4,5 кг/м² (гребёнка 8 мм) × %s м²", f(r1(c.G.WallArea())))
 		}))},
 		{Stage: "Чистовая отделка", Rate: "m.grout", Qty: when(pEq("finish", 2), packsOf("m.grout", func(c *smetaCtx) (float64, string) {
-			return c.G.WallArea() * 0.3, fmt.Sprintf("Ceresit CE 33: ≈0,3 кг/м² для плитки 30×60 со швом 2–3 мм × %s м²", f(r1(c.G.WallArea())))
+			return c.G.WallArea() * 0.2, fmt.Sprintf("Ceresit CE 33: ≈0,2 кг/м² для плитки 60×60 со швом 2–3 мм × %s м²", f(r1(c.G.WallArea())))
 		}))},
 	},
 	Assume: func(c *smetaCtx) []string {
