@@ -64,6 +64,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
   const [evtStages, setEvtStages] = useState([]);
   const [activeStageId, setActiveStageId] = useState(null);
   const [evtPhotos, setEvtPhotos] = useState([]);
+  const estimateBoxRef = React.useRef(null); // таблица сметы в окне объекта — чтобы прокрутить к новой строке
   const [evtEstimateItems, setEvtEstimateItems] = useState([]);
   const [evtTotalSum, setEvtTotalSum] = useState(0);
   const [newStageTitle, setNewStageTitle] = useState('');
@@ -2825,7 +2826,8 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem', padding: '0.5rem 0' }}>
                   <div style={{
                     display: 'flex',
-                    justify: 'space-between',
+                    justifyContent: 'space-between',
+                    gap: '1rem',
                     alignItems: 'center',
                     padding: '0.9rem 1.2rem',
                     background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(16, 185, 129, 0.15))',
@@ -2873,15 +2875,15 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                       )}
                     </div>
                   ) : (
-                    <div className="sd-table-container" style={{ maxHeight: '280px' }}>
+                    <div className="sd-table-container" ref={estimateBoxRef} style={{ maxHeight: 'min(48vh, 520px)' }}>
                       <table className="sd-estimate-table">
                         <thead>
                           <tr>
                             <th>Наименование работ / материалов</th>
-                            <th style={{ width: '50px' }}>Ед.</th>
-                            <th style={{ width: '65px' }}>Кол-во</th>
-                            <th style={{ width: '95px' }}>Цена (₸)</th>
-                            <th style={{ width: '100px' }}>Сумма (₸)</th>
+                            <th style={{ width: '104px' }}>Ед. изм.</th>
+                            <th style={{ width: '84px' }}>Кол-во</th>
+                            <th style={{ width: '116px' }}>Цена (₸)</th>
+                            <th style={{ width: '116px', textAlign: 'right' }}>Сумма (₸)</th>
                             {viewRole !== 'customer' && <th style={{ width: '30px' }}></th>}
                           </tr>
                         </thead>
@@ -2892,6 +2894,8 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                                 <input
                                   type="text"
                                   className="sd-table-input"
+                                  placeholder="Что делаем или какой материал"
+                                  title={item.name}
                                   value={item.name}
                                   disabled={viewRole === 'customer'}
                                   onChange={(e) => {
@@ -2904,7 +2908,9 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                                 <input
                                   type="text"
                                   className="sd-table-input sd-center-text"
-                                  style={{ width: '45px' }}
+                                  list="estimate-units"
+                                  placeholder="шт"
+                                  title={item.unit}
                                   value={item.unit}
                                   disabled={viewRole === 'customer'}
                                   onChange={(e) => {
@@ -2919,7 +2925,9 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                                   min="0"
                                   step="any"
                                   className="sd-table-input sd-center-text"
-                                  value={item.qty}
+                                  value={item.qty === 0 ? '' : item.qty}
+                                  placeholder="0"
+                                  onFocus={(e) => e.target.select()}
                                   disabled={viewRole === 'customer'}
                                   onChange={(e) => {
                                     const val = parseFloat(e.target.value) || 0;
@@ -2944,7 +2952,9 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                                   min="0"
                                   step="any"
                                   className="sd-table-input sd-right-text"
-                                  value={item.price}
+                                  value={item.price === 0 ? '' : item.price}
+                                  placeholder="0"
+                                  onFocus={(e) => e.target.select()}
                                   disabled={viewRole === 'customer'}
                                   onChange={(e) => {
                                     const val = parseFloat(e.target.value) || 0;
@@ -2963,7 +2973,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                                   }}
                                 />
                               </td>
-                              <td className="sd-text-orange font-bold text-right" style={{ paddingRight: '6px' }}>
+                              <td className="sd-text-orange font-bold text-right" style={{ paddingRight: '6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                                 {(item.sum || 0).toLocaleString()} ₸
                               </td>
                               {viewRole !== 'customer' && (
@@ -2989,6 +2999,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                           ))}
                         </tbody>
                       </table>
+                      <datalist id="estimate-units">{['шт', 'м', 'м²', 'м³', 'п.м', 'кг', 'т', 'л', 'компл.', 'услуга', 'смена', 'час', 'рейс', 'протокол'].map((u) => <option key={u} value={u} />)}</datalist>
                     </div>
                   )}
 
@@ -2999,12 +3010,21 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                       onClick={() => {
                         const newItem = {
                           id: Date.now(),
-                          name: 'Новая позиция работ / материалов',
+                          name: '',
                           unit: 'шт',
                           qty: 1,
-                          price: 10000,
-                          sum: 10000
+                          price: 0,
+                          sum: 0
                         };
+                        // новая строка пустая: сразу прокручиваем к ней и ставим курсор в название
+                        setTimeout(() => {
+                          const box = estimateBoxRef.current;
+                          if (!box) return;
+                          box.scrollTop = box.scrollHeight;
+                          const rows = box.querySelectorAll('tbody tr');
+                          const inp = rows.length && rows[rows.length - 1].querySelector('input');
+                          if (inp) inp.focus();
+                        }, 60);
                         setEvtEstimateItems(prev => {
                           const next = [...prev, newItem];
                           const newTotal = next.reduce((acc, curr) => acc + (curr.sum || 0), 0);
