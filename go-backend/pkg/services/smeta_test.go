@@ -394,3 +394,43 @@ func TestSmetaPlumbingMixers(t *testing.T) {
 		t.Fatalf("в допущениях отопления не сказано, что котёл не входит: %v", heat.Assumptions)
 	}
 }
+
+// Внутренние перегородки: стены и плинтус считаются с двух сторон, розеток по норме больше,
+// а без них на большом контуре смета предупреждает, что стены занижены.
+func TestSmetaInnerPartitions(t *testing.T) {
+	db := GetPriceDBService()
+	base := SmetaGeo{Area: 60, Perimeter: 32, Height: 2.7, Doors: 1, Windows: 1}
+	with := base
+	with.Inner = 24
+	if got, want := with.WallArea()-base.WallArea(), 2*24*2.7; math.Abs(got-want) > 1e-9 {
+		t.Fatalf("стены перегородок: +%v м², нужно +%v", got, want)
+	}
+	if got := with.SkirtingLength() - base.SkirtingLength(); math.Abs(got-48) > 1e-9 {
+		t.Fatalf("плинтус перегородок: +%v м, нужно +48", got)
+	}
+	a, err := CalcSmeta(SmetaRequest{Complex: "apartment_renovation", Geometry: base, City: "Алматы", Mode: "detailed"}, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := CalcSmeta(SmetaRequest{Complex: "apartment_renovation", Geometry: with, City: "Алматы", Mode: "detailed"}, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Scenarios[1].Total <= a.Scenarios[1].Total {
+		t.Fatalf("с перегородками смета должна вырасти: %v → %v", a.Scenarios[1].Total, b.Scenarios[1].Total)
+	}
+	warned := func(r SmetaResult) bool {
+		for _, c := range r.Audit.Checks {
+			if c.Level == "warn" && strings.Contains(c.Text, "перегородок не указана") {
+				return true
+			}
+		}
+		return false
+	}
+	if !warned(a) || warned(b) {
+		t.Fatalf("предупреждение о перегородках: без них %v (нужно true), с ними %v (нужно false)", warned(a), warned(b))
+	}
+	if _, err := CalcSmeta(SmetaRequest{Complex: "apartment_renovation", Geometry: SmetaGeo{Area: 60, Perimeter: 32, Height: 2.7, Inner: -1}, City: "Алматы"}, db); err == nil {
+		t.Fatal("отрицательная длина перегородок должна отклоняться")
+	}
+}

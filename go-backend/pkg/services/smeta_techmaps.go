@@ -22,6 +22,9 @@ func (c *smetaCtx) pack(key string) float64 {
 
 func (c *smetaCtx) wallWhy() string {
 	g := c.G
+	if g.Inner > 0 {
+		return fmt.Sprintf("стены (%s м по контуру + перегородки %s м × 2 стороны) × %s м − проёмы %s м² = %s м²", f(r2(g.Perimeter)), f(r2(g.Inner)), f(g.Height), f(r2(g.OpeningsArea())), f(r2(g.WallArea())))
+	}
 	return fmt.Sprintf("стены %s м × %s м − проёмы %s м² = %s м²", f(r2(g.Perimeter)), f(g.Height), f(r2(g.OpeningsArea())), f(r2(g.WallArea())))
 }
 
@@ -242,6 +245,9 @@ var tmFloors = &TechMap{
 			return c.G.Area * 0.2, fmt.Sprintf("Ceresit CE 33: ≈0,2 кг/м² для плитки 60×60 со швом 2–3 мм × %s м²", f(r1(c.G.Area)))
 		}))},
 		{Stage: "Плинтус", Rate: "w.floor.skirting", PerDay: 40, Qty: when(pEq("cover", 0), func(c *smetaCtx) (float64, string) {
+			if c.G.Inner > 0 {
+				return c.G.SkirtingLength(), fmt.Sprintf("периметр %s м + перегородки %s м × 2 стороны − двери %d × 0,9 м", f(r1(c.G.Perimeter)), f(r1(c.G.Inner)), c.G.Doors)
+			}
 			return c.G.SkirtingLength(), fmt.Sprintf("периметр %s м − двери %d × 0,9 м", f(r1(c.G.Perimeter)), c.G.Doors)
 		})},
 		{Stage: "Плинтус", Rate: "m.skirting", Qty: when(pEq("cover", 0), func(c *smetaCtx) (float64, string) {
@@ -344,7 +350,7 @@ var tmCeilings = &TechMap{
 func elCounts(c *smetaCtx) (s, sw, l float64) {
 	s = c.p("sockets")
 	if s <= 0 {
-		s = math.Max(2, math.Ceil(c.G.Perimeter/4))
+		s = math.Max(2, math.Ceil((c.G.Perimeter+2*c.G.Inner)/4)) // стены перегородок — тоже места под розетки
 	}
 	sw = c.p("switches")
 	if sw <= 0 {
@@ -359,7 +365,7 @@ func elCounts(c *smetaCtx) (s, sw, l float64) {
 
 func elPoints(c *smetaCtx) (float64, string) {
 	s, sw, l := elCounts(c)
-	return s + sw + l, fmt.Sprintf("%s розеток + %s выключателей + %s светильников", f(s), f(sw), f(l))
+	return s + sw + l, fmt.Sprintf("точки: розетки %s, выключатели %s, светильники %s", f(s), f(sw), f(l))
 }
 
 var tmElectric = &TechMap{
@@ -401,19 +407,25 @@ var tmElectric = &TechMap{
 		{Stage: "Электрощит", Rate: "m.rcd", Only: "prem", Qty: when(pOn("panel"), fixed(2, "дифавтоматы на ванную и кухню"))},
 		{Stage: "Электроустановка", Rate: "w.el.socket", PerDay: 15, Qty: func(c *smetaCtx) (float64, string) {
 			s, _, _ := elCounts(c)
-			return s, fmt.Sprintf("%s розеток (по норме 1 на 4 м периметра %s м, если не задано)", f(s), f(r1(c.G.Perimeter)))
+			if c.p("sockets") > 0 {
+				return s, "число розеток задано"
+			}
+			if c.G.Inner > 0 {
+				return s, fmt.Sprintf("по норме 1 розетка на 4 м стен: контур %s м + перегородки %s м × 2 стороны", f(r1(c.G.Perimeter)), f(r1(c.G.Inner)))
+			}
+			return s, fmt.Sprintf("по норме 1 розетка на 4 м периметра %s м", f(r1(c.G.Perimeter)))
 		}},
 		{Stage: "Электроустановка", Rate: "w.el.switch", PerDay: 15, Qty: func(c *smetaCtx) (float64, string) {
 			_, sw, _ := elCounts(c)
-			return sw, fmt.Sprintf("%s выключателей", f(sw))
+			return sw, "выключатели: по одному на дверь, если число не задано"
 		}},
 		{Stage: "Электроустановка", Rate: "m.socket", Qty: func(c *smetaCtx) (float64, string) {
 			s, sw, _ := elCounts(c)
-			return s + sw, fmt.Sprintf("%s розеток + %s выключателей", f(s), f(sw))
+			return s + sw, fmt.Sprintf("розетки %s + выключатели %s", f(s), f(sw))
 		}},
 		{Stage: "Электроустановка", Rate: "w.el.light", PerDay: 6, Qty: func(c *smetaCtx) (float64, string) {
 			_, _, l := elCounts(c)
-			return l, fmt.Sprintf("%s светильников (1 на 15 м², если не задано)", f(l))
+			return l, "светильники: 1 на 15 м², если число не задано"
 		}},
 	},
 	Assume: func(c *smetaCtx) []string {

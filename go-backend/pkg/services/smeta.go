@@ -23,6 +23,9 @@ type SmetaGeo struct {
 	Height    float64 `json:"height"`    // м, высота стен / этажа
 	Doors     int     `json:"doors"`     // дверные проёмы 0,9×2,1 м
 	Windows   int     `json:"windows"`   // оконные проёмы 1,5×1,5 м
+	// Inner — м, суммарная длина внутренних перегородок внутри контура. Контур всей квартиры даёт только
+	// наружные стены; перегородки отделываются с двух сторон и добавляют плинтус с двух сторон.
+	Inner float64 `json:"inner,omitempty"`
 }
 
 const (
@@ -36,12 +39,12 @@ func (g SmetaGeo) OpeningsArea() float64 {
 
 // WallArea — площадь стен за вычетом проёмов.
 func (g SmetaGeo) WallArea() float64 {
-	return math.Max(0, g.Perimeter*g.Height-g.OpeningsArea())
+	return math.Max(0, (g.Perimeter+2*g.Inner)*g.Height-g.OpeningsArea())
 }
 
 // SkirtingLength — длина плинтуса: периметр минус ширина дверей.
 func (g SmetaGeo) SkirtingLength() float64 {
-	return math.Max(0, g.Perimeter-float64(g.Doors)*doorW)
+	return math.Max(0, g.Perimeter+2*g.Inner-float64(g.Doors)*doorW)
 }
 
 // ── Технологические карты ──
@@ -337,6 +340,9 @@ func CalcSmeta(req SmetaRequest, db *PriceDBService) (SmetaResult, error) {
 	if g.Area > g.Perimeter*g.Perimeter/(4*math.Pi)*1.1 {
 		return SmetaResult{}, SmetaError{fmt.Sprintf("Площадь %s м² невозможна при периметре %s м (максимум %s м²) — проверьте размеры", f(r1(g.Area)), f(r1(g.Perimeter)), f(r1(g.Perimeter*g.Perimeter/(4*math.Pi))))}
 	}
+	if g.Inner < 0 || g.Inner > 2000 {
+		return SmetaResult{}, SmetaError{"Длина внутренних перегородок — от 0 до 2000 м"}
+	}
 	if g.Doors < 0 || g.Windows < 0 || g.Doors > 200 || g.Windows > 400 {
 		return SmetaResult{}, SmetaError{"Некорректное число проёмов"}
 	}
@@ -537,6 +543,17 @@ func CalcSmeta(req SmetaRequest, db *PriceDBService) (SmetaResult, error) {
 		add(fmt.Sprintf("Города «%s» нет в справочнике — расчёт по ценам Алматы.", unknownCity))
 	}
 	add(fmt.Sprintf("Проёмы: двери %d × 0,9×2,1 м, окна %d × 1,5×1,5 м — вычтены из площади стен.", g.Doors, g.Windows))
+	finishesWalls := false
+	for _, id := range res.Parts {
+		if id == "wall_finish" {
+			finishesWalls = true
+		}
+	}
+	if g.Inner > 0 {
+		add(fmt.Sprintf("Внутренние перегородки %s м: стены считаются с двух сторон (+%s м² к отделке), плинтус — тоже с двух сторон.", f(r1(g.Inner)), f(r1(2*g.Inner*g.Height))))
+	} else if finishesWalls && g.Area >= 30 {
+		add(fmt.Sprintf("Внимание: контур %s м² — это несколько комнат, а длина внутренних перегородок не указана. В отделку вошли только стены по контуру (%s м²); стены перегородок не посчитаны, итог по стенам занижен. Укажите длину перегородок в обмере (ориентир для квартиры — 0,3–0,5 м на 1 м² площади).", f(r1(g.Area)), f(r1(g.WallArea()))))
+	}
 	if coef != 1 {
 		add(fmt.Sprintf("Цены Алматы пересчитаны для г. %s с коэффициентом %s.", city, f(coef)))
 	}
@@ -654,6 +671,11 @@ func buildAudit(res SmetaResult, g SmetaGeo, db *PriceDBService) *SmetaAudit {
 			warn(fmt.Sprintf("Контур очень вытянутый: при периметре %s м площадь всего %s м². Если это не коридор — проверьте точки.", f(r1(g.Perimeter)), f(r1(g.Area))))
 		} else {
 			ok(fmt.Sprintf("Геометрия согласована: %s м² при периметре %s м.", f(r1(g.Area)), f(r1(g.Perimeter))))
+		}
+	}
+	for _, id := range res.Parts {
+		if id == "wall_finish" && g.Inner <= 0 && g.Area >= 30 {
+			warn(fmt.Sprintf("Контур %s м² — это несколько комнат, а длина внутренних перегородок не указана: в отделку вошли только стены по контуру (%s м²). Добавьте длину перегородок в обмере, иначе итог по стенам занижен.", f(r1(g.Area)), f(r1(g.WallArea()))))
 		}
 	}
 	usesHeight := false
