@@ -434,3 +434,36 @@ func TestSmetaInnerPartitions(t *testing.T) {
 		t.Fatal("отрицательная длина перегородок должна отклоняться")
 	}
 }
+
+// Свои размеры проёмов меняют площадь стен и длину плинтуса; нелепые размеры отклоняются.
+func TestSmetaCustomOpenings(t *testing.T) {
+	std := SmetaGeo{Area: 20, Perimeter: 18, Height: 2.7, Doors: 1, Windows: 1}
+	big := std
+	big.DoorW, big.DoorH, big.WinW, big.WinH = 1.2, 2.4, 2, 1.8
+	if got, want := std.OpeningsArea(), 0.9*2.1+1.5*1.5; math.Abs(got-want) > 1e-9 {
+		t.Fatalf("стандартные проёмы: %v, нужно %v", got, want)
+	}
+	if got, want := big.OpeningsArea(), 1.2*2.4+2*1.8; math.Abs(got-want) > 1e-9 {
+		t.Fatalf("свои проёмы: %v, нужно %v", got, want)
+	}
+	if got := std.SkirtingLength() - big.SkirtingLength(); math.Abs(got-0.3) > 1e-9 {
+		t.Fatalf("плинтус при двери 1,2 м короче на %v, нужно 0,3", got)
+	}
+	db := GetPriceDBService()
+	res, err := CalcSmeta(SmetaRequest{Category: "wall_finish", Geometry: big, City: "Алматы"}, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := r2(18*2.7 - big.OpeningsArea()); res.Geometry.WallArea != want {
+		t.Fatalf("площадь стен %v, нужно %v", res.Geometry.WallArea, want)
+	}
+	bad := std
+	bad.WinW = 40
+	if _, err := CalcSmeta(SmetaRequest{Category: "wall_finish", Geometry: bad, City: "Алматы"}, db); err == nil {
+		t.Fatal("окно шириной 40 м должно отклоняться")
+	}
+	huge := SmetaGeo{Area: 4, Perimeter: 8, Height: 2.5, Doors: 0, Windows: 10}
+	if _, err := CalcSmeta(SmetaRequest{Category: "wall_finish", Geometry: huge, City: "Алматы"}, db); err == nil {
+		t.Fatal("проёмы больше стен должны отклоняться")
+	}
+}

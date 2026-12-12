@@ -26,6 +26,30 @@ type SmetaGeo struct {
 	// Inner — м, суммарная длина внутренних перегородок внутри контура. Контур всей квартиры даёт только
 	// наружные стены; перегородки отделываются с двух сторон и добавляют плинтус с двух сторон.
 	Inner float64 `json:"inner,omitempty"`
+	// Свои размеры проёмов, м; 0 — стандартные 0,9×2,1 (дверь) и 1,5×1,5 (окно).
+	DoorW float64 `json:"doorW,omitempty"`
+	DoorH float64 `json:"doorH,omitempty"`
+	WinW  float64 `json:"winW,omitempty"`
+	WinH  float64 `json:"winH,omitempty"`
+}
+
+func orStd(v, std float64) float64 {
+	if v > 0 {
+		return v
+	}
+	return std
+}
+
+// DoorSize и WindowSize — размеры проёма, по которым идёт расчёт.
+func (g SmetaGeo) DoorSize() (w, h float64) { return orStd(g.DoorW, doorW), orStd(g.DoorH, doorH) }
+func (g SmetaGeo) WindowSize() (w, h float64) {
+	return orStd(g.WinW, windowW), orStd(g.WinH, windowH)
+}
+
+// DoorsWidth — суммарная ширина дверных проёмов (вычитается из плинтуса и обоев).
+func (g SmetaGeo) DoorsWidth() float64 {
+	w, _ := g.DoorSize()
+	return float64(g.Doors) * w
 }
 
 const (
@@ -34,7 +58,9 @@ const (
 )
 
 func (g SmetaGeo) OpeningsArea() float64 {
-	return float64(g.Doors)*doorW*doorH + float64(g.Windows)*windowW*windowH
+	dw, dh := g.DoorSize()
+	ww, wh := g.WindowSize()
+	return float64(g.Doors)*dw*dh + float64(g.Windows)*ww*wh
 }
 
 // WallArea — площадь стен за вычетом проёмов.
@@ -44,7 +70,7 @@ func (g SmetaGeo) WallArea() float64 {
 
 // SkirtingLength — длина плинтуса: периметр минус ширина дверей.
 func (g SmetaGeo) SkirtingLength() float64 {
-	return math.Max(0, g.Perimeter+2*g.Inner-float64(g.Doors)*doorW)
+	return math.Max(0, g.Perimeter+2*g.Inner-g.DoorsWidth())
 }
 
 // ── Технологические карты ──
@@ -340,6 +366,14 @@ func CalcSmeta(req SmetaRequest, db *PriceDBService) (SmetaResult, error) {
 	if g.Area > g.Perimeter*g.Perimeter/(4*math.Pi)*1.1 {
 		return SmetaResult{}, SmetaError{fmt.Sprintf("Площадь %s м² невозможна при периметре %s м (максимум %s м²) — проверьте размеры", f(r1(g.Area)), f(r1(g.Perimeter)), f(r1(g.Perimeter*g.Perimeter/(4*math.Pi))))}
 	}
+	for _, v := range []float64{g.DoorW, g.DoorH, g.WinW, g.WinH} {
+		if v != 0 && (v < 0.4 || v > 6) {
+			return SmetaResult{}, SmetaError{"Размер проёма — от 0,4 до 6 м (или пусто — стандартный)"}
+		}
+	}
+	if g.Perimeter*g.Height > 0 && g.OpeningsArea() > g.Perimeter*g.Height+2*g.Inner*g.Height {
+		return SmetaResult{}, SmetaError{"Проёмы больше самих стен — проверьте число и размеры дверей и окон"}
+	}
 	if g.Inner < 0 || g.Inner > 2000 {
 		return SmetaResult{}, SmetaError{"Длина внутренних перегородок — от 0 до 2000 м"}
 	}
@@ -542,7 +576,18 @@ func CalcSmeta(req SmetaRequest, db *PriceDBService) (SmetaResult, error) {
 	if unknownCity != "" {
 		add(fmt.Sprintf("Города «%s» нет в справочнике — расчёт по ценам Алматы.", unknownCity))
 	}
-	add(fmt.Sprintf("Проёмы: двери %d × 0,9×2,1 м, окна %d × 1,5×1,5 м — вычтены из площади стен.", g.Doors, g.Windows))
+	{
+		dw, dh := g.DoorSize()
+		ww, wh := g.WindowSize()
+		add(fmt.Sprintf("Проёмы: двери %d × %s×%s м, окна %d × %s×%s м — вычтены из площади стен.", g.Doors, f(dw), f(dh), g.Windows, f(ww), f(wh)))
+		if g.WinW > 0 || g.WinH > 0 {
+			for _, id := range res.Parts {
+				if id == "windows" {
+					add(fmt.Sprintf("Окна: в смете цена за штуку для типового ПВХ-окна 1,3×1,3 м с монтажом. Ваше окно %s×%s м (%s м² против 1,69 м²) будет стоить иначе — точная цена после замера у производителя.", f(ww), f(wh), f(r2(ww*wh))))
+				}
+			}
+		}
+	}
 	finishesWalls := false
 	for _, id := range res.Parts {
 		if id == "wall_finish" {

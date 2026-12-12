@@ -161,7 +161,7 @@ var tmWallFinish = &TechMap{
 			if perRoll < 1 {
 				perRoll = 1
 			}
-			width := math.Max(0, g.Perimeter-float64(g.Doors)*doorW)
+			width := math.Max(0, g.Perimeter+2*g.Inner-g.DoorsWidth())
 			strips := math.Ceil(width / 1.06)
 			return math.Ceil(strips / perRoll), fmt.Sprintf("%s полос по 1,06 м на %s м стен; в рулоне %s полосы высотой %s м", f(strips), f(r1(width)), f(perRoll), f(strip))
 		})},
@@ -246,9 +246,9 @@ var tmFloors = &TechMap{
 		}))},
 		{Stage: "Плинтус", Rate: "w.floor.skirting", PerDay: 40, Qty: when(pEq("cover", 0), func(c *smetaCtx) (float64, string) {
 			if c.G.Inner > 0 {
-				return c.G.SkirtingLength(), fmt.Sprintf("периметр %s м + перегородки %s м × 2 стороны − двери %d × 0,9 м", f(r1(c.G.Perimeter)), f(r1(c.G.Inner)), c.G.Doors)
+				return c.G.SkirtingLength(), fmt.Sprintf("периметр %s м + перегородки %s м × 2 стороны − двери %s м", f(r1(c.G.Perimeter)), f(r1(c.G.Inner)), f(r2(c.G.DoorsWidth())))
 			}
-			return c.G.SkirtingLength(), fmt.Sprintf("периметр %s м − двери %d × 0,9 м", f(r1(c.G.Perimeter)), c.G.Doors)
+			return c.G.SkirtingLength(), fmt.Sprintf("периметр %s м − двери %s м", f(r1(c.G.Perimeter)), f(r2(c.G.DoorsWidth())))
 		})},
 		{Stage: "Плинтус", Rate: "m.skirting", Qty: when(pEq("cover", 0), func(c *smetaCtx) (float64, string) {
 			return c.G.SkirtingLength() * 1.05, fmt.Sprintf("%s м + 5%% на подрезку", f(r1(c.G.SkirtingLength())))
