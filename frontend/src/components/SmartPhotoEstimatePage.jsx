@@ -430,7 +430,10 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
   // запрос расчёта по тому, что сейчас на экране; по нему же видно, что готовая смета устарела
   const calcBody = () => ({
     ...(selection && selection.type === 'complex' ? { complex: selection.id } : { category: selection ? selection.id : '' }),
-    geometry: { area: geo.area, perimeter: geo.perimeter, height: geo.height, doors: geo.doors, windows: geo.windows, inner: geo.inner || 0 },
+    geometry: {
+      area: geo.area, perimeter: geo.perimeter, height: geo.height, doors: geo.doors, windows: geo.windows, inner: geo.inner || 0,
+      ...(geo.doorW ? { doorW: geo.doorW } : null), ...(geo.doorH ? { doorH: geo.doorH } : null), ...(geo.winW ? { winW: geo.winW } : null), ...(geo.winH ? { winH: geo.winH } : null),
+    },
     params: selection ? buildParams(techmaps, selection, complexes, paramValues) : {},
     city,
     mode: smetaMode,
@@ -440,7 +443,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
     if (calcSig) return calcSig !== JSON.stringify(calcBody());
     const g = result.geometry || {}; // смета из черновика: сверяем хотя бы размеры, город и режим
     return ['area', 'perimeter', 'height', 'doors', 'windows'].some((k) => Math.abs((g[k] || 0) - (geo[k] || 0)) > 1e-6)
-      || Math.abs((g.inner || 0) - (geo.inner || 0)) > 1e-6 || (result.city && result.city !== city) || (result.mode && result.mode !== smetaMode);
+      || ['inner', 'doorW', 'doorH', 'winW', 'winH'].some((k) => Math.abs((g[k] || 0) - (geo[k] || 0)) > 1e-6) || (result.city && result.city !== city) || (result.mode && result.mode !== smetaMode);
   })();
 
   const handleCalculate = async () => {
@@ -570,7 +573,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
   ) : null;
 
   const num = (v) => Number(v || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
-  const wallArea = Math.max(0, (geo.perimeter + 2 * (geo.inner || 0)) * geo.height - geo.doors * 0.9 * 2.1 - geo.windows * 1.5 * 1.5);
+  const wallArea = Math.max(0, (geo.perimeter + 2 * (geo.inner || 0)) * geo.height - geo.doors * (geo.doorW || 0.9) * (geo.doorH || 2.1) - geo.windows * (geo.winW || 1.5) * (geo.winH || 1.5));
   const hasGeo = geo.area > 0 && geo.perimeter > 0;
   const modeInfo = MODES.find((m) => m.id === smetaMode) || MODES[1];
   const missing = [

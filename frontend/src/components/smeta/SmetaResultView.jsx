@@ -252,7 +252,7 @@ export default function SmetaResultView({ result, scenarioId, setScenarioId, pho
           <h3>{result.title}</h3>
           <p className="sm-hint">
             {fmtQty(g.area)} м² · периметр {fmtQty(g.perimeter)} м · высота {fmtQty(g.height)} м · стены {fmtQty(g.wallArea)} м² ·
-            двери {g.doors}, окна {g.windows}{g.inner > 0 ? `, перегородки ${fmtQty(g.inner)} м` : ''}
+            двери {g.doors}{g.doorW || g.doorH ? ` (${fmtQty(g.doorW || 0.9)}×${fmtQty(g.doorH || 2.1)} м)` : ''}, окна {g.windows}{g.winW || g.winH ? ` (${fmtQty(g.winW || 1.5)}×${fmtQty(g.winH || 1.5)} м)` : ''}{g.inner > 0 ? `, перегородки ${fmtQty(g.inner)} м` : ''}
           </p>
         </div>
         <div className="sm-badges">

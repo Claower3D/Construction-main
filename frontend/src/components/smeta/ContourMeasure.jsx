@@ -387,7 +387,10 @@ export default function ContourMeasure({ photos = [], geo, setGeo, showToast, in
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, points, closed, hover, cellM, refPts, refMeters, rA, rB, calibMode, calibrating, calibrated, sideVecs, fit, sideFix, photos, photoIdx]);
 
-  const wallArea = Math.max(0, (geo.perimeter + 2 * (geo.inner || 0)) * geo.height - geo.doors * 0.9 * 2.1 - geo.windows * 1.5 * 1.5);
+  const wallArea = Math.max(0, (geo.perimeter + 2 * (geo.inner || 0)) * geo.height - geo.doors * (geo.doorW || 0.9) * (geo.doorH || 2.1) - geo.windows * (geo.winW || 1.5) * (geo.winH || 1.5));
+  const sizeIn = (k, std, id) => (
+    <input type="number" min="0.4" max="6" step="0.05" placeholder={String(std).replace('.', ',')} value={geo[k] || ''} onChange={(e) => { const v = num(e.target.value); setG(k, v > 0 ? Math.min(6, v) : 0); }} data-testid={id} />
+  );
   const setG = (k, v) => setGeo((g) => ({ ...g, [k]: v }));
 
   return (
@@ -578,11 +581,21 @@ export default function ContourMeasure({ photos = [], geo, setGeo, showToast, in
         <div className="sm-grid3">
           <label className="sm-field"><span>Высота стен, м</span>
             <input type="number" min="2" max="30" step="0.05" value={geo.height} onChange={(e) => setG('height', num(e.target.value))} data-testid="geo-height" /></label>
-          <label className="sm-field"><span>Двери 0,9×2,1 м</span>
+          <label className="sm-field"><span>Двери, шт</span>
             <input type="number" min="0" max="200" step="1" value={geo.doors} onChange={(e) => setG('doors', Math.max(0, Math.round(num(e.target.value))))} data-testid="geo-doors" /></label>
-          <label className="sm-field"><span>Окна 1,5×1,5 м</span>
+          <label className="sm-field"><span>Окна, шт</span>
             <input type="number" min="0" max="400" step="1" value={geo.windows} onChange={(e) => setG('windows', Math.max(0, Math.round(num(e.target.value))))} data-testid="geo-windows" /></label>
         </div>
+        <details style={{ marginTop: '0.6rem' }} open={!!(geo.doorW || geo.doorH || geo.winW || geo.winH)}>
+          <summary className="sm-hint" style={{ cursor: 'pointer' }}>Размеры проёмов: дверь {String(geo.doorW || 0.9).replace('.', ',')}×{String(geo.doorH || 2.1).replace('.', ',')} м, окно {String(geo.winW || 1.5).replace('.', ',')}×{String(geo.winH || 1.5).replace('.', ',')} м — изменить</summary>
+          <div className="sm-grid3" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', marginTop: '0.5rem' }}>
+            <label className="sm-field"><span>Дверь: ширина, м</span>{sizeIn('doorW', 0.9, 'geo-door-w')}</label>
+            <label className="sm-field"><span>Дверь: высота, м</span>{sizeIn('doorH', 2.1, 'geo-door-h')}</label>
+            <label className="sm-field"><span>Окно: ширина, м</span>{sizeIn('winW', 1.5, 'geo-win-w')}</label>
+            <label className="sm-field"><span>Окно: высота, м</span>{sizeIn('winH', 1.5, 'geo-win-h')}</label>
+          </div>
+          <span className="sm-hint">Пусто — стандартный размер. Проёмы вычитаются из площади стен, ширина дверей — из плинтуса. Если проёмы разные, укажите средний размер.</span>
+        </details>
         <label className="sm-field" style={{ marginTop: '0.6rem' }}>
           <span>Внутренние перегородки, м <i style={{ fontStyle: 'normal', opacity: 0.7 }}>— если обведена вся квартира или дом, а не одна комната</i></span>
           <input type="number" min="0" max="2000" step="0.5" placeholder="0" value={geo.inner || ''} onChange={(e) => setG('inner', Math.max(0, num(e.target.value)))} data-testid="geo-inner" />
