@@ -341,11 +341,51 @@ func pricesContext(items []services.PriceItem, city string) string {
 
 var assistantHTTP = &http.Client{Timeout: 60 * time.Second}
 
+// Сервис ИИ задаётся переменными окружения, чтобы работать с любым совместимым с OpenAI сервисом
+// (в том числе с бесплатным тарифом Google Gemini или OpenRouter):
+//
+//	OPENAI_API_KEY       — ключ сервиса;
+//	OPENAI_BASE_URL      — адрес API, если это не OpenAI (например https://generativelanguage.googleapis.com/v1beta/openai);
+//	OPENAI_VISION_MODEL  — модель для фото (смета по фото, проверка дефектов);
+//	OPENAI_MODEL         — модель для текста (помощник, подсказки), а для фото — если нет OPENAI_VISION_MODEL.
+//
+// Свой ключ пользователя (заголовок X-OpenAI-Key) — это ключ OpenAI, с ним запрос всегда идёт в OpenAI.
+const openAIDefaultURL = "https://api.openai.com/v1"
+
 func openAIBaseURL() string {
-	if v := os.Getenv("OPENAI_BASE_URL"); v != "" {
+	if v := strings.TrimSpace(os.Getenv("OPENAI_BASE_URL")); v != "" {
 		return strings.TrimRight(v, "/")
 	}
-	return "https://api.openai.com/v1"
+	return openAIDefaultURL
+}
+
+// aiBaseURLFor — адрес API для этого ключа: серверный ключ идёт на настроенный сервис, чужой — в OpenAI.
+func aiBaseURLFor(apiKey string) string {
+	for _, k := range []string{os.Getenv("OPENAI_API_KEY"), os.Getenv("OPENAI_DETAILED_KEY")} {
+		if k = strings.TrimSpace(k); k != "" && k == strings.TrimSpace(apiKey) {
+			return openAIBaseURL()
+		}
+	}
+	return openAIDefaultURL
+}
+
+// serverModel — модель для серверного ключа: из переменных окружения, иначе def.
+// Модели для текста — те, что по умолчанию «mini»; остальные вызовы работают с фото.
+func serverModel(def string) string {
+	text := strings.TrimSpace(os.Getenv("OPENAI_MODEL"))
+	if strings.Contains(def, "mini") {
+		if text != "" {
+			return text
+		}
+		return def
+	}
+	if v := strings.TrimSpace(os.Getenv("OPENAI_VISION_MODEL")); v != "" {
+		return v
+	}
+	if text != "" {
+		return text
+	}
+	return def
 }
 
 func streamOpenAIAssistant(apiKey, model string, msgs []assistantMsg, extraCtx, city, lang string, emit func(string)) error {
@@ -369,7 +409,7 @@ func streamOpenAIAssistant(apiKey, model string, msgs []assistantMsg, extraCtx, 
 		"temperature": 0.45,
 		"max_tokens":  900,
 	})
-	req, err := http.NewRequest("POST", openAIBaseURL()+"/chat/completions", bytes.NewReader(body))
+	req, err := http.NewRequest("POST", aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
 		return err
 	}

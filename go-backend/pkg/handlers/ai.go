@@ -63,10 +63,15 @@ var allowedServerModels = map[string]bool{"gpt-4o": true, "gpt-4o-mini": true, "
 
 func pickModel(r *http.Request, userKey bool, def string) string {
 	m := r.Header.Get("X-OpenAI-Model")
-	if m == "" {
+	if userKey {
+		if m != "" {
+			return m
+		}
 		return def
 	}
-	if userKey || allowedServerModels[m] {
+	def = serverModel(def)
+	// свой сервис ИИ (не OpenAI) знает только свои модели — название из запроса игнорируем
+	if m != "" && allowedServerModels[m] && openAIBaseURL() == openAIDefaultURL {
 		return m
 	}
 	return def
@@ -147,7 +152,7 @@ func (h *AiHandler) EstimateCost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AiHandler) fetchLLMInsights(desc, category, city string) []string {
-	return h.fetchLLMInsightsWithKey(desc, category, city, h.Config.OpenAIKey, "gpt-4o-mini")
+	return h.fetchLLMInsightsWithKey(desc, category, city, h.Config.OpenAIKey, serverModel("gpt-4o-mini"))
 }
 
 func (h *AiHandler) fetchLLMInsightsWithKey(desc, category, city, apiKey, model string) []string {
@@ -182,7 +187,7 @@ Provide 3 brief professional recommendations in Russian concerning SNiP RK stand
 	}
 
 	client := &http.Client{Timeout: 20 * time.Second}
-	httpReq, err := http.NewRequest("POST", "https://api.openai.com/v1/chat/completions", bytes.NewBuffer(jsonBytes))
+	httpReq, err := http.NewRequest("POST", aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewBuffer(jsonBytes))
 	if err != nil {
 		return nil
 	}
@@ -257,7 +262,7 @@ Analyze the defect description provided and output a valid JSON object strictly 
 }`
 
 		openaiReqBody := openAIRequest{
-			Model: "gpt-4o-mini",
+			Model: serverModel("gpt-4o-mini"),
 			ResponseFormat: map[string]string{
 				"type": "json_object",
 			},
@@ -270,7 +275,7 @@ Analyze the defect description provided and output a valid JSON object strictly 
 		jsonBytes, err := json.Marshal(openaiReqBody)
 		if err == nil {
 			client := &http.Client{Timeout: 8 * time.Second}
-			httpReq, errReq := http.NewRequest("POST", "https://api.openai.com/v1/chat/completions", bytes.NewBuffer(jsonBytes))
+			httpReq, errReq := http.NewRequest("POST", aiBaseURLFor(h.Config.OpenAIKey)+"/chat/completions", bytes.NewBuffer(jsonBytes))
 			if errReq == nil {
 				httpReq.Header.Set("Content-Type", "application/json")
 				httpReq.Header.Set("Authorization", "Bearer "+h.Config.OpenAIKey)
@@ -441,7 +446,7 @@ func (h *AiHandler) VisionProxy(w http.ResponseWriter, r *http.Request) {
 
 	jsonBytes, _ := json.Marshal(openaiBody)
 	client := &http.Client{Timeout: 60 * time.Second}
-	httpReq, _ := http.NewRequest("POST", "https://api.openai.com/v1/chat/completions", bytes.NewBuffer(jsonBytes))
+	httpReq, _ := http.NewRequest("POST", aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewBuffer(jsonBytes))
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Authorization", "Bearer "+apiKey)
 
@@ -498,7 +503,7 @@ func (h *AiHandler) ValidateKey(w http.ResponseWriter, r *http.Request) {
 	}
 
 	client := &http.Client{Timeout: 5 * time.Second}
-	httpReq, _ := http.NewRequest("GET", "https://api.openai.com/v1/models", nil)
+	httpReq, _ := http.NewRequest("GET", aiBaseURLFor(serverKey)+"/models", nil)
 	httpReq.Header.Set("Authorization", "Bearer "+serverKey)
 
 	resp, err := client.Do(httpReq)

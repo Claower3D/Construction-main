@@ -230,7 +230,7 @@ func (h *AiHandler) DefectVisionProxy(w http.ResponseWriter, r *http.Request) {
 	legacy := strings.HasPrefix(model, "gpt-4") || strings.HasPrefix(model, "gpt-3")
 	var raw []byte
 	var statusCode int
-	for attempt := 0; attempt < 2; attempt++ {
+	for attempt := 0; attempt < 3; attempt++ {
 		body := map[string]interface{}{
 			"model":           model,
 			"response_format": map[string]string{"type": "json_object"},
@@ -241,14 +241,16 @@ func (h *AiHandler) DefectVisionProxy(w http.ResponseWriter, r *http.Request) {
 				}},
 			},
 		}
-		if legacy {
+		if attempt == 2 { // совместимый сервис не принял ни один набор необязательных полей — шлём самый простой запрос
+			delete(body, "response_format")
+		} else if legacy {
 			body["max_tokens"] = 1800
 			body["temperature"] = 0
 		} else {
 			body["max_completion_tokens"] = 6000 // с запасом: у новых моделей сюда входят и «размышления»
 		}
 		payload, _ := json.Marshal(body)
-		httpReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, openAIBaseURL()+"/chat/completions", bytes.NewReader(payload))
+		httpReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewReader(payload))
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "Не удалось подготовить запрос")
 			return
@@ -264,7 +266,7 @@ func (h *AiHandler) DefectVisionProxy(w http.ResponseWriter, r *http.Request) {
 		raw, _ = io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 		resp.Body.Close()
 		statusCode = resp.StatusCode
-		if statusCode == http.StatusBadRequest && attempt == 0 {
+		if statusCode == http.StatusBadRequest && attempt < 2 {
 			legacy = !legacy
 			continue
 		}

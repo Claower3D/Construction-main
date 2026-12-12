@@ -197,7 +197,7 @@ func (h *AiHandler) llmProposalFacts(text, service string) *proposalFacts {
 		"response_format": map[string]string{"type": "json_object"},
 		"messages":        []map[string]string{{"role": "user", "content": prompt}},
 	})
-	req, err := http.NewRequest("POST", openAIBaseURL()+"/chat/completions", bytes.NewReader(body))
+	req, err := http.NewRequest("POST", aiBaseURLFor(h.Config.OpenAIKey)+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
 		return nil
 	}

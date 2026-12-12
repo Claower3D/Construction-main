@@ -229,10 +229,24 @@ area_m2 — грубая оценка площади пола или обраб�
 }
 
 // callSmetaPhotoAI отправляет запрос в сервис ИИ и возвращает текст ответа или причину отказа.
+// Сервисы, совместимые с OpenAI, понимают не все необязательные поля: если запрос отклонён (400),
+// повторяем его один раз в самом простом виде — только модель и сообщения.
 func callSmetaPhotoAI(ctx context.Context, apiKey string, body []byte) (string, string) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, openAIBaseURL()+"/chat/completions", bytes.NewReader(body))
+	raw, reason, status := callSmetaPhotoAIOnce(ctx, apiKey, body)
+	if status == http.StatusBadRequest {
+		var m map[string]interface{}
+		if json.Unmarshal(body, &m) == nil {
+			plain, _ := json.Marshal(map[string]interface{}{"model": m["model"], "messages": m["messages"]})
+			raw, reason, _ = callSmetaPhotoAIOnce(ctx, apiKey, plain)
+		}
+	}
+	return raw, reason
+}
+
+func callSmetaPhotoAIOnce(ctx context.Context, apiKey string, body []byte) (string, string, int) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
-		return "", "error"
+		return "", "error", 0
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+apiKey)
@@ -240,32 +254,32 @@ func callSmetaPhotoAI(ctx context.Context, apiKey string, body []byte) (string, 
 	if err != nil {
 		var te interface{ Timeout() bool }
 		if errors.As(err, &te) && te.Timeout() {
-			return "", "timeout"
+			return "", "timeout", 0
 		}
-		return "", "error"
+		return "", "error", 0
 	}
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return "", "key_rejected"
+		return "", "key_rejected", resp.StatusCode
 	case resp.StatusCode == http.StatusTooManyRequests:
-		return "", "quota"
+		return "", "quota", resp.StatusCode
 	case resp.StatusCode == http.StatusGatewayTimeout || resp.StatusCode == http.StatusRequestTimeout:
-		return "", "timeout"
+		return "", "timeout", resp.StatusCode
 	case resp.StatusCode != http.StatusOK:
-		return "", "error"
+		return "", "error", resp.StatusCode
 	}
 	var parsed openAIResponse
 	if err := json.Unmarshal(data, &parsed); err != nil || len(parsed.Choices) == 0 {
-		return "", "error"
+		return "", "error", resp.StatusCode
 	}
 	raw := parsed.Choices[0].Message.Content
 	start, end := strings.Index(raw, "{"), strings.LastIndex(raw, "}")
 	if start < 0 || end <= start {
-		return "", "error"
+		return "", "error", resp.StatusCode
 	}
-	return raw[start : end+1], ""
+	return raw[start : end+1], "", resp.StatusCode
 }
 
 // smetaPhotoLangRule — на каком языке ИИ пишет текст ответа (id вида работ язык не меняет).
