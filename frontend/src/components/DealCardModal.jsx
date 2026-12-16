@@ -4,7 +4,7 @@ import TeamPicker, { entriesFromCard, teamFields } from './TeamPicker';
 import ProposalPanel, { requestProposal } from './ProposalPanel';
 import { PIPELINE_STATUS_LABELS, genId, localDateKey } from '../services/platformUtils';
 import CloseReportPanel from './CloseReportPanel';
-import { cleanReport, reportGaps, statementNumber, openStatement } from '../services/closeReport';
+import { cleanReport, reportGaps, statementNumber, openStatement, openClosingDocs } from '../services/closeReport';
 
 /* ═══════════════════════════════════════════════════════════════
    QAZGOST AI — КАРТОЧКА СТРОИТЕЛЬНОГО ОБЪЕКТА (COCKPIT v3.0)
@@ -366,7 +366,7 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
       closedBy: userName,
     };
     const final = buildFinal({ status: 'closed', closeReport: report });
-    openStatement(final, final.closeReport);
+    openClosingDocs(final, final.closeReport); // выписка, акт Р-1 и справка о технике — одним комплектом
     onSave(final);
   }
 
@@ -1456,6 +1456,18 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
                   }}
                 >
                   📄 Выписка
+                </button>
+              )}
+{formData.status === 'closed' && formData.closeReport?.number && (
+                <button
+                  onClick={() => openClosingDocs(buildFinal(), buildFinal().closeReport)}
+                  style={{
+                    flex: 1, background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.45)',
+                    color: '#86efac', padding: '8px 6px', borderRadius: '8px',
+                    fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer'
+                  }}
+                >
+                  📑 Акт и все документы
                 </button>
               )}
             </div>
