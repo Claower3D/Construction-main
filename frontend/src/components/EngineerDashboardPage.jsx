@@ -2167,14 +2167,14 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
               { target: '.modal-tabs-header', title: 'Вкладки', content: 'Переключайтесь между основными данными, этапами и фотографиями.', placement: 'top' }
             ]} 
           />
-          <div className="add-event-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="add-event-modal evt-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>{editingEvent ? '✏️ Редактировать объект' : `+ Новый объект на ${selectedDay} ${monthsList[monthIndex]}`}</h3>
               <button className="btn-close-modal" onClick={() => setShowAddModal(false)}>✕</button>
             </div>
 
             <form onSubmit={handleSaveEvent} className="modal-form-body">
-              <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '1.5rem', alignItems: 'start' }}>
+              <div className="evt-modal-grid">
 
                 {/* LEFT COLUMN: PERMANENT OBJECT PASSPORT & PARAMETERS */}
                 <div style={{
@@ -2187,7 +2187,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                   borderRadius: '18px'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.6rem' }}>
-                    <span style={{ color: '#b9a4ff', fontWeight: 800, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <span style={{ color: '#b9a4ff', fontWeight: 800, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}>
                       📋 Паспорт объекта
                     </span>
                     <span style={{ fontSize: '0.75rem', background: 'rgba(236,72,153,0.15)', color: '#c4b5fd', padding: '0.15rem 0.5rem', borderRadius: '6px', fontWeight: 700 }}>
@@ -2350,9 +2350,9 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
 
                   ) : (
                     <>
-                      {/* WORKSPACE NAVIGATION TABS & TOP SAVE BUTTON */}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-                        <div className="modal-nav-tabs" style={{ marginBottom: 0 }}>
+                      {/* Вкладки рабочей области. Кнопка «Сохранить» одна — в нижней панели окна, она всегда на виду. */}
+                      <div>
+                        <div className="modal-nav-tabs evt-modal-tabs">
                           {!(editingEvent && editingEvent.isLead && evtStatus === 'В пути') && (
                             <button
                               type="button"
@@ -2391,25 +2391,6 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                             </button>
                           )}
                         </div>
-
-                        {viewRole !== 'customer' && (
-                          <button
-                            type="submit"
-                            className="btn-submit-pink"
-                            style={{
-                              padding: '0.65rem 1.4rem',
-                              fontSize: '0.9rem',
-                              fontWeight: 800,
-                              background: 'linear-gradient(135deg, #a78bfa, #7c3aed)',
-                              border: '1px solid rgba(185, 164, 255, 0.5)',
-                              borderRadius: '12px',
-                              boxShadow: '0 4px 18px rgba(124, 58, 237, 0.4)',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            💾 {editingEvent ? 'Сохранить изменения' : 'Создать объект'}
-                          </button>
-                        )}
                       </div>
 
               {/* TAB 1: UNIFIED STAGES SEQUENCE MANAGER */}
@@ -3103,7 +3084,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                 </div>
               </div>
 
-              <div className="modal-actions-row" style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="modal-actions-row evt-modal-footer">
                 <button type="button" className="btn-cancel" onClick={() => setShowAddModal(false)}>
                   {viewRole === 'customer' ? 'Закрыть' : 'Отмена'}
                 </button>

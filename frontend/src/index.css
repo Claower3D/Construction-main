@@ -17721,3 +17721,47 @@ body.dark .split-service-card {
     height: 40px !important;
   }
 }
+
+/* ── Окно объекта у инженера: больше места рабочей области, одна кнопка «Сохранить» ── */
+.add-event-modal.evt-modal {
+  max-width: 1480px !important;
+  width: 96vw !important;
+  max-height: 94vh !important;
+  padding: 1.4rem 1.6rem 0 !important;
+}
+.add-event-modal.evt-modal .modal-header { margin-bottom: 1rem; }
+.evt-modal-grid {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.modal-nav-tabs.evt-modal-tabs { margin-bottom: 1rem; padding: 4px; border-radius: 14px; }
+.modal-nav-tabs.evt-modal-tabs .modal-nav-tab {
+  padding: 0.7rem 0.9rem;
+  font-size: 0.92rem;
+  border-radius: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.modal-actions-row.evt-modal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 1rem -1.6rem 0;
+  padding: 0.85rem 1.6rem;
+  background: rgba(13, 19, 38, 0.97);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0 0 26px 26px;
+}
+@media (max-width: 980px) {
+  .evt-modal-grid { grid-template-columns: minmax(0, 1fr); }
+  .add-event-modal.evt-modal { padding: 1rem 1rem 0 !important; }
+  .modal-actions-row.evt-modal-footer { margin: 1rem -1rem 0; padding: 0.75rem 1rem; }
+}
