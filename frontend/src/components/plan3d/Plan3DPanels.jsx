@@ -35,13 +35,16 @@ export function NumField({ id, label, value, onCommit, min, max, unit, digits = 
 }
 
 // ── Ведомость объёмов ─────────────────────────────────────────────────────────
-export function QuantitiesPanel({ q, onExport, busy }) {
+export function QuantitiesPanel({ q, onExport, busy, onToEstimate, floorName }) {
   const t = q.totals;
   return (
     <section className="p3-panel p3-qty" aria-labelledby="p3-qty-title">
       <header className="p3-section-head">
         <h2 id="p3-qty-title" className="p3-h3">Ведомость объёмов</h2>
         <button type="button" className="p3-btn p3-btn--ghost" onClick={onExport} disabled={busy}><FileSpreadsheet size={18} aria-hidden="true" />Выгрузить в Excel</button>
+        {onToEstimate && (
+          <button type="button" className="p3-btn" onClick={onToEstimate} disabled={busy} data-testid="plan3d-to-estimate" title="Площадь, периметр, перегородки, высота и проёмы этого этажа подставятся в обмер оценки стоимости">Размеры в оценку стоимости{floorName ? `: ${floorName}` : ''}</button>
+        )}
       </header>
 
       <dl className="p3-kpis">

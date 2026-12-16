@@ -83,3 +83,32 @@ export function projectQuantities(project) {
     },
   };
 }
+
+/**
+ * Размеры этажа в том виде, в каком их принимает «Оценка стоимости»: площадь пола, периметр,
+ * длина внутренних перегородок, высота, проёмы. Подобраны так, что площадь стен в смете
+ * (периметр + 2 × перегородки) × высота равна сумме периметров всех помещений × высоту —
+ * то есть каждая стена внутри здания посчитана с каждой стороны, где есть помещение.
+ * Возвращает null, если на этаже нет ни одного замкнутого помещения.
+ */
+export function estimateGeo(project, floorIndex = 0) {
+  const floor = project.floors[Math.min(Math.max(0, floorIndex), project.floors.length - 1)];
+  if (!floor) return null;
+  const height = Math.max(0.5, project.floorHeight - project.slab);
+  const { rooms, outerLength } = buildRooms(floor.walls);
+  if (!rooms.length) return null;
+  const area = rooms.reduce((s, r) => s + r.netArea, 0);
+  const faces = rooms.reduce((s, r) => s + r.perimeter, 0); // длина всех стен, если идти по каждой комнате изнутри
+  const perimeter = Math.min(faces, outerLength > 0 ? outerLength : faces);
+  const byId = new Set(floor.walls.map((w) => w.id));
+  const ops = floor.openings.filter((o) => byId.has(o.wallId));
+  const doors = ops.filter((o) => o.type !== 'window');
+  const windows = ops.filter((o) => o.type === 'window');
+  const avg = (list, k) => (list.length ? r2(list.reduce((s, o) => s + o[k], 0) / list.length) : 0);
+  return {
+    area: r2(area), perimeter: r2(perimeter), inner: r2(Math.max(0, (faces - perimeter) / 2)), height: r2(height),
+    doors: doors.length, windows: windows.length,
+    doorW: avg(doors, 'w'), doorH: avg(doors, 'h'), winW: avg(windows, 'w'), winH: avg(windows, 'h'),
+    source: 'plan3d',
+  };
+}

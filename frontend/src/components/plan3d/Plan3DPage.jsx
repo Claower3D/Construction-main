@@ -6,7 +6,7 @@ import { NumField, QuantitiesPanel, ExportPanel, ModelsList, ArPanel, ArOverlay,
 import { decodeDxfBuffer, looksLikeDwg, parseDxf } from '../../plan3d/dxf.js';
 import { ptToMetres } from '../../plan3d/pdfVector.js';
 import { anchorPoints, cloneFloor, newFloor, newProject, sanitizeProject, wallLength, LIMITS } from '../../plan3d/model.js';
-import { projectQuantities } from '../../plan3d/quantities.js';
+import { projectQuantities, estimateGeo } from '../../plan3d/quantities.js';
 import { quantitySheets, toDxf, toSvgSheet } from '../../plan3d/exporters.js';
 import { sampleHouseProject } from '../../plan3d/testPlans.js';
 import { canUseServer, clearDraft, deleteModel, listModels, loadDraft, loadModel, saveDraft, saveModel } from '../../plan3d/store.js';
@@ -130,6 +130,19 @@ export default function Plan3DPage() {
 
   // ── загрузка чертежа ───────────────────────────────────────────────────────
   const fail = (text) => setNotice({ kind: 'error', text });
+
+  // Размеры текущего этажа — в черновик «Оценки стоимости»: там они сразу стоят в обмере
+  const toEstimate = () => {
+    const geo = estimateGeo(project, floorIndex);
+    if (!geo) { fail('На этом этаже нет замкнутого помещения — передавать в оценку нечего. Доведите стены до замкнутого контура.'); return; }
+    let draft = null;
+    try { draft = JSON.parse(localStorage.getItem('qazgost_estimate_draft') || 'null'); } catch { draft = null; }
+    const base = draft && draft.v === 1 ? draft : { v: 1 };
+    try {
+      localStorage.setItem('qazgost_estimate_draft', JSON.stringify({ ...base, at: Date.now(), geo, result: null, photoAnalysis: null }));
+      setNotice({ kind: 'info', text: `Размеры этажа «${floor.name}» переданы в «Оценку стоимости»: пол ${fmt(geo.area)} м², периметр ${fmt(geo.perimeter)} м, перегородки ${fmt(geo.inner)} м, высота ${fmt(geo.height)} м, дверей ${geo.doors}, окон ${geo.windows}. Откройте оценку — размеры уже стоят в обмере.` });
+    } catch { fail('Браузер не дал сохранить размеры (приватный режим?).'); }
+  };
   const setUnderlay = (u) => setUnderlays((all) => ({ ...all, [floor.id]: u }));
 
   const handleFile = async (file) => {
@@ -547,7 +560,7 @@ export default function Plan3DPage() {
               </div>
             )}
 
-            {tab === 'qty' && <QuantitiesPanel q={q} onExport={() => doExport('xlsx')} busy={Boolean(busy)} />}
+            {tab === 'qty' && <QuantitiesPanel q={q} onExport={() => doExport('xlsx')} busy={Boolean(busy)} onToEstimate={toEstimate} floorName={floor.name} />}
 
             {tab === 'ar' && <ArPanel support={arSupportState} anchors={anchors} onOverlay={openCamera} onStart={startAr} onQuickLook={quickLook} busy={Boolean(busy)} hasWalls={hasWalls} error={ar.error} />}
 

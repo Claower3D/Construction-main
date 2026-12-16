@@ -6,7 +6,7 @@ import { parseDxf, toMetres, guessUnitToM, guessWallLayers, decodeDxfBuffer, loo
 import { detectWalls, wallsFromAxes, cleanSegments } from './walls.js';
 import { buildRooms } from './rooms.js';
 import { sanitizeProject, wallJoins, wallFaces, anchorPoints, wallLength } from './model.js';
-import { projectQuantities } from './quantities.js';
+import { projectQuantities, estimateGeo } from './quantities.js';
 import { sampleHouseDxf, sampleHouseProject } from './testPlans.js';
 
 const near = (a, b, eps = 0.011) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
@@ -507,4 +507,20 @@ test('случайные планы: что выгрузили, то и проч
     near(r.q1.roomsNetArea, r.q0.roomsNetArea, 0.01 * r.q0.roomsNetArea + 0.1);
     near(r.q1.wallVolume, r.q0.wallVolume, 0.005 * r.q0.wallVolume + 0.05);
   }
+});
+
+test('размеры этажа для оценки стоимости: стены в смете равны сумме периметров помещений', () => {
+  const project = sanitizeProject(sampleHouseProject());
+  const q = projectQuantities(project).floors[0];
+  const g = estimateGeo(project, 0);
+  near(g.area, q.roomsNetArea, 0.01);
+  near(g.perimeter + 2 * g.inner, q.rooms.reduce((s, r) => s + r.perimeter, 0), 0.03);
+  assert.equal(g.height, 2.8);
+  assert.equal(g.doors, q.doors);
+  assert.equal(g.windows, q.windows);
+  assert.ok(g.inner > 0 && g.perimeter > 0 && g.doorW > 0 && g.winW > 0);
+  assert.ok(g.area <= (g.perimeter * g.perimeter) / (4 * Math.PI), 'площадь не больше возможной при таком периметре');
+  // без замкнутого помещения передавать нечего
+  const open = sanitizeProject({ ...project, floors: [{ ...project.floors[0], walls: project.floors[0].walls.slice(0, 2), openings: [] }] });
+  assert.equal(estimateGeo(open, 0), null);
 });
