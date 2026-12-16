@@ -547,6 +547,7 @@ function ProjectCard({ data, isNew, onSave, onClose }) {
    «Лента» — полосы работ по дням (основной вид). «Месяц» — привычная сетка месяца.
    «Загрузка» — кто в какой день занят: строки — бригады или компании. */
 const CANVAS_LEGEND = [{ tone: 's-plan', label: 'Запланировано' }, { tone: 's-work', label: 'В работе' }, { tone: 's-won', label: 'Выполнено' }, { tone: 's-lost', label: 'Срок вышел' }, { tone: 's-push', label: 'Приостановлено' }];
+const CANVAS_FACT_LEGEND = [{ tone: 's-work', label: 'Идёт' }, { tone: 's-won', label: 'Закончена' }, { tone: 's-lost', label: 'Позже плана' }, { tone: 's-wait', label: 'Не начата — стоит по плану' }];
 const CAL_MODES = [['line', 'Лента', 'Полосы работ по дням — основной вид'], ['month', 'Месяц', 'Сетка месяца: что идёт в каждый день'], ['canvas', 'Полотно', 'Недели одной лентой: листается колесом, работы тянутся полосами, есть режим на весь экран'], ['load', 'Загрузка', 'Кто в какой день занят: бригады или компании']];
 const WEEK_HEAD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
@@ -1187,7 +1188,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
               <button type="button" className={view === 'table' ? 'active' : ''} aria-pressed={view === 'table'} onClick={() => setView('table')}><VipPic name="table" size={22} />Таблица</button>
               <button type="button" className={view === 'stats' ? 'active' : ''} aria-pressed={view === 'stats'} onClick={() => setView('stats')}><VipPic name="chart" size={22} />Аналитика</button>
             </div>
-            <button type="button" className={cls('vwb-fact-btn', fact && 'active')} aria-pressed={fact} onClick={() => { setFact(!fact); setView('gantt'); setCalMode('line'); }} title="Показать, как работы идут на самом деле: план остаётся бледной полосой">
+            <button type="button" className={cls('vwb-fact-btn', fact && 'active')} aria-pressed={fact} onClick={() => { setFact(!fact); setView('gantt'); if (calMode !== 'canvas') setCalMode('line'); }} title="Показать, как работы идут на самом деле: план остаётся бледной полосой">
               <VipIcon name="fact" />Календарь по факту
             </button>
             {twoCompanies && (
@@ -1219,7 +1220,7 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
               <span className="vwb-calbar-t">Вид календаря</span>
               <div className="vwb-seg" role="group" aria-label="Вид календаря">
                 {CAL_MODES.map(([k, label, hint]) => (
-                  <button type="button" key={k} className={calMode === k ? 'active' : ''} aria-pressed={calMode === k} title={hint} onClick={() => { setCalMode(k); if (k !== 'line') setFact(false); }}>{label}</button>
+                  <button type="button" key={k} className={calMode === k ? 'active' : ''} aria-pressed={calMode === k} title={hint} onClick={() => { setCalMode(k); if (k !== 'line' && k !== 'canvas') setFact(false); }}>{label}</button>
                 ))}
               </div>
               {calMode !== 'line' && calMode !== 'canvas' && (
@@ -1250,6 +1251,25 @@ function Board({ section = 'schedule', onToast, onProjects, readOnly = false }) 
               // все компании на одном полотне — полосы в цвет компании (переключатель «по статусу» вернёт цвета состояний)
               const byCo = twoCompanies && !fCompany;
               const st = (w) => (w.status === 'done' ? 's-won' : w.status === 'hold' ? 's-push' : isOverdue(w, today) ? 's-lost' : w.status === 'progress' ? 's-work' : 's-plan');
+              if (fact) {
+                // Полотно по факту: полоса стоит на днях, когда работу делали на самом деле;
+                // не начатая работа остаётся на плановых днях пунктиром.
+                return (
+                  <CalendarViews mode="canvas" today={today} restDay={restDayOf(project)} legend={CANVAS_FACT_LEGEND}
+                    emptyHint="Работ с датами пока нет"
+                    items={works.filter((w) => w.start && w.end).map((w) => {
+                      const fr = factRange(w, today);
+                      if (!fr) return { id: w.id, title: `${w.title} · не начата`, start: w.start, end: w.end, raw: w, tone: 's-wait', sub: `По плану: ${formatRange(w.start, w.end)}` };
+                      const mark = fr.shift > 0 ? `+${fr.shift} дн.` : fr.shift < 0 ? `−${-fr.shift} дн.` : fr.running ? 'идёт' : 'в срок';
+                      return {
+                        id: w.id, title: `${w.title} · ${mark}`, start: fr.start, end: fr.end, raw: w, done: !fr.running,
+                        tone: fr.shift > 0 ? 's-lost' : fr.running ? 's-work' : 's-won',
+                        sub: `По плану: ${formatRange(w.start, w.end)}. По факту: ${formatRange(fr.start, fr.end)}${fr.running ? ' (идёт)' : ''}`,
+                      };
+                    })}
+                    onOpen={(it) => setModal({ type: 'work', isNew: false, item: it.raw })} />
+                );
+              }
               return (
                 <CalendarViews mode="canvas" today={today} restDay={restDayOf(project)}
                   legend={byCo ? companies.map((c, i) => ({ label: c.name, color: c.color || COMPANY_COLORS[i % COMPANY_COLORS.length] })) : CANVAS_LEGEND}
