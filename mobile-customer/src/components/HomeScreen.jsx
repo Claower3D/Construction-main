@@ -47,7 +47,7 @@ export default function HomeScreen({ user, city, orders, onEstimate, onDefects, 
           <h2 className="cl-hero-title">{firstName ? `${firstName}, что строим?` : 'Ремонт и стройка без переплат'}</h2>
           <p className="cl-hero-text">Сфотографируйте объект — получите смету и бригаду в городе {city}.</p>
           <button type="button" className="qz-btn is-primary cl-hero-btn" onClick={onEstimate}>
-            <Camera size={20} aria-hidden="true" /> Смета по фото
+            <Camera size={20} aria-hidden="true" /> Рассчитать смету
           </button>
         </div>
       </section>

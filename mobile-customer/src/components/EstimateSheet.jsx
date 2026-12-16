@@ -2,16 +2,21 @@ import React, { useRef, useState } from 'react';
 import { Camera, ImagePlus, X, Calculator, Hammer, Clock } from 'lucide-react';
 import { Sheet } from './Shell';
 import { SERVICES } from '../data/services';
-import { CITIES, estimateByPhoto, normalizeEstimate } from '../api/clientApi';
+import { CITIES, estimateByPhoto, normalizeEstimate, getServerUrl, headers } from '../api/clientApi';
+import SizeEstimate from './SizeEstimate';
 import { compressImage } from '../utils/image';
 import { formatMoney } from './ui/kit';
 
 const MAX_PHOTOS = 6;
 
-/** Смета по фото: снимки + площадь → позиции, итог, срок → «Заказать по смете». */
+/**
+ * Смета: «По размерам» — точный расчёт по площади, периметру, высоте, проёмам и перегородкам (как на сайте);
+ * «По фото» — снимки + площадь. Обе заканчиваются кнопкой «Заказать по смете».
+ */
 export default function EstimateSheet({ city, initialService = '', onClose, onOrder }) {
   const fileRef = useRef(null);
   const camRef = useRef(null);
+  const [tab, setTab] = useState('size');
   const [photos, setPhotos] = useState([]);
   const [service, setService] = useState(initialService);
   const [area, setArea] = useState('');
@@ -55,9 +60,33 @@ export default function EstimateSheet({ city, initialService = '', onClose, onOr
     estimateItems: result?.items || []
   });
 
+  const orderBySize = (est) => onOrder({
+    service: est.title,
+    area: est.geometry?.area ? String(est.geometry.area) : '',
+    budget: est.total,
+    description: `Смета по размерам, вариант «${est.scenario}»: ${est.sizeText}.`,
+    estimateItems: est.items.map((it) => ({ name: it.name, unit: it.unit, volume: it.qty, unit_price: it.unitPrice, total: it.total }))
+  });
+
   return (
-    <Sheet title="Смета по фото" sub="Объёмы и цены по базе ГЭСН РК с поправкой на город" onClose={onClose}>
-      {!result ? (
+    <Sheet title="Смета" sub={tab === 'size' ? 'По размерам помещения: объёмы по нормам, цены с поправкой на город' : 'По фото: объёмы и цены по базе ГЭСН РК с поправкой на город'} onClose={onClose}>
+      {!result && (
+        <div className="qz-segmented" role="tablist" aria-label="Способ расчёта" style={{ marginBottom: 14 }}>
+          <button type="button" role="tab" aria-selected={tab === 'size'} onClick={() => setTab('size')}>По размерам</button>
+          <button type="button" role="tab" aria-selected={tab === 'photo'} onClick={() => setTab('photo')}>По фото</button>
+        </div>
+      )}
+      <div style={{ display: tab === 'size' && !result ? 'block' : 'none' }}>
+        <SizeEstimate
+          serverUrl={getServerUrl()}
+          headers={headers()}
+          defaultCity={city || 'Алматы'}
+          renderActions={(est) => (
+            <button type="button" className="qz-btn is-primary is-block" onClick={() => orderBySize(est)}><Hammer size={18} aria-hidden="true" /> Заказать по этой смете</button>
+          )}
+        />
+      </div>
+      {tab === 'size' && !result ? null : !result ? (
         <div className="qz-stack">
           <div className="cl-photos">
             {photos.map((p, i) => (

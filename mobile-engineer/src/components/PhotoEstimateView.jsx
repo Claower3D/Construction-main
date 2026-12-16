@@ -1,11 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Camera, Calculator, Share2, Save, AlertTriangle } from 'lucide-react';
-import { runVisionEstimate } from '../api/engineerApi';
+import { runVisionEstimate, getSavedServerUrl, getAuthHeaders } from '../api/engineerApi';
+import { cleanServerUrl } from '../api/syncCore';
+import SizeEstimate from './SizeEstimate';
 import { compressImage } from '../utils/image';
 
 const money = (v) => `${Math.round(Number(v) || 0).toLocaleString('ru-RU')} ₸`;
 
 export default function PhotoEstimateView({ deals = [], onAttachToDeal }) {
+  const [tab, setTab] = useState('size'); // «По размерам» — точный расчёт, как на сайте; «По фото» — прежний
   const [photoUrl, setPhotoUrl] = useState(null);
   const [workCategory, setWorkCategory] = useState('septic');
   const [selectedRegion, setSelectedRegion] = useState('karaganda');
@@ -18,7 +21,7 @@ export default function PhotoEstimateView({ deals = [], onAttachToDeal }) {
   const [attachState, setAttachState] = useState(null);
   const fileInputRef = useRef(null);
   const mountedRef = useRef(true);
-  useEffect(() => () => { mountedRef.current = false; }, []);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
 
   const realDeals = deals.filter(d => !d._demo);
 
@@ -93,12 +96,58 @@ export default function PhotoEstimateView({ deals = [], onAttachToDeal }) {
     }
   };
 
-  const handleAttach = async () => {
-    if (!estimateResult || !dealId || !onAttachToDeal) return;
+  const handleAttach = async (est = estimateResult) => {
+    if (!est || !dealId || !onAttachToDeal) return;
     setAttachState({ busy: true });
-    const res = await onAttachToDeal(dealId, estimateResult);
+    const res = await onAttachToDeal(dealId, est);
     if (mountedRef.current) setAttachState(res || { ok: false, error: 'нет ответа' });
   };
+
+  const attachBlock = (est) => (
+    <>
+          {/* Прикрепить к объекту / отправить клиенту */}
+          <select
+            value={dealId}
+            onChange={(e) => { setDealId(e.target.value); setAttachState(null); }}
+            style={{ width: '100%', background: '#142038', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '10px', padding: '8px 10px', color: '#fff', fontSize: '0.8rem', marginBottom: '8px' }}
+          >
+            <option value="">— объект для сметы —</option>
+            {realDeals.map(d => <option key={d.id} value={d.id}>#{d.leadNum || d.id} • {d.title}</option>)}
+          </select>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+            <button
+              onClick={() => handleAttach(est)}
+              disabled={!dealId || attachState?.busy}
+              style={{ background: dealId ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(255,255,255,0.06)', color: dealId ? '#070a13' : '#64748b', border: 'none', borderRadius: '10px', padding: '10px', fontSize: '0.78rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', cursor: dealId ? 'pointer' : 'default' }}
+            >
+              <Save size={14} />
+              <span>{attachState?.busy ? 'Отправка...' : 'В карточку объекта'}</span>
+            </button>
+
+            <button
+              onClick={() => {
+                const text = encodeURIComponent(`Смета QazGost (${est.categoryName}, ${est.city}): ${money(est.total)}${est.days ? `. Срок: ${est.days} дн.` : ''}`);
+                window.open(`https://wa.me/?text=${text}`, '_system');
+              }}
+              style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#4ade80', border: '1px solid rgba(34, 197, 94, 0.3)', borderRadius: '10px', padding: '10px', fontSize: '0.78rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', cursor: 'pointer' }}
+            >
+              <Share2 size={14} />
+              <span>Клиенту</span>
+            </button>
+          </div>
+
+          {attachState && !attachState.busy && (
+            <div style={{ marginTop: '10px', fontSize: '0.76rem', fontWeight: 700, color: attachState.ok && attachState.synced ? '#10b981' : '#fbbf24' }}>
+              {!attachState.ok
+                ? `⚠ Не сохранено: ${attachState.error}`
+                : attachState.synced
+                  ? '✓ Смета сохранена в объекте и отправлена менеджеру (на сервер)'
+                  : `⚠ Смета сохранена на телефоне, но НЕ отправлена менеджеру (${attachState.error}). Отправится при следующей синхронизации.`}
+            </div>
+          )}
+    </>
+  );
 
   return (
     <div style={{ padding: '16px' }}>
@@ -118,7 +167,7 @@ export default function PhotoEstimateView({ deals = [], onAttachToDeal }) {
             QazGost Smart Estimate
           </div>
           <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#ffffff', marginTop: '2px' }}>
-            Оценка стоимости по фото
+            Оценка стоимости
           </div>
         </div>
         <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.3rem' }}>
@@ -126,6 +175,21 @@ export default function PhotoEstimateView({ deals = [], onAttachToDeal }) {
         </div>
       </div>
 
+      <div className="qz-segmented" role="tablist" aria-label="Способ расчёта" style={{ marginBottom: '14px' }}>
+        <button type="button" role="tab" aria-selected={tab === 'size'} onClick={() => { setTab('size'); setAttachState(null); }}>По размерам</button>
+        <button type="button" role="tab" aria-selected={tab === 'photo'} onClick={() => { setTab('photo'); setAttachState(null); }}>По фото</button>
+      </div>
+
+      <div style={{ display: tab === 'size' ? 'block' : 'none' }}>
+        <SizeEstimate
+          serverUrl={cleanServerUrl(getSavedServerUrl())}
+          headers={getAuthHeaders()}
+          defaultCity="Караганда"
+          renderActions={(est) => <div>{attachBlock(est)}</div>}
+        />
+      </div>
+
+      {tab === 'photo' && (<>
       {/* Photo Uploader */}
       <div style={{ background: 'rgba(13, 21, 39, 0.9)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '18px', overflow: 'hidden', marginBottom: '14px' }}>
         <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handlePhotoUpload} style={{ display: 'none' }} />
@@ -264,49 +328,10 @@ export default function PhotoEstimateView({ deals = [], onAttachToDeal }) {
             </div>
           )}
 
-          {/* Attach to object */}
-          <select
-            value={dealId}
-            onChange={(e) => { setDealId(e.target.value); setAttachState(null); }}
-            style={{ width: '100%', background: '#142038', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '10px', padding: '8px 10px', color: '#fff', fontSize: '0.8rem', marginBottom: '8px' }}
-          >
-            <option value="">— объект для сметы —</option>
-            {realDeals.map(d => <option key={d.id} value={d.id}>#{d.leadNum || d.id} • {d.title}</option>)}
-          </select>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-            <button
-              onClick={handleAttach}
-              disabled={!dealId || attachState?.busy}
-              style={{ background: dealId ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'rgba(255,255,255,0.06)', color: dealId ? '#070a13' : '#64748b', border: 'none', borderRadius: '10px', padding: '10px', fontSize: '0.78rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', cursor: dealId ? 'pointer' : 'default' }}
-            >
-              <Save size={14} />
-              <span>{attachState?.busy ? 'Отправка...' : 'В карточку объекта'}</span>
-            </button>
-
-            <button
-              onClick={() => {
-                const text = encodeURIComponent(`Смета QazGost (${estimateResult.categoryName}, ${estimateResult.city}): ${money(estimateResult.total)}${estimateResult.days ? `. Срок: ${estimateResult.days} дн.` : ''}`);
-                window.open(`https://wa.me/?text=${text}`, '_system');
-              }}
-              style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#4ade80', border: '1px solid rgba(34, 197, 94, 0.3)', borderRadius: '10px', padding: '10px', fontSize: '0.78rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', cursor: 'pointer' }}
-            >
-              <Share2 size={14} />
-              <span>Клиенту</span>
-            </button>
-          </div>
-
-          {attachState && !attachState.busy && (
-            <div style={{ marginTop: '10px', fontSize: '0.76rem', fontWeight: 700, color: attachState.ok && attachState.synced ? '#10b981' : '#fbbf24' }}>
-              {!attachState.ok
-                ? `⚠ Не сохранено: ${attachState.error}`
-                : attachState.synced
-                  ? '✓ Смета сохранена в объекте и отправлена менеджеру (на сервер)'
-                  : `⚠ Смета сохранена на телефоне, но НЕ отправлена менеджеру (${attachState.error}). Отправится при следующей синхронизации.`}
-            </div>
-          )}
+          {attachBlock(estimateResult)}
         </div>
       )}
+      </>)}
     </div>
   );
 }

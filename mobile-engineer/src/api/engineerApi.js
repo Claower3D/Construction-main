@@ -486,7 +486,7 @@ export function attachEstimate(dealId, estimate, authorName = 'Инженер П
     ...d,
     estimates: [{ ...estimate, attachedAt: new Date().toISOString() }, ...(d.estimates || [])].slice(0, 10),
     notes: [makeNote(
-      `Смета по фото (${estimate.source}${estimate.categoryName ? `, ${estimate.categoryName}` : ''}${estimate.city ? `, ${estimate.city}` : ''}): `
+      `${estimate.bySize ? 'Смета по размерам' : 'Смета по фото'} (${estimate.source}${estimate.categoryName ? `, ${estimate.categoryName}` : ''}${estimate.city ? `, ${estimate.city}` : ''}): `
       + `итого ${formatBudget(estimate.total)}; работы ${formatBudget(estimate.works)}, материалы ${formatBudget(estimate.materials)}, `
       + `техника ${formatBudget(estimate.equipment)}${estimate.days ? `; срок ${estimate.days} дн.` : ''}`,
       authorName
