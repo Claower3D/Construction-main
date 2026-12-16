@@ -1,18 +1,19 @@
 // «Редизайн интерьера» — справочники и расчёты шага 1 (без React и без браузера: проверяется node --test).
 // Шаг 1: заказчик снимает комнату, выбирает тип помещения, стиль, объём изменений и бюджет.
-// Шаги 2–4 (варианты дизайна по фото, материалы-мебель-бригады, бюджет и заявка) добавляются позже.
+// Шаг 2 — концепт стиля (картинка по описанию, без ключей), шаг 3 — материалы, мебель-ориентир и бригады,
+// шаг 4 — итог по бюджету и заявка. Вариант дизайна по фото комнаты появится после подключения ключа.
 
 export const ROOM_TYPES = [
-  { id: 'living', title: 'Гостиная' },
-  { id: 'bedroom', title: 'Спальня' },
-  { id: 'kitchen', title: 'Кухня', wet: true },
-  { id: 'bathroom', title: 'Ванная, санузел', wet: true },
-  { id: 'kids', title: 'Детская' },
-  { id: 'hall', title: 'Прихожая, коридор' },
-  { id: 'office', title: 'Офис, кабинет' },
-  { id: 'meeting', title: 'Переговорная' },
-  { id: 'shop', title: 'Магазин, салон' },
-  { id: 'other', title: 'Другое помещение' },
+  { id: 'living', en: "living room", title: 'Гостиная' },
+  { id: 'bedroom', en: "bedroom", title: 'Спальня' },
+  { id: 'kitchen', en: "kitchen", title: 'Кухня', wet: true },
+  { id: 'bathroom', en: "bathroom", title: 'Ванная, санузел', wet: true },
+  { id: 'kids', en: "children's room", title: 'Детская' },
+  { id: 'hall', en: "entrance hallway", title: 'Прихожая, коридор' },
+  { id: 'office', en: "office room", title: 'Офис, кабинет' },
+  { id: 'meeting', en: "meeting room", title: 'Переговорная' },
+  { id: 'shop', en: "small retail shop", title: 'Магазин, салон' },
+  { id: 'other', en: "room", title: 'Другое помещение' },
 ];
 
 // Кадры «скана» комнаты: по ним на шаге 2 строятся варианты дизайна. Обязателен только первый.
@@ -26,14 +27,14 @@ export const MAX_EXTRA_PHOTOS = 4;
 
 // Палитра — пять цветов от основного к акцентному; материалы — чем стиль обычно собирают.
 export const STYLES = [
-  { id: 'modern', title: 'Современный', mood: 'Спокойные тона, ровные плоскости, скрытое хранение', palette: ['#f2efe9', '#cfc8bd', '#8a8580', '#3b3d42', '#c08a52'], materials: 'краска, ламинат или инженерная доска, матовые фасады' },
-  { id: 'scandi', title: 'Скандинавский', mood: 'Светло и просто: белые стены, светлое дерево, много текстиля', palette: ['#fbfaf7', '#e8e2d6', '#d1b995', '#8fa3a0', '#2f3a3d'], materials: 'белая краска, светлый дуб, лён и шерсть' },
-  { id: 'loft', title: 'Лофт', mood: 'Кирпич, бетон и металл; открытые светильники и проводка', palette: ['#b6b2ab', '#8b4a36', '#5b5f63', '#26282b', '#c7a15a'], materials: 'декоративный кирпич, микроцемент, чёрный металл' },
-  { id: 'minimal', title: 'Минимализм', mood: 'Ничего лишнего: один-два цвета, встроенная мебель, пустые плоскости', palette: ['#ffffff', '#ecebe8', '#cfcdc9', '#9a9894', '#1f1f1f'], materials: 'гладкая краска, керамогранит большого формата' },
-  { id: 'neoclassic', title: 'Неоклассика', mood: 'Симметрия, молдинги и карнизы, благородные приглушённые тона', palette: ['#f3ede2', '#d9cdb8', '#a9a08f', '#4a5560', '#b08d57'], materials: 'молдинги, паркет «ёлочка», латунь' },
-  { id: 'japandi', title: 'Джапанди', mood: 'Японская сдержанность и северное тепло: низкая мебель, натуральные фактуры', palette: ['#efe8dc', '#d5c3a5', '#a98f6c', '#6f7466', '#2c2a27'], materials: 'шпон, рейки, рисовая бумага, камень' },
-  { id: 'eco', title: 'Эко', mood: 'Дерево, зелень и природные оттенки; минимум пластика', palette: ['#f1efe4', '#cfd6b8', '#93a57a', '#6b5a43', '#2f3b2a'], materials: 'массив, пробка, джут, живые растения' },
-  { id: 'hitech', title: 'Хай-тек', mood: 'Стекло, металл и подсветка; техника встроена и на виду', palette: ['#eef1f4', '#b9c2cc', '#6c7783', '#1c2026', '#4fc3ff'], materials: 'стекло, глянец, алюминий, светодиодные линии' },
+  { id: 'modern', en: 'contemporary style, calm neutral tones, flat surfaces, hidden storage, matte fronts', title: 'Современный', mood: 'Спокойные тона, ровные плоскости, скрытое хранение', palette: ['#f2efe9', '#cfc8bd', '#8a8580', '#3b3d42', '#c08a52'], materials: 'краска, ламинат или инженерная доска, матовые фасады' },
+  { id: 'scandi', en: 'Scandinavian style, white walls, light oak wood, linen and wool textiles', title: 'Скандинавский', mood: 'Светло и просто: белые стены, светлое дерево, много текстиля', palette: ['#fbfaf7', '#e8e2d6', '#d1b995', '#8fa3a0', '#2f3a3d'], materials: 'белая краска, светлый дуб, лён и шерсть' },
+  { id: 'loft', en: 'industrial loft style, exposed brick, concrete, black metal, open pendant lamps', title: 'Лофт', mood: 'Кирпич, бетон и металл; открытые светильники и проводка', palette: ['#b6b2ab', '#8b4a36', '#5b5f63', '#26282b', '#c7a15a'], materials: 'декоративный кирпич, микроцемент, чёрный металл' },
+  { id: 'minimal', en: 'minimalist style, one or two colours, built-in furniture, empty clean surfaces', title: 'Минимализм', mood: 'Ничего лишнего: один-два цвета, встроенная мебель, пустые плоскости', palette: ['#ffffff', '#ecebe8', '#cfcdc9', '#9a9894', '#1f1f1f'], materials: 'гладкая краска, керамогранит большого формата' },
+  { id: 'neoclassic', en: 'neoclassical style, wall mouldings, herringbone parquet, brass details, muted elegant tones', title: 'Неоклассика', mood: 'Симметрия, молдинги и карнизы, благородные приглушённые тона', palette: ['#f3ede2', '#d9cdb8', '#a9a08f', '#4a5560', '#b08d57'], materials: 'молдинги, паркет «ёлочка», латунь' },
+  { id: 'japandi', en: 'japandi style, low furniture, wood veneer slats, natural textures, warm muted tones', title: 'Джапанди', mood: 'Японская сдержанность и северное тепло: низкая мебель, натуральные фактуры', palette: ['#efe8dc', '#d5c3a5', '#a98f6c', '#6f7466', '#2c2a27'], materials: 'шпон, рейки, рисовая бумага, камень' },
+  { id: 'eco', en: 'eco style, solid wood, indoor plants, natural green and earthy tones, jute', title: 'Эко', mood: 'Дерево, зелень и природные оттенки; минимум пластика', palette: ['#f1efe4', '#cfd6b8', '#93a57a', '#6b5a43', '#2f3b2a'], materials: 'массив, пробка, джут, живые растения' },
+  { id: 'hitech', en: 'high-tech style, glass, metal, glossy surfaces, LED light lines', title: 'Хай-тек', mood: 'Стекло, металл и подсветка; техника встроена и на виду', palette: ['#eef1f4', '#b9c2cc', '#6c7783', '#1c2026', '#4fc3ff'], materials: 'стекло, глянец, алюминий, светодиодные линии' },
 ];
 
 // Что меняем. part — вид работ в расчёте сметы; у мебели и декора расчёта на этом шаге нет.
@@ -174,3 +175,127 @@ export const EMPTY_PROJECT = {
   id: '', name: '', roomType: '', area: '', perimeter: '', height: '2.7', city: '',
   style: '', scope: DEFAULT_SCOPE, budget: '', furnitureInBudget: true, wishes: '', estimate: null,
 };
+
+// ── Шаг 2: концепт стиля ──
+// Картинку рисует бесплатный сервис без ключа (одна картинка раз в 45 секунд с одного адреса).
+// В запрос уходит только описание: тип комнаты, стиль, площадь. Фото заказчика не передаются.
+export const CONCEPT_HOST = 'https://image.pollinations.ai/prompt/';
+export const CONCEPT_PAUSE_S = 45;
+export const MAX_CONCEPTS = 3;
+const CONCEPT_VIEWS = ['view from the entrance', 'view towards the window, soft daylight', 'cozy evening lighting, view from the corner'];
+
+const hash = (str) => { let h = 7; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) % 100000; return h; };
+
+/** Описание комнаты для генератора картинок (по-английски — так модель понимает точнее). */
+export function conceptPrompt(p, variant = 0) {
+  const r = roomType(p.roomType);
+  const s = styleOf(p.style);
+  if (!r || !s) return '';
+  const area = num(p.area);
+  const size = area > 0 ? (area < 9 ? 'small ' : area > 30 ? 'spacious ' : '') : '';
+  return `${size}${r.en} interior design, ${s.en}, ${CONCEPT_VIEWS[variant % CONCEPT_VIEWS.length]}, realistic interior photograph, wide angle, no people, no text`;
+}
+
+/** Адрес картинки-концепта. Зерно зависит от проекта и номера варианта: тот же вариант — та же картинка. */
+export function conceptUrl(p, variant = 0) {
+  const prompt = conceptPrompt(p, variant);
+  if (!prompt) return '';
+  return `${CONCEPT_HOST}${encodeURIComponent(prompt)}?width=768&height=576&seed=${hash(`${p.id}:${p.style}:${p.roomType}`) + variant}&nologo=true`;
+}
+
+/** Сколько секунд ждать после отказа «лимит»: из заголовка Retry-After или из текста ошибки. */
+export function retrySeconds(retryAfter, message) {
+  const h = Number(retryAfter);
+  if (Number.isFinite(h) && h > 0) return Math.min(120, Math.ceil(h));
+  const m = /after\s+(\d+)\s*s/i.exec(String(message || ''));
+  return m ? Math.min(120, Number(m[1])) : CONCEPT_PAUSE_S;
+}
+
+// ── Шаг 3: мебель и декор — примерный каталог ──
+// Цены — ориентир по рынку Казахстана за одну вещь, тенге: [от, до] для «Эконом», «Стандарт», «Премиум».
+// Это не цены продавцов: настоящие поставщики мебели подключаются отдельно.
+const F = (id, title, eco, std, prem, extra = {}) => ({ id, title, eco, std, prem, ...extra });
+const FURNITURE = {
+  living: [F('sofa', 'Диван', [150000, 250000], [300000, 600000], [700000, 1500000]), F('tv', 'Тумба под ТВ', [30000, 60000], [80000, 150000], [200000, 400000]), F('table', 'Журнальный стол', [20000, 40000], [50000, 100000], [150000, 300000]), F('shelf', 'Стеллаж или шкаф', [60000, 120000], [150000, 300000], [400000, 800000]), F('chair', 'Кресло', [50000, 90000], [120000, 250000], [300000, 600000])],
+  bedroom: [F('bed', 'Кровать 160×200 с матрасом', [150000, 250000], [300000, 500000], [600000, 1200000]), F('wardrobe', 'Шкаф-купе', [150000, 250000], [300000, 500000], [600000, 1000000]), F('night', 'Прикроватные тумбы, 2 шт', [30000, 50000], [60000, 120000], [150000, 300000]), F('dresser', 'Комод', [40000, 70000], [90000, 160000], [200000, 400000])],
+  kitchen: [F('set', 'Кухонный гарнитур', [80000, 120000], [150000, 250000], [300000, 500000], { per: 'п.м.', qty: (a) => Math.min(6, Math.max(2, Math.round(a / 3))) }), F('dining', 'Обеденный стол и стулья', [80000, 150000], [200000, 350000], [400000, 800000]), F('tech', 'Встраиваемая техника: плита, духовка, вытяжка', [200000, 300000], [350000, 600000], [700000, 1500000])],
+  bathroom: [F('mirror', 'Зеркальный шкаф', [25000, 45000], [60000, 120000], [150000, 300000]), F('stor', 'Пенал или стеллаж', [30000, 50000], [60000, 110000], [130000, 250000])],
+  kids: [F('bed', 'Кровать с матрасом', [80000, 140000], [160000, 300000], [350000, 700000]), F('desk', 'Письменный стол и стул', [50000, 90000], [110000, 200000], [250000, 450000]), F('wardrobe', 'Шкаф', [80000, 140000], [170000, 300000], [350000, 600000]), F('shelf', 'Стеллаж для игрушек и книг', [25000, 45000], [60000, 110000], [130000, 250000])],
+  hall: [F('wardrobe', 'Шкаф-купе в прихожую', [120000, 200000], [250000, 420000], [500000, 900000]), F('shoe', 'Обувница с пуфом', [20000, 40000], [50000, 90000], [110000, 220000]), F('mirror', 'Зеркало в полный рост', [15000, 30000], [35000, 70000], [90000, 180000])],
+  office: [F('desk', 'Рабочий стол', [40000, 70000], [90000, 160000], [200000, 400000], { qty: (a) => Math.min(12, Math.max(1, Math.round(a / 6))) }), F('chair', 'Офисное кресло', [30000, 60000], [80000, 150000], [200000, 400000], { qty: (a) => Math.min(12, Math.max(1, Math.round(a / 6))) }), F('shelf', 'Стеллаж для документов', [35000, 60000], [80000, 140000], [170000, 320000]), F('sofa', 'Диван для посетителей', [120000, 200000], [250000, 450000], [500000, 1000000])],
+  meeting: [F('table', 'Стол переговорный', [120000, 200000], [250000, 500000], [600000, 1300000]), F('chair', 'Стул для переговорной', [20000, 35000], [45000, 90000], [110000, 250000], { qty: (a) => Math.min(16, Math.max(4, Math.round(a / 2.5))) }), F('board', 'Доска или экран', [40000, 80000], [150000, 300000], [400000, 900000])],
+  shop: [F('racks', 'Стеллажи и витрины', [40000, 70000], [90000, 160000], [200000, 400000], { per: 'п.м.', qty: (a) => Math.min(20, Math.max(3, Math.round(a / 4))) }), F('counter', 'Прилавок, кассовая зона', [80000, 140000], [170000, 320000], [380000, 800000]), F('light', 'Трековый свет', [60000, 110000], [130000, 250000], [300000, 600000])],
+  other: [F('stor', 'Шкаф или стеллаж', [60000, 120000], [150000, 300000], [400000, 800000]), F('seat', 'Диван или кресла', [120000, 220000], [260000, 500000], [600000, 1200000])],
+};
+const DECOR = [F('curtains', 'Шторы с карнизом', [25000, 50000], [60000, 130000], [160000, 350000]), F('rug', 'Ковёр', [20000, 45000], [55000, 120000], [150000, 400000]), F('lamps', 'Декоративный свет: торшер, бра', [20000, 40000], [50000, 110000], [140000, 320000]), F('textile', 'Текстиль и мелкий декор', [15000, 30000], [40000, 80000], [100000, 220000])];
+
+/** Мебель и декор под помещение и отмеченный объём: [{ id, title, qty, per, eco, std, prem }] — цены уже за всё количество. */
+export function furnitureList(p) {
+  const scope = p.scope || [];
+  const area = num(p.area);
+  const base = scope.includes('furniture') ? (FURNITURE[p.roomType] || FURNITURE.other) : [];
+  const decor = scope.includes('decor') ? DECOR.filter((d) => !(p.roomType === 'bathroom' && d.id !== 'textile')) : [];
+  return [...base, ...decor].map((it) => {
+    const qty = it.qty ? it.qty(area) : 1;
+    const mul = (r) => [r[0] * qty, r[1] * qty];
+    return { id: it.id, title: it.title, qty, per: it.per || 'шт', eco: mul(it.eco), std: mul(it.std), prem: mul(it.prem) };
+  });
+}
+
+/** Сумма мебели по уровню: { min, max, mid }. */
+export function furnitureTotal(list, tier = 'std') {
+  const min = list.reduce((s, it) => s + it[tier][0], 0);
+  const max = list.reduce((s, it) => s + it[tier][1], 0);
+  return { min, max, mid: Math.round((min + max) / 2) };
+}
+
+// ── Шаг 3: материалы и бригады ──
+/** Сводная ведомость материалов из ответов расчёта (режим «полный») для одного уровня. */
+export function mergePurchases(results, tier = 'std') {
+  const map = new Map();
+  (results || []).forEach((r) => ((r && r.purchases && r.purchases[tier]) || []).forEach((m) => {
+    const key = m.key || m.name;
+    const prev = map.get(key);
+    if (prev) { prev.qty += Number(m.qty) || 0; prev.total += Number(m.total) || 0; } else map.set(key, { name: m.name, unit: m.unit, qty: Number(m.qty) || 0, price: Number(m.price) || 0, total: Number(m.total) || 0, source: m.source || '', url: m.url || '' });
+  }));
+  return [...map.values()].map((m) => ({ ...m, qty: Math.round(m.qty * 100) / 100, total: Math.round(m.total) })).sort((a, b) => b.total - a.total);
+}
+
+const SKILL_WORDS = {
+  walls: /отдел|штукат|маляр|шпакл|обо[ие]|плит|ремонт/i, floor: /пол|ламинат|плит|стяж|ремонт/i, ceiling: /потол|гкл|гипсокарт|ремонт/i,
+  light: /электр/i, doors: /двер|столяр|мебел/i, plumbing: /сантех|водопров/i, furniture: /мебел/i,
+};
+
+/** Бригады каталога под выбранные работы: сначала свой город, потом по числу совпавших работ и рейтингу. */
+export function matchBrigades(items, p, limit = 4) {
+  const scope = (p.scope || []).filter((id) => SKILL_WORDS[id]);
+  return (items || []).map((b) => {
+    const text = [b.name, ...(b.skills || [])].join(' ');
+    const hits = scope.filter((id) => SKILL_WORDS[id].test(text));
+    return { ...b, hits, sameCity: !!p.city && b.city === p.city };
+  }).filter((b) => b.hits.length > 0 && b.status !== 'inactive')
+    .sort((a, b) => (b.sameCity - a.sameCity) || (b.hits.length - a.hits.length) || ((Number(b.rating) || 0) - (Number(a.rating) || 0)))
+    .slice(0, limit);
+}
+
+// ── Шаг 4: итог ──
+/** Итог по деньгам: ремонт + мебель против бюджета. */
+export function summary(p, tier, repair, furniture) {
+  const budget = num(p.budget);
+  const furn = p.furnitureInBudget ? furniture : 0;
+  const total = Math.round((repair || 0) + furn);
+  const diff = budget > 0 ? budget - total : 0;
+  let text = 'Бюджет не указан.';
+  if (budget > 0) text = diff >= 0 ? `Укладывается в бюджет, в запасе ${money(diff)}.` : `Больше бюджета на ${money(-diff)}: возьмите уровень ниже или уберите часть работ.`;
+  return { tier, repair: Math.round(repair || 0), furniture: Math.round(furniture || 0), total, budget, diff, ok: budget > 0 ? diff >= 0 : null, text };
+}
+
+/** Текст заявки подрядчику: задание + суммы. */
+export function orderText(p, sum) {
+  return [
+    briefText(p),
+    `Ремонт, вариант «${SCENARIO_NAMES[sum.tier]}»: ${money(sum.repair)} (работы и материалы).`,
+    sum.furniture > 0 ? `Мебель и декор, ориентир: ${money(sum.furniture)}${p.furnitureInBudget ? '' : ' — вне бюджета ремонта'}.` : '',
+    'Заявка создана в «Редизайне интерьера»; фото комнаты заказчик покажет при осмотре.',
+  ].filter(Boolean).join('\n');
+}

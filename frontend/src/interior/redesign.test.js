@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ROOM_TYPES, STYLES, SCOPE, SHOTS, scopeFor, roughPerimeter, roomGeometry, estimateParts, sumEstimates,
   budgetVerdict, defaultName, missing, briefText, EMPTY_PROJECT,
+  conceptPrompt, conceptUrl, retrySeconds, furnitureList, furnitureTotal, mergePurchases, matchBrigades, summary, orderText,
 } from './redesign.js';
 
 test('справочники: уникальные id, у стилей пять цветов палитры', () => {
@@ -102,4 +103,78 @@ test('название и текст задания', () => {
   assert.match(text, /Меняем: стены, мебель\./);
   assert.match(text, /Бюджет: 1\s500\s000 ₸, включая мебель и декор/);
   assert.match(text, /Пожелания: Тёплый свет$/);
+});
+
+test('концепт: в запрос уходят только тип комнаты, стиль и размер', () => {
+  const p = { id: 'rd1', roomType: 'living', style: 'scandi', area: '18', name: 'Квартира Ахметовых', wishes: 'секрет', city: 'Караганда' };
+  const prompt = conceptPrompt(p, 0);
+  assert.match(prompt, /^living room interior design, Scandinavian style/);
+  assert.ok(!/Ахметов|секрет|Караганда/.test(prompt));
+  assert.match(conceptPrompt({ ...p, area: '6' }, 1), /^small living room/);
+  assert.equal(conceptPrompt({ ...p, style: '' }), '');
+  const url = conceptUrl(p, 0);
+  assert.ok(url.startsWith('https://image.pollinations.ai/prompt/living%20room'));
+  assert.match(url, /width=768&height=576&seed=\d+&nologo=true$/);
+  assert.equal(conceptUrl(p, 0), conceptUrl(p, 0));
+  assert.notEqual(conceptUrl(p, 0), conceptUrl(p, 1));
+});
+
+test('пауза после отказа «лимит»', () => {
+  assert.equal(retrySeconds('7', ''), 7);
+  assert.equal(retrySeconds(null, 'Free limit reached: 1 image every 45 seconds per network. Retry after 12s, or get'), 12);
+  assert.equal(retrySeconds(null, 'что-то другое'), 45);
+  assert.equal(retrySeconds('9999', ''), 120);
+});
+
+test('мебель: по типу помещения, количество от площади, без мебели — пусто', () => {
+  assert.deepEqual(furnitureList({ roomType: 'living', area: '18', scope: ['walls'] }), []);
+  const living = furnitureList({ roomType: 'living', area: '18', scope: ['furniture', 'decor'] });
+  assert.ok(living.some((x) => x.id === 'sofa') && living.some((x) => x.id === 'curtains'));
+  const kitchen = furnitureList({ roomType: 'kitchen', area: '12', scope: ['furniture'] });
+  const set = kitchen.find((x) => x.id === 'set');
+  assert.equal(set.qty, 4);
+  assert.deepEqual(set.std, [600000, 1000000]);
+  const t = furnitureTotal(kitchen, 'std');
+  assert.ok(t.min < t.mid && t.mid < t.max);
+  for (const it of living) assert.ok(it.eco[1] <= it.std[1] && it.std[1] <= it.prem[1], it.id);
+  assert.equal(furnitureList({ roomType: 'bathroom', area: '4', scope: ['decor'] }).length, 1);
+});
+
+test('ведомость материалов: одинаковые позиции складываются', () => {
+  const res = [
+    { purchases: { std: [{ key: 'm.primer', name: 'Грунтовка', unit: 'канистра', qty: 2, price: 4200, total: 8400, source: 'Satu.kz', url: 'https://satu.kz/x' }, { key: 'm.paint', name: 'Краска', unit: 'ведро', qty: 3, price: 20000, total: 60000 }] } },
+    { purchases: { std: [{ key: 'm.primer', name: 'Грунтовка', unit: 'канистра', qty: 1, price: 4200, total: 4200 }] } },
+    null,
+  ];
+  const list = mergePurchases(res, 'std');
+  assert.equal(list.length, 2);
+  assert.equal(list[0].name, 'Краска');
+  assert.deepEqual({ qty: list[1].qty, total: list[1].total, url: list[1].url }, { qty: 3, total: 12600, url: 'https://satu.kz/x' });
+  assert.deepEqual(mergePurchases(res, 'eco'), []);
+});
+
+test('бригады: по работам, свой город первым', () => {
+  const items = [
+    { id: 'a', name: 'Отделочники', skills: ['Штукатурка', 'покраска'], city: 'Астана', rating: 5 },
+    { id: 'b', name: 'Мастера ремонта', skills: ['отделка стен', 'ламинат', 'электрика'], city: 'Караганда', rating: 4 },
+    { id: 'c', name: 'Доставка ЖБИ', skills: ['манипулятор'], city: 'Караганда', rating: 5 },
+  ];
+  const got = matchBrigades(items, { scope: ['walls', 'floor', 'light', 'decor'], city: 'Караганда' });
+  assert.deepEqual(got.map((b) => b.id), ['b', 'a']);
+  assert.deepEqual(got[0].hits, ['walls', 'floor', 'light']);
+  assert.deepEqual(matchBrigades(items, { scope: ['decor'], city: 'Караганда' }), []);
+});
+
+test('итог и текст заявки', () => {
+  const p = { roomType: 'living', area: '18', height: '2.7', style: 'scandi', scope: ['walls', 'furniture'], budget: '2000000', furnitureInBudget: true, city: 'Караганда' };
+  const ok = summary(p, 'std', 1000000, 600000);
+  assert.deepEqual({ total: ok.total, diff: ok.diff, ok: ok.ok }, { total: 1600000, diff: 400000, ok: true });
+  const over = summary({ ...p, budget: '1200000' }, 'std', 1000000, 600000);
+  assert.equal(over.ok, false);
+  assert.match(over.text, /Больше бюджета на 400\s000 ₸/);
+  assert.equal(summary({ ...p, furnitureInBudget: false }, 'std', 1000000, 600000).total, 1000000);
+  assert.equal(summary({ ...p, budget: '' }, 'std', 1000000, 0).ok, null);
+  const text = orderText(p, ok);
+  assert.match(text, /Ремонт, вариант «Стандарт»: 1\s000\s000 ₸/);
+  assert.match(text, /Мебель и декор, ориентир: 600\s000 ₸/);
 });

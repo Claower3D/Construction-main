@@ -93,3 +93,36 @@
   .rd .rd-card { padding: 16px; }
   .rd .rd-head { padding: 18px 16px; }
 }
+
+/* шаги 2–4 */
+.rd .rd-steps li em { color: var(--p3-text-2); }
+.rd .rd-concepts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rd .rd-concept { position: relative; margin: 0; display: grid; gap: 6px; }
+.rd .rd-concept img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; border: 1px solid var(--p3-line-2); display: block; }
+.rd .rd-concept figcaption { color: var(--p3-text-2); font-size: 0.8125rem; }
+.rd .rd-tier { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.rd .rd-block { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--p3-line); }
+.rd .rd-block .p3-h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.rd .rd-block .p3-h4 span { color: var(--p3-text-3); font-size: 0.8125rem; font-weight: 600; }
+.rd .rd-table-wrap { overflow-x: auto; border: 1px solid var(--p3-line); border-radius: 12px; }
+.rd .rd-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.rd .rd-table th, .rd .rd-table td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--p3-line); }
+.rd .rd-table th { color: var(--p3-text-3); font-size: 0.75rem; font-weight: 700; background: rgba(10, 7, 26, 0.4); }
+.rd .rd-table tr:last-child td { border-bottom: 0; }
+.rd .rd-table .r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rd .rd-table td em { display: block; font-style: normal; color: var(--p3-text-3); font-size: 0.75rem; }
+.rd .rd-table a { color: var(--p3-text); text-decoration: underline; text-decoration-color: var(--p3-line-2); text-underline-offset: 3px; }
+.rd .rd-table tr.sum td { font-weight: 700; background: rgba(248, 210, 122, 0.06); }
+.rd .rd-brigades { display: grid; gap: 8px; }
+.rd .rd-brigades li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--p3-line); border-radius: 12px; }
+.rd .rd-brigades li span { display: grid; gap: 2px; min-width: 0; }
+.rd .rd-brigades li em { font-style: normal; color: var(--p3-text-3); font-size: 0.8125rem; }
+.rd .rd-brigades .p3-btn { min-height: 40px; text-decoration: none; }
+.rd .rd-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 0; margin: 0; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.rd .rd-total dt { color: var(--p3-text-2); }
+.rd .rd-total dd { margin: 0; padding-left: 16px; text-align: right; }
+.rd .rd-total .big { padding-top: 8px; border-top: 1px solid var(--p3-line); color: var(--p3-text); font-size: 1.125rem; font-weight: 700; }
+@media (max-width: 760px) {
+  .rd .rd-concepts { grid-template-columns: minmax(0, 1fr); }
+  .rd .rd-steps li em { font-size: 0.6875rem; }
+}

@@ -1,6 +1,7 @@
-// «Редизайн интерьера» для заказчика — тестовая версия, шаг 1 из 4:
-// съёмка комнаты, тип помещения, размеры, стиль, объём изменений и бюджет → сохранённое задание.
-// Варианты дизайна по фото (шаг 2), материалы-мебель-бригады (шаг 3) и заявка (шаг 4) добавляются позже.
+// «Редизайн интерьера» для заказчика — тестовая версия.
+// Шаг 1: съёмка комнаты, тип помещения, размеры, стиль, объём изменений и бюджет → сохранённое задание.
+// Шаг 2: концепт стиля — картинка по описанию от бесплатного сервиса без ключа (не по фото комнаты).
+// Шаг 3: ведомость материалов из расчёта, мебель-ориентир, бригады из каталога. Шаг 4: итог и заявка.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import '../plan3d/Plan3D.css';
 import './Redesign.css';
@@ -9,7 +10,9 @@ import {
   ROOM_TYPES, SHOTS, STYLES, MAX_EXTRA_PHOTOS, BUDGET_PRESETS, SCENARIO_NAMES, EMPTY_PROJECT,
   scopeFor, roomGeometry, estimateParts, sumEstimates, budgetVerdict, defaultName, missing, briefText,
   roughPerimeter, styleOf, roomType, money, toNum,
+  conceptUrl, retrySeconds, MAX_CONCEPTS, CONCEPT_PAUSE_S, furnitureList, furnitureTotal, mergePurchases, matchBrigades, summary, orderText,
 } from '../../interior/redesign';
+import { createPlatformOrder } from '../../services/orderSyncService';
 import { putPhoto, deletePhoto, loadPhotos, deleteProjectPhotos, pruneOrphans } from '../../interior/photoStore';
 
 const LIST_KEY = 'qazgost_redesign_projects';
@@ -29,11 +32,19 @@ const fileToDataUrl = (file) => new Promise((resolve, reject) => {
 const estimateSig = (p) => JSON.stringify([p.roomType, toNum(p.area), toNum(p.perimeter), toNum(p.height), p.city, [...(p.scope || [])].sort()]);
 const dateStr = (ts) => new Date(ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
-const NEXT_STEPS = [
-  { n: 2, title: 'Варианты дизайна по фото', text: 'По вашим снимкам — несколько вариантов комнаты в выбранном стиле.' },
-  { n: 3, title: 'Материалы, мебель и бригады', text: 'Под выбранный вариант: материалы из маркетплейса, мебель и бригады в вашем городе.' },
-  { n: 4, title: 'Бюджет и заявка', text: 'Итог по деньгам и заявка подрядчику одной кнопкой.' },
+const STEPS = [
+  { n: 1, title: 'Комната и пожелания', state: 'работает' },
+  { n: 2, title: 'Концепт стиля', state: 'тест: пример, не по фото' },
+  { n: 3, title: 'Материалы, мебель, бригады', state: 'работает' },
+  { n: 4, title: 'Итог и заявка', state: 'работает' },
 ];
+const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result));
+  r.onerror = () => reject(new Error('Не удалось прочитать картинку'));
+  r.readAsDataURL(blob);
+});
+const range = (r) => `${money(r[0]).replace(' ₸', '')}–${money(r[1])}`;
 
 export default function InteriorRedesignPage({ onOpenTool }) {
   const [projects, setProjects] = useState(() => readJSON(LIST_KEY, []));
@@ -50,6 +61,10 @@ export default function InteriorRedesignPage({ onOpenTool }) {
   const [busyShot, setBusyShot] = useState('');
   const [askDelete, setAskDelete] = useState('');
   const [memoryOnly, setMemoryOnly] = useState(false);
+  const [concepts, setConcepts] = useState({});
+  const [concept, setConcept] = useState({ busy: false, error: '', wait: 0 });
+  const [tier, setTier] = useState('std');
+  const [lists, setLists] = useState({ busy: false, error: '', results: null, brigades: null, sig: '' });
   const fileRef = useRef(null);
   const pendingShot = useRef('');
   const topRef = useRef(null);
@@ -63,6 +78,13 @@ export default function InteriorRedesignPage({ onOpenTool }) {
   const geo = roomGeometry(p);
   const estimateFresh = p.estimate && p.estimate.sig === estimateSig(p);
   const verdict = estimateFresh ? budgetVerdict(p.budget, p.estimate, p.furnitureInBudget) : null;
+  const listsFresh = !!lists.results && lists.sig === estimateSig(p) && estimateFresh;
+  const materials = useMemo(() => (listsFresh ? mergePurchases(lists.results, tier) : []), [listsFresh, lists.results, tier]);
+  const furniture = useMemo(() => furnitureList(p), [p.roomType, p.area, p.scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  const furnitureSum = furnitureTotal(furniture, tier);
+  const brigades = useMemo(() => (listsFresh && lists.brigades ? matchBrigades(lists.brigades, p) : []), [listsFresh, lists.brigades, p.scope, p.city]); // eslint-disable-line react-hooks/exhaustive-deps
+  const total = summary(p, tier, estimateFresh ? p.estimate[tier] : 0, furnitureSum.mid);
+  const conceptIds = Object.keys(concepts).sort();
 
   // города — те же, что в «Оценке стоимости»
   useEffect(() => {
@@ -79,7 +101,12 @@ export default function InteriorRedesignPage({ onOpenTool }) {
   // фото текущего проекта и уборка брошенных черновиков
   useEffect(() => {
     let alive = true;
-    loadPhotos(p.id).then((map) => { if (alive) setPhotos(map); });
+    loadPhotos(p.id).then((map) => {
+      if (!alive) return;
+      const shots = {}; const pics = {};
+      Object.entries(map).forEach(([k, v]) => { if (/^c\d$/.test(k)) pics[k] = v; else shots[k] = v; });
+      setPhotos(shots); setConcepts(pics);
+    });
     pruneOrphans([p.id, ...projects.map((x) => x.id)]);
     return () => { alive = false; };
   }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -132,6 +159,84 @@ export default function InteriorRedesignPage({ onOpenTool }) {
     if (free) pickPhoto(free);
   };
 
+  // обратный отсчёт до следующей бесплатной картинки
+  useEffect(() => {
+    if (!(concept.wait > 0)) return undefined;
+    const t = setTimeout(() => setConcept((c) => ({ ...c, wait: Math.max(0, c.wait - 1) })), 1000);
+    return () => clearTimeout(t);
+  }, [concept.wait]);
+
+  const makeConcept = async () => {
+    if (!roomType(p.roomType) || !styleOf(p.style)) { setConcept({ busy: false, error: 'Выберите тип помещения и стиль — по ним рисуется концепт.', wait: 0 }); return; }
+    const slot = Array.from({ length: MAX_CONCEPTS }, (_, i) => `c${i}`).find((k) => !concepts[k]);
+    if (!slot) { setConcept({ busy: false, error: `Сохранено ${MAX_CONCEPTS} концепта. Уберите лишний, чтобы нарисовать новый.`, wait: 0 }); return; }
+    setConcept({ busy: true, error: '', wait: 0 });
+    try {
+      const res = await fetch(conceptUrl(p, Number(slot.slice(1))));
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        if (res.status === 402 || res.status === 429) {
+          const wait = retrySeconds(res.headers.get('Retry-After'), body && body.error && body.error.message);
+          setConcept({ busy: false, error: `Сервис картинок бесплатный: одна картинка раз в ${CONCEPT_PAUSE_S} секунд на один адрес в сети.`, wait });
+          return;
+        }
+        throw new Error(`Сервис картинок ответил ошибкой ${res.status}. Попробуйте позже.`);
+      }
+      const blob = await res.blob();
+      if (!/^image\//.test(blob.type)) throw new Error('Сервис картинок вернул не картинку. Попробуйте позже.');
+      const data = await blobToDataUrl(blob);
+      await putPhoto(`${p.id}:${slot}`, data);
+      setConcepts((m) => ({ ...m, [slot]: data }));
+      setP((x) => ({ ...x, conceptMeta: { ...(x.conceptMeta || {}), [slot]: `${styleOf(x.style).title}, ${roomType(x.roomType).title.toLowerCase()}` } }));
+      setConcept({ busy: false, error: '', wait: CONCEPT_PAUSE_S });
+    } catch (err) {
+      setConcept({ busy: false, error: err instanceof TypeError ? 'Нет связи с сервисом картинок. Проверьте интернет или попробуйте позже.' : (err.message || 'Не удалось получить картинку.'), wait: 0 });
+    }
+  };
+
+  const removeConcept = (slot) => {
+    deletePhoto(`${p.id}:${slot}`);
+    setConcepts((m) => { const n = { ...m }; delete n[slot]; return n; });
+  };
+
+  const buildLists = async () => {
+    const parts = estimateParts(p);
+    if (!(toNum(p.area) > 0)) { setLists((l) => ({ ...l, error: 'Укажите площадь комнаты — по ней считаются материалы.' })); return; }
+    if (!p.city) { setLists((l) => ({ ...l, error: 'Не удалось загрузить список городов. Проверьте интернет и обновите страницу.' })); return; }
+    setLists((l) => ({ ...l, busy: true, error: '' }));
+    try {
+      const geometry = roomGeometry(p);
+      const [results, catalog] = await Promise.all([
+        Promise.all(parts.map((part) => calcSmeta({ category: part.part, geometry, params: part.params, city: p.city, mode: 'full' }))),
+        fetch('/api/v1/contractors', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+      const sig = estimateSig(p);
+      if (parts.length) setP((x) => ({ ...x, estimate: { ...sumEstimates(parts, results), at: Date.now(), sig: estimateSig(x) } }));
+      setLists({ busy: false, error: '', results, brigades: catalog && Array.isArray(catalog.items) ? catalog.items : null, sig });
+    } catch (err) {
+      setLists((l) => ({ ...l, busy: false, error: err.message || 'Не удалось собрать списки.' }));
+    }
+  };
+
+  const sendOrder = () => {
+    const miss = missing(p, photoCount);
+    if (miss.length) { setProblems(miss); setNotice({ kind: 'error', text: `Перед заявкой заполните задание: ${miss.join('; ')}.` }); return; }
+    const name = (p.name || '').trim() || defaultName(p);
+    const order = createPlatformOrder({
+      title: `Редизайн: ${name}`, category: 'Отделочные работы', amount: total.repair, city: p.city || 'Караганда', type: 'estimate',
+      description: orderText(p, total),
+      estimateData: { source: 'redesign', tier, repair: total.repair, furniture: total.furniture, style: p.style, roomType: p.roomType, area: toNum(p.area) },
+    });
+    const record = { ...p, name, orderId: order.id, orderAt: Date.now(), thumbs, updatedAt: Date.now(), createdAt: p.createdAt || Date.now() };
+    const next = [record, ...projects.filter((x) => x.id !== p.id)].slice(0, MAX_PROJECTS);
+    writeJSON(LIST_KEY, next);
+    setProjects(next);
+    setP(record);
+    setProblems([]);
+    setNotice({ kind: 'ok', text: `Заявка ${order.id} отправлена: её видят менеджер QazGost и исполнители. Статус — в разделе «Мои заказы».` });
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const toggleScope = (id) => set('scope', (p.scope || []).includes(id) ? p.scope.filter((x) => x !== id) : [...(p.scope || []), id]);
 
   const runEstimate = async () => {
@@ -167,6 +272,9 @@ export default function InteriorRedesignPage({ onOpenTool }) {
   const openProject = (rec) => {
     setP({ ...EMPTY_PROJECT, ...rec });
     setThumbs(rec.thumbs || {});
+    if (rec.id !== p.id) setConcepts({}); // у того же проекта картинки уже загружены
+    setLists({ busy: false, error: '', results: null, brigades: null, sig: '' });
+    setConcept({ busy: false, error: '', wait: 0 });
     setProblems([]);
     setNotice(null);
     setEst({ busy: false, error: '' });
@@ -178,6 +286,8 @@ export default function InteriorRedesignPage({ onOpenTool }) {
     setP({ ...EMPTY_PROJECT, id: newId(), city: p.city });
     setThumbs({});
     setPhotos({});
+    setConcepts({});
+    setLists({ busy: false, error: '', results: null, brigades: null, sig: '' });
     setProblems([]);
     setNotice(null);
     setEst({ busy: false, error: '' });
@@ -188,7 +298,7 @@ export default function InteriorRedesignPage({ onOpenTool }) {
     writeJSON(LIST_KEY, next);
     setProjects(next);
     setAskDelete('');
-    if (id === p.id) { setP({ ...EMPTY_PROJECT, id: newId(), city: p.city }); setThumbs({}); setPhotos({}); }
+    if (id === p.id) { setP({ ...EMPTY_PROJECT, id: newId(), city: p.city }); setThumbs({}); setPhotos({}); setConcepts({}); }
     deleteProjectPhotos(id);
   };
 
@@ -237,11 +347,10 @@ export default function InteriorRedesignPage({ onOpenTool }) {
       <header className="p3-panel rd-head">
         <div>
           <h2 className="p3-title">Редизайн интерьера <span className="rd-test">тестовая версия</span></h2>
-          <p className="p3-sub">Снимите комнату, выберите стиль и бюджет — получится задание на редизайн. Сейчас работает первый шаг; варианты дизайна по фото, подбор материалов, мебели и бригад появятся следующими.</p>
+          <p className="p3-sub">Снимите комнату, выберите стиль и бюджет — получите задание на редизайн, пример комнаты в этом стиле, списки материалов и мебели, бригады и заявку. Вариант дизайна именно по вашим фото появится позже.</p>
         </div>
         <ol className="rd-steps" aria-label="Шаги редизайна">
-          <li className="on"><b>1</b><span><strong>Комната и пожелания</strong><em>работает</em></span></li>
-          {NEXT_STEPS.map((s) => <li key={s.n}><b>{s.n}</b><span><strong>{s.title}</strong><em>в разработке</em></span></li>)}
+          {STEPS.map((s) => <li key={s.n} className="on"><b>{s.n}</b><span><strong>{s.title}</strong><em>{s.state}</em></span></li>)}
         </ol>
       </header>
 
@@ -365,6 +474,123 @@ export default function InteriorRedesignPage({ onOpenTool }) {
               <textarea id="rd-wishes" className="p3-input rd-text" rows={3} maxLength={1000} value={p.wishes} onChange={(e) => set('wishes', e.target.value)} placeholder="Например: больше света, рабочее место у окна, оставить диван" />
             </div>
           </section>
+
+          <section className="p3-panel rd-card" data-testid="rd-step2">
+            <h3 className="p3-h3">Шаг 2. Концепт стиля</h3>
+            <p className="p3-muted">Пример комнаты в выбранном стиле — чтобы увидеть настроение, цвета и материалы. Это не ваша комната: картинку рисует бесплатный сервис Pollinations по описанию (тип помещения и стиль), одна картинка раз в {CONCEPT_PAUSE_S} секунд, с его значком в углу. Ваши фото и данные туда не отправляются.</p>
+            {conceptIds.length > 0 && (
+              <div className="rd-concepts">
+                {conceptIds.map((k) => (
+                  <figure key={k} className="rd-concept">
+                    <img src={concepts[k]} alt={`Концепт: ${(p.conceptMeta && p.conceptMeta[k]) || 'пример интерьера'}`} />
+                    <figcaption>{(p.conceptMeta && p.conceptMeta[k]) || 'Пример'}</figcaption>
+                    <button type="button" className="rd-shot-del" onClick={() => removeConcept(k)} aria-label="Убрать концепт">✕</button>
+                  </figure>
+                ))}
+              </div>
+            )}
+            <div className="rd-actions">
+              <button type="button" className="p3-btn p3-btn--gold" onClick={makeConcept} disabled={concept.busy || concept.wait > 0 || conceptIds.length >= MAX_CONCEPTS} data-testid="rd-concept">
+                {concept.busy ? 'Рисуем, около 10 секунд…' : concept.wait > 0 ? `Следующая через ${concept.wait} с` : conceptIds.length ? 'Ещё вариант' : 'Показать концепт'}
+              </button>
+            </div>
+            {concept.error && <p className="p3-field-error" role="alert">{concept.error}</p>}
+          </section>
+
+          <section className="p3-panel rd-card" data-testid="rd-step3">
+            <h3 className="p3-h3">Шаг 3. Материалы, мебель и бригады</h3>
+            <div className="rd-tier">
+              <div className="p3-chips" role="group" aria-label="Уровень отделки">
+                {['eco', 'std', 'prem'].map((k) => <button type="button" key={k} className="p3-chip" aria-pressed={tier === k} onClick={() => setTier(k)} data-testid={`rd-tier-${k}`}>{SCENARIO_NAMES[k]}</button>)}
+              </div>
+              <button type="button" className="p3-btn" onClick={buildLists} disabled={lists.busy} data-testid="rd-lists">{lists.busy ? 'Собираем…' : listsFresh ? 'Обновить списки' : 'Собрать списки'}</button>
+            </div>
+            {lists.error && <p className="p3-field-error" role="alert">{lists.error}</p>}
+            {lists.results && !listsFresh && !lists.busy && <p className="p3-muted">Размеры или состав работ изменились — обновите списки.</p>}
+
+            {listsFresh && (
+              <>
+                <div className="rd-block">
+                  <h4 className="p3-h4">Материалы на ремонт <span>{materials.length ? `${materials.length} позиций, ${money(materials.reduce((s, m) => s + m.total, 0))}` : ''}</span></h4>
+                  {materials.length === 0 ? <p className="p3-muted">В отмеченных работах материалов нет — отметьте стены, пол, потолок или свет.</p> : (
+                    <div className="rd-table-wrap">
+                      <table className="rd-table" data-testid="rd-materials">
+                        <thead><tr><th>Материал</th><th className="r">Кол-во</th><th className="r">Цена</th><th className="r">Сумма</th></tr></thead>
+                        <tbody>
+                          {materials.map((m) => (
+                            <tr key={m.name}>
+                              <td>{m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer">{m.name}</a> : m.name}{m.source && <em>{m.source}</em>}</td>
+                              <td className="r">{String(m.qty).replace('.', ',')} {m.unit}</td><td className="r">{money(m.price)}</td><td className="r">{money(m.total)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {onOpenTool && <button type="button" className="p3-btn rd-more" onClick={() => onOpenTool('c-materials')}>Открыть маркетплейс материалов</button>}
+                </div>
+
+                <div className="rd-block">
+                  <h4 className="p3-h4">Бригады <span>{p.city}</span></h4>
+                  {brigades.length === 0 ? (
+                    <p className="p3-muted">{lists.brigades ? 'В каталоге пока нет бригад под эти работы. Отправьте заявку на шаге 4 — менеджер QazGost подберёт исполнителя.' : 'Каталог бригад сейчас не отвечает. Заявку на шаге 4 всё равно можно отправить.'}</p>
+                  ) : (
+                    <ul className="rd-brigades" data-testid="rd-brigades">
+                      {brigades.map((b) => (
+                        <li key={b.id}>
+                          <span><strong>{b.name}</strong><em>{[b.companyName, b.city, b.size ? `${b.size} чел.` : '', b.rating ? `рейтинг ${b.rating}` : ''].filter(Boolean).join(' · ')}</em></span>
+                          {b.companyPhone && <a className="p3-btn" href={`tel:${String(b.companyPhone).replace(/[^+\d]/g, '')}`}>{b.companyPhone}</a>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {onOpenTool && <button type="button" className="p3-btn rd-more" onClick={() => onOpenTool('c-catalog')}>Весь каталог подрядчиков</button>}
+                </div>
+              </>
+            )}
+
+            <div className="rd-block">
+              <h4 className="p3-h4">Мебель и декор <span>ориентир</span></h4>
+              {furniture.length === 0 ? <p className="p3-muted">Мебель и декор не отмечены в «Что меняем».</p> : (
+                <>
+                  <div className="rd-table-wrap">
+                    <table className="rd-table" data-testid="rd-furniture">
+                      <thead><tr><th>Что нужно</th><th className="r">Кол-во</th><th className="r">Цена, «{SCENARIO_NAMES[tier]}»</th></tr></thead>
+                      <tbody>
+                        {furniture.map((f) => <tr key={f.id}><td>{f.title}</td><td className="r">{f.qty} {f.per}</td><td className="r">{range(f[tier])}</td></tr>)}
+                        <tr className="sum"><td colSpan={2}>Всего примерно</td><td className="r">{range([furnitureSum.min, furnitureSum.max])}</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="p3-muted">Это примерные рыночные цены, а не предложения продавцов: по ним удобно прикинуть бюджет. Точные цены — у продавца мебели.</p>
+                </>
+              )}
+            </div>
+          </section>
+
+          <section className="p3-panel rd-card" data-testid="rd-step4">
+            <h3 className="p3-h3">Шаг 4. Итог и заявка</h3>
+            {!estimateFresh ? <p className="p3-muted">Сначала соберите списки на шаге 3 или нажмите «Прикинуть» в задании — появится стоимость ремонта.</p> : (
+              <>
+                <dl className="rd-total" data-testid="rd-total">
+                  <dt>Ремонт, «{SCENARIO_NAMES[tier]}»</dt><dd>{money(total.repair)}</dd>
+                  <dt>Мебель и декор, ориентир{p.furnitureInBudget ? '' : ' (вне бюджета)'}</dt><dd>{furniture.length ? money(total.furniture) : '—'}</dd>
+                  <dt className="big">Итого</dt><dd className="big">{money(total.total)}</dd>
+                  <dt>Бюджет</dt><dd>{total.budget > 0 ? money(total.budget) : 'не указан'}</dd>
+                </dl>
+                <p className={`rd-verdict${total.ok === false ? ' warn' : ''}`}>{total.text}</p>
+                {p.orderId ? (
+                  <div className="p3-notice" data-kind="ok" role="status"><p>Заявка {p.orderId} отправлена {dateStr(p.orderAt || Date.now())}. {onOpenTool ? 'Статус и отклики — в «Моих заказах».' : ''}</p></div>
+                ) : (
+                  <p className="p3-muted">Заявка уйдёт менеджеру QazGost и исполнителям с вашим заданием и этими суммами. Предоплата не нужна.</p>
+                )}
+                <div className="rd-actions">
+                  {!p.orderId && <button type="button" className="p3-btn p3-btn--gold" onClick={sendOrder} data-testid="rd-order">Отправить заявку</button>}
+                  {p.orderId && onOpenTool && <button type="button" className="p3-btn" onClick={() => onOpenTool('c-orders')}>Открыть «Мои заказы»</button>}
+                </div>
+              </>
+            )}
+          </section>
         </div>
 
         <aside className="rd-side">
@@ -422,7 +648,7 @@ export default function InteriorRedesignPage({ onOpenTool }) {
               {onOpenTool && <button type="button" className="p3-btn" onClick={() => onOpenTool('c-catalog')}>Найти бригаду</button>}
               {onOpenTool && <button type="button" className="p3-btn" onClick={() => onOpenTool('c-materials')}>Посмотреть материалы</button>}
             </div>
-            <p className="p3-muted">Проект хранится в этом браузере. Когда заработают следующие шаги, он откроется здесь же.</p>
+            <p className="p3-muted">Проект и фото хранятся в этом браузере. На сервер уходит только заявка с шага 4.</p>
           </section>
         </aside>
       </div>
