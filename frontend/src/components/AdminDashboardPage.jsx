@@ -189,6 +189,7 @@ const ROLE_CARDS = {
   ],
 
   analyst: [
+    { id: 'an-home', tag: 'Обзор', title: 'Кабинет аналитика', icon: '📊', iconImg: '/vip-icons/list.webp', desc: 'Главный экран: завод, планер, заявки, задачи и отчёты в одном месте', btnText: '📊 Открыть кабинет', btnGradient: 'linear-gradient(90deg, #f8d27a, #e5a03a)' },
     { id: 'an-queue', tag: 'Закрытие', title: 'Закрытие заявок', icon: '📋', iconImg: '/vip-icons/list.webp', desc: 'Сданные заявки с учётом материалов, техники и людей: проверить, дозаполнить и закрыть с выпиской', btnText: '📋 Открыть очередь', btnGradient: 'linear-gradient(90deg, #8b5cf6, #6366f1)' },
     { id: 'an-leads', tag: 'Лиды', title: 'Лиды и конверсия', icon: '📈', iconImg: '/vip-icons/chart.webp', desc: 'Воронка, конверсия по месяцам, видам работ и менеджерам', btnText: '📈 Смотреть лиды', btnGradient: 'linear-gradient(90deg, #10b981, #a78bfa)' },
     { id: 'an-money', tag: 'Деньги', title: 'Деньги и траты', icon: '💰', iconImg: '/vip-icons/chart.webp', desc: 'Заказы, эскроу и выплаты, аренда техники, бюджеты VIP-объектов', btnText: '💰 Смотреть деньги', btnGradient: 'linear-gradient(90deg, #f59e0b, #8b5cf6)' },
@@ -209,7 +210,7 @@ const SLUG_OVERRIDES = {
   'ing-plan': 'plan-3d',
 };
 // Роли, которые сразу открываются на своём основном инструменте
-const DEFAULT_TOOL = { manager: 'mgr-crm', admin: 'adm-prices', company: 'comp-profile', builder: 'b-objects' };
+const DEFAULT_TOOL = { manager: 'mgr-crm', admin: 'adm-prices', company: 'comp-profile', builder: 'b-objects', analyst: 'an-home' };
 
 export function toolSlug(id) {
   if (SLUG_OVERRIDES[id]) return SLUG_OVERRIDES[id];

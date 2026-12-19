@@ -31,12 +31,12 @@ const SECTIONS = [
 
 // карточки кабинета (an-…) → раздел
 const SECTION_BY_ITEM = {
-  'an-queue': 'close', 'an-leads': 'leads', 'an-money': 'money', 'an-materials': 'materials', 'an-hours': 'hours',
+  'an-home': 'close', 'an-queue': 'close', 'an-leads': 'leads', 'an-money': 'money', 'an-materials': 'materials', 'an-hours': 'hours',
   'an-reports': 'close', 'an-stats': 'leads', 'an-files': 'close',
 };
 
 // карточка кабинета → экран; без карточки открывается обзор
-const VIEW_BY_ITEM = { 'an-queue': 'board', 'an-files': 'board' };
+const VIEW_BY_ITEM = { 'an-home': 'home', 'an-queue': 'board', 'an-files': 'board' };
 const localNowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const THEME_KEY = 'qazgost_analyst_theme2'; // 2 — после перехода на стиль QazGost: тёмная тема по умолчанию
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -193,14 +193,14 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     document.head.appendChild(link);
   }, []);
   // открываемся на очереди, только если в ней что-то есть; иначе — на лидах
-  const pickedRef = React.useRef(Boolean(initialSection)); // раздел выбран карточкой — не перескакиваем
+  const pickedRef = React.useRef(Boolean(initialSection) && initialSection !== 'an-home'); // раздел выбран карточкой — не перескакиваем
   useEffect(() => {
     if (!data || pickedRef.current) return;
     pickedRef.current = true;
     if (!data.closeouts.deals.length) setSection('leads');
   }, [data]);
   // есть завод — отчёты открываются на нём, пока раздел не выбрали сами
-  const factoryTabRef = React.useRef(Boolean(initialSection));
+  const factoryTabRef = React.useRef(Boolean(initialSection) && initialSection !== 'an-home');
   useEffect(() => { if (factory && !factoryTabRef.current) { factoryTabRef.current = true; setSection('factory'); } }, [factory]);
   const sectionList = useMemo(() => (factory ? [{ id: 'factory', label: 'Работы завода' }, ...SECTIONS] : SECTIONS), [factory]);
   useEffect(() => {
