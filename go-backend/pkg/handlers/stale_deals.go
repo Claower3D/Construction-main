@@ -49,7 +49,8 @@ func staleDealDue(e *models.CRMEvent) (time.Time, bool) {
 }
 
 // staleDeals выбирает заявки, которые правка переведёт в «Успешно»
-func staleDeals(evts []*models.CRMEvent, today time.Time) []*models.CRMEvent {
+// (withNew — вместе с «Новыми» без инженера)
+func staleDeals(evts []*models.CRMEvent, today time.Time, withNew bool) []*models.CRMEvent {
 	out := []*models.CRMEvent{}
 	day := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
 	for _, e := range evts {
@@ -61,7 +62,7 @@ func staleDeals(evts []*models.CRMEvent, today time.Time) []*models.CRMEvent {
 		if bucket == "lost" || bucket == "won" || dealStage(status) != "" {
 			continue // отказ или уже «Успешно» и дальше
 		}
-		if bucket == "new" && extraText(e, "assignedEngineer") == "" {
+		if !withNew && bucket == "new" && extraText(e, "assignedEngineer") == "" {
 			continue // «Новые» без инженера — работу никто не начинал
 		}
 		due, ok := staleDealDue(e)
@@ -75,7 +76,12 @@ func staleDeals(evts []*models.CRMEvent, today time.Time) []*models.CRMEvent {
 
 // EnsureStaleDealsClosed — выполняется один раз при запуске сервера
 func EnsureStaleDealsClosed() {
-	const fix = "crm_stale_deals_success_2026_12_19"
+	closeStaleDeals("crm_stale_deals_success_2026_12_19", false)
+	// вторая просьба владельца в тот же день: закрыть и просроченные «Новые», по которым инженера не назначали
+	closeStaleDeals("crm_stale_new_deals_success_2026_12_19", true)
+}
+
+func closeStaleDeals(fix string, withNew bool) {
 	if database.DB == nil || database.FixApplied(fix) {
 		return
 	}
@@ -86,7 +92,7 @@ func EnsureStaleDealsClosed() {
 	}
 	now := time.Now()
 	done := 0
-	for _, e := range staleDeals(evts, now) {
+	for _, e := range staleDeals(evts, now, withNew) {
 		prev, _ := json.Marshal(string(e.Status))
 		at, _ := json.Marshal(now.Format("2006-01-02"))
 		if e.Extra == nil {

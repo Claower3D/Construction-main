@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"sort"
 	"strings"
@@ -69,6 +70,7 @@ type factoryView struct {
 	StartDate string           `json:"startDate"`
 	EndDate   string           `json:"endDate"`
 	UpdatedAt string           `json:"updatedAt"`
+	Version   int              `json:"version"`
 	Budget    float64          `json:"budget"`
 	RestDay   int              `json:"restDay"`
 	Staff     int              `json:"staff"`
@@ -174,6 +176,10 @@ func buildFactory(id, name, updatedAt string, p vipProject) factoryView {
 // Factory — GET /api/v1/analytics/factory[?id=…] (аналитик и администратор; наблюдатель — чтение).
 // Без id отдаёт завод Qaragandy Power Silicon.
 func (h *AnalystHandler) Factory(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPatch {
+		h.moveFactoryWorks(w, r)
+		return
+	}
 	if r.Method != http.MethodGet {
 		writeError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
 		return
@@ -206,5 +212,131 @@ func (h *AnalystHandler) Factory(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	writeJSON(w, http.StatusOK, buildFactory(p.ID, p.Name, p.UpdatedAt, doc))
+	v := buildFactory(p.ID, p.Name, p.UpdatedAt, doc)
+	v.Version = p.Version
+	writeJSON(w, http.StatusOK, v)
+}
+
+// factoryMove — новые плановые даты одной работы
+type factoryMove struct {
+	ID    string `json:"id"`
+	Start string `json:"start"`
+	End   string `json:"end"`
+}
+
+// applyFactoryMoves меняет в документе проекта только плановые даты названных работ; остальное остаётся как было.
+// Возвращает новый документ и список «работа: было → стало» для журнала.
+func applyFactoryMoves(data []byte, moves []factoryMove) ([]byte, []string, string) {
+	if len(moves) == 0 || len(moves) > 200 {
+		return nil, nil, "Нужно от 1 до 200 работ"
+	}
+	want := map[string]factoryMove{}
+	for _, m := range moves {
+		if !vipIDRe.MatchString(m.ID) || !vipDateRe.MatchString(m.Start) || !vipDateRe.MatchString(m.End) || m.End < m.Start {
+			return nil, nil, "Некорректные даты работы"
+		}
+		if _, ok := parseDay(m.Start); !ok {
+			return nil, nil, "Некорректные даты работы"
+		}
+		if _, ok := parseDay(m.End); !ok {
+			return nil, nil, "Некорректные даты работы"
+		}
+		want[m.ID] = m
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return nil, nil, "Проект повреждён"
+	}
+	works, _ := doc["works"].([]any)
+	changed := []string{}
+	for _, raw := range works {
+		w, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		id, _ := w["id"].(string)
+		m, ok := want[id]
+		if !ok {
+			continue
+		}
+		delete(want, id)
+		oldStart, _ := w["start"].(string)
+		oldEnd, _ := w["end"].(string)
+		if oldStart == m.Start && oldEnd == m.End {
+			continue
+		}
+		title, _ := w["title"].(string)
+		w["start"], w["end"] = m.Start, m.End
+		changed = append(changed, title+": "+oldStart+"–"+oldEnd+" → "+m.Start+"–"+m.End)
+	}
+	if len(want) > 0 {
+		return nil, nil, "Работа не найдена: возможно, её удалили из графика"
+	}
+	out, err := json.Marshal(doc)
+	if err != nil {
+		return nil, nil, "Не удалось сохранить проект"
+	}
+	return out, changed, ""
+}
+
+// moveFactoryWorks — PATCH /api/v1/analytics/factory {id, works:[{id,start,end}]}: перенос работ на шкале кабинета.
+// Меняются только плановые даты; правка попадает в журнал действий. Наблюдателю запись закрыта.
+func (h *AnalystHandler) moveFactoryWorks(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		ID    string        `json:"id"`
+		Works []factoryMove `json:"works"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&body); err != nil || !vipIDRe.MatchString(body.ID) {
+		writeError(w, http.StatusBadRequest, "Некорректный запрос")
+		return
+	}
+	uid, _ := currentUser(r)
+	for attempt := 0; attempt < 3; attempt++ { // проект могли сохранить между чтением и записью — повторяем на свежей версии
+		p, err := database.GetVipProject(body.ID)
+		if errors.Is(err, database.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "Проект не найден")
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusServiceUnavailable, "Проект временно недоступен")
+			return
+		}
+		out, changed, msg := applyFactoryMoves(p.Data, body.Works)
+		if msg != "" {
+			writeError(w, http.StatusBadRequest, msg)
+			return
+		}
+		if len(changed) > 0 {
+			version := p.Version
+			p.Data = out
+			err = database.UpdateVipProject(p, version)
+			if errors.Is(err, database.ErrVersionConflict) {
+				continue
+			}
+			if err != nil {
+				writeError(w, http.StatusServiceUnavailable, "Не удалось сохранить график, попробуйте позже")
+				return
+			}
+			if database.IsVipCRMSync(p.ID) {
+				if _, _, err := syncVipProjectToCRM(p.ID, p.Data); err != nil {
+					log.Printf("[CRM] перенос работ проекта %s: %v", p.ID, err)
+				}
+			}
+			note := strings.Join(changed, "; ")
+			if len([]rune(note)) > 900 {
+				note = string([]rune(note)[:900]) + "…"
+			}
+			database.AddAudit(uid, "", "vip_works_move", p.ID, "Кабинет аналитика, перенос работ: "+note)
+		}
+		var doc vipProject
+		if err := json.Unmarshal(p.Data, &doc); err != nil {
+			writeError(w, http.StatusInternalServerError, "Проект повреждён")
+			return
+		}
+		v := buildFactory(p.ID, p.Name, p.UpdatedAt, doc)
+		v.Version = p.Version
+		writeJSON(w, http.StatusOK, v)
+		return
+	}
+	writeError(w, http.StatusConflict, "График сейчас правят с другого устройства — повторите перенос")
 }

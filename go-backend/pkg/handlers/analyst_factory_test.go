@@ -94,3 +94,30 @@ func TestBuildFactoryEmptyProject(t *testing.T) {
 		t.Errorf("предел файлов: %d из %d", len(v.Files), v.FilesAll)
 	}
 }
+
+func TestApplyFactoryMoves(t *testing.T) {
+	src := []byte(`{"name":"Завод","secret":{"iin":"1"},"works":[{"id":"w1","title":"Фермы","start":"2026-12-10","end":"2026-12-20","status":"progress","custom":7},{"id":"w2","title":"Кровля","start":"2026-12-22","end":"2026-12-30"}]}`)
+	out, changed, msg := applyFactoryMoves(src, []factoryMove{{ID: "w1", Start: "2026-12-12", End: "2026-12-22"}, {ID: "w2", Start: "2026-12-22", End: "2026-12-30"}})
+	if msg != "" || len(changed) != 1 || changed[0] != "Фермы: 2026-12-10–2026-12-20 → 2026-12-12–2026-12-22" {
+		t.Fatalf("msg=%q changed=%v", msg, changed)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(out, &doc); err != nil {
+		t.Fatal(err)
+	}
+	w1 := doc["works"].([]any)[0].(map[string]any)
+	if w1["start"] != "2026-12-12" || w1["end"] != "2026-12-22" || w1["status"] != "progress" || w1["custom"].(float64) != 7 || doc["secret"] == nil {
+		t.Errorf("остальные поля должны остаться: %v", doc)
+	}
+	for _, bad := range [][]factoryMove{
+		{},
+		{{ID: "w1", Start: "2026-12-22", End: "2026-12-12"}},
+		{{ID: "w1", Start: "2026-13-40", End: "2026-13-41"}},
+		{{ID: "нет", Start: "2026-12-01", End: "2026-12-02"}},
+		{{ID: "w9", Start: "2026-12-01", End: "2026-12-02"}},
+	} {
+		if _, _, msg := applyFactoryMoves(src, bad); msg == "" {
+			t.Errorf("должно быть отклонено: %+v", bad)
+		}
+	}
+}

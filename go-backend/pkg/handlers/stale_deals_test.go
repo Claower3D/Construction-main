@@ -35,17 +35,20 @@ func TestStaleDeals(t *testing.T) {
 		ev("no-date", "В работе", "", nil),
 		ev("eng-old", "Инженер назначен", "2026-03-10T00:00:00Z", nil),
 	}
-	got := []string{}
-	for _, e := range staleDeals(evts, today) {
-		got = append(got, string(e.ID))
-	}
-	want := []string{"work-old", "push-old", "end-old", "new-eng", "eng-old"}
-	if len(got) != len(want) {
-		t.Fatalf("выбрано %v, ожидали %v", got, want)
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("выбрано %v, ожидали %v", got, want)
+	check := func(withNew bool, want []string) {
+		got := []string{}
+		for _, e := range staleDeals(evts, today, withNew) {
+			got = append(got, string(e.ID))
+		}
+		if len(got) != len(want) {
+			t.Fatalf("withNew=%v: выбрано %v, ожидали %v", withNew, got, want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("withNew=%v: выбрано %v, ожидали %v", withNew, got, want)
+			}
 		}
 	}
+	check(false, []string{"work-old", "push-old", "end-old", "new-eng", "eng-old"})
+	check(true, []string{"work-old", "push-old", "end-old", "new-none", "new-eng", "eng-old"})
 }
