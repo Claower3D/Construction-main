@@ -245,6 +245,28 @@ export function plannerStats(doc, days) {
   return { hours: Math.round(hours * 10) / 10, capacity, share: capacity ? Math.round((hours / capacity) * 100) : 0, count, site, review, pencilled };
 }
 
+/** Свободные часы людей за дни (8 ч в рабочий день, без воскресений): кто свободнее — выше; over — перегруз. */
+export function freeHours(doc, days) {
+  const cap = 8 * days.filter((d) => new Date(`${d}T00:00:00Z`).getUTCDay() !== 0).length;
+  return doc.people.map((p) => {
+    const booked = bookedHours(doc, p.id, days);
+    const free = Math.round((cap - booked) * 10) / 10;
+    return { id: p.id, name: p.name, booked, cap, free: Math.max(0, free), over: free < 0 ? -free : 0, share: cap ? Math.max(0, Math.min(1, free / cap)) : 0 };
+  }).sort((a, b) => (b.free - b.over) - (a.free - a.over) || a.name.localeCompare(b.name, 'ru'));
+}
+
+/** Ближайшая сессия дня, которая ещё не началась (или идёт сейчас). */
+export function nextSession(doc, date, nowMin) {
+  const list = sessionsOn(doc, date).filter((s) => s.state !== 'done' && toMin(s.end) > nowMin).sort((a, b) => toMin(a.start) - toMin(b.start));
+  return list[0] || null;
+}
+
+/** Повестка: сессии дней списком по времени, с именем исполнителя. */
+export function agenda(doc, days) {
+  const name = new Map(doc.people.map((p) => [p.id, p.name]));
+  return days.flatMap((d) => sessionsOn(doc, d).map((s) => ({ ...s, day: d, whoName: name.get(s.who) || 'не назначено' })).sort((a, b) => Number(!!b.ro) - Number(!!a.ro) || toMin(a.start) - toMin(b.start) || a.title.localeCompare(b.title, 'ru')));
+}
+
 /** Сетка месяца для календаря: шесть недель с понедельника, inMonth — день своего месяца. */
 export function monthGrid(date) {
   const first = `${date.slice(0, 8)}01`;

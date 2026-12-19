@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toMin, fromMin, normalizeDoc, sessionError, sessionsOn, bookedHours, followersOf, wouldCycle, moveSession, scaleDays, stepDate,
-  layLanes, plannerRows, plannerStats, monthGrid, dayItems, moveTask, taskStats, sessionsFromDeals, paletteItems, notices, demoDay, hasDemo, removeDemo,
+  layLanes, plannerRows, plannerStats, monthGrid, dayItems, moveTask, taskStats, sessionsFromDeals, paletteItems, notices, demoDay, hasDemo, removeDemo, freeHours, nextSession, agenda,
 } from './planner.js';
 
 const S = (id, who, start, end, extra = {}) => ({ id, title: `Сессия ${id}`, who, date: '2026-12-17', start, end, ...extra });
@@ -162,4 +162,18 @@ test('тестовый день: три исполнителя, связанны
   assert.ok(again.sessions.filter((s) => s.id.startsWith('demo-')).every((s) => s.date === '2026-12-20'));
   const clean = removeDemo(d);
   assert.deepEqual([clean.people.length, clean.sessions.length, hasDemo(clean)], [1, 1, false]);
+});
+
+test('свободные часы, ближайшая сессия и повестка дня', () => {
+  const d = normalizeDoc(demoDay(normalizeDoc({ people: [{ id: 'p1', name: 'Свободный' }] }), '2026-12-19'));
+  const free = freeHours(d, ['2026-12-19']);
+  assert.deepEqual(free.map((x) => [x.name, x.booked, x.free, x.over]), [['Свободный', 0, 8, 0], ['Тест 3', 3.5, 4.5, 0], ['Тест 2', 4, 4, 0], ['Тест 1', 5, 3, 0]]); // «под вопросом» в занятость не идёт
+  const heavy = normalizeDoc({ people: [{ id: 'p1', name: 'A' }], sessions: [{ id: 's', title: 'Долго', who: 'p1', date: '2026-12-19', start: '08:00', end: '18:00' }] });
+  assert.deepEqual([freeHours(heavy, ['2026-12-19'])[0].free, freeHours(heavy, ['2026-12-19'])[0].over], [0, 2]);
+  assert.equal(freeHours(heavy, ['2026-12-20'])[0].cap, 0); // воскресенье
+  assert.equal(nextSession(d, '2026-12-19', 12 * 60 + 30).id, 'demo-s4'); // подача колец идёт с 12:00
+  assert.equal(nextSession(d, '2026-12-19', 8 * 60).id, 'demo-s2'); // разметка уже сделана
+  assert.equal(nextSession(d, '2026-12-19', 19 * 60), null);
+  const list = agenda(d, ['2026-12-19']);
+  assert.deepEqual([list.length, list[0].title, list[0].whoName, list[7].title], [8, 'Разметка площадки', 'Тест 1', 'Приёмка инженером']);
 });

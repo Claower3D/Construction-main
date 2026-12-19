@@ -3,10 +3,10 @@
 // За край полосы меняется её длина. Работы завода двигаются по дням (неделя и месяц): их новые даты уходят в график завода.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Ico } from './StudioViews';
-import { addDays, weekDays } from '../../analyst/studio';
+import { weekDays, toCsv } from '../../analyst/studio';
 import {
   DAY_FROM, DAY_TO, SNAP, KINDS, STATES, fromMin, newId, sessionError, followersOf, wouldCycle, moveSession,
-  stepDate, plannerRows, plannerStats, sessionsFromDeals, gesture, changedSessions, demoDay, hasDemo, removeDemo,
+  stepDate, plannerRows, plannerStats, sessionsFromDeals, gesture, changedSessions, demoDay, hasDemo, removeDemo, freeHours, nextSession, agenda,
 } from '../../analyst/planner';
 import { withFactory, workMoves } from '../../analyst/factory';
 
@@ -89,6 +89,7 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
   const [edit, setEdit] = useState(null);
   const [drag, setDrag] = useState(null);
   const [links, setLinks] = useState([]);
+  const [mode, setMode] = useState('timeline'); // timeline | agenda
   const wrap = useRef(null);
   const dragRef = useRef(null);
   const maxLanes = compact ? 4 : 99;
@@ -214,6 +215,23 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
   const addDrafts = () => {
     apply((prev) => ({ ...prev, sessions: [...prev.sessions, ...sessionsFromDeals(prev, deals, scale === 'day' ? weekDays(date) : days)] }));
     notify(`Добавлено сессий из заявок: ${drafts.length}. Назначьте исполнителей — перетащите на строку человека.`, true);
+  };
+  const dayNames = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+  const periodName = scale === 'day' ? dayNames[dowOf(date)] : scale === 'week' ? 'Неделя' : MONTHS_NOM[Number(date.slice(5, 7)) - 1];
+  const free = useMemo(() => freeHours(doc, days), [doc, days]);
+  const upNext = useMemo(() => (scale === 'day' && date === today ? nextSession(doc, today, nowMin) : null), [doc, scale, date, today, nowMin]);
+  const list = useMemo(() => (mode === 'agenda' ? agenda(shown, days) : []), [mode, shown, days]);
+  const stripLoad = useMemo(() => Object.fromEntries(strip.map((d) => [d, plannerStats(doc, [d]).share])), [doc, strip.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exportWeek = () => {
+    const week = weekDays(date);
+    const rowsCsv = agenda(view, week).map((s) => ({ ...s, kindName: s.ro ? 'работа завода' : KINDS.find((k) => k.id === s.kind)?.label, stateName: s.ro ? (s.tone === 'late' ? 'срок прошёл' : s.state === 'done' ? 'сделано' : s.state === 'pencilled' ? 'по плану' : 'идёт') : STATES.find((k) => k.id === s.state)?.label, time: s.ro ? 'весь день' : `${s.start}–${s.end}` }));
+    if (!rowsCsv.length) { notify('На этой неделе нечего выгружать'); return; }
+    const blob = new Blob(['\ufeff', toCsv([{ title: 'Дата', key: 'day' }, { title: 'Время', key: 'time' }, { title: 'Что', key: 'title' }, { title: 'Кто', key: 'whoName' }, { title: 'Вид', key: 'kindName' }, { title: 'Состояние', key: 'stateName' }, { title: 'Заметка', key: 'note' }], rowsCsv)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `qazgost-planer-${week[0]}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    notify(`Файл ${a.download} скачан`);
   };
   const demo = hasDemo(doc);
   const addDemo = () => {
@@ -347,6 +365,7 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
           {factory && doc.people.length === 0 && (brigades || []).length > 0 && <button type="button" className="st-pill st-pill--soft" onClick={addBrigades} data-testid="pl-add-brigades">Бригады из каталога: {brigades.length}</button>}
           {drafts.length > 0 && <button type="button" className="st-pill st-pill--soft" onClick={addDrafts} data-testid="pl-from-deals">Добавить заявки недели: {drafts.length}</button>}
           {demoButton}
+          <button type="button" className="st-pill st-pill--soft" onClick={exportWeek} data-testid="pl-export"><Ico name="down" /> Выгрузить неделю</button>
           <button type="button" className="st-pill" onClick={() => setEdit(blankSession(scale === 'day' ? date : today))} data-testid="pl-new"><b aria-hidden="true">+</b> Сессия</button>
         </div>
       </div>
@@ -357,37 +376,90 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
           <div className="pl-strip">
             <button type="button" className="st-round" onClick={() => setDate(stepDate(scale === 'day' ? 'week' : scale, date, -1))} aria-label="Назад"><Ico name="left" /></button>
             {strip.map((d, i) => (
-              <button key={d} type="button" className={`pl-day${d === date ? ' is-on' : ''}${d === today ? ' is-today' : ''}`} onClick={() => setDate(d)}><em>{DOW[i]}{d === today ? ' · сегодня' : ''}</em><b>{dayNum(d)}</b></button>
+              <button key={d} type="button" className={`pl-day${d === date ? ' is-on' : ''}${d === today ? ' is-today' : ''}`} onClick={() => setDate(d)} title={`Занято ${stripLoad[d] || 0}% часов команды`}><span><em>{DOW[i]}{d === today ? ' · сегодня' : ''}</em><b>{dayNum(d)}</b></span><i className="pl-day-load"><i style={{ width: `${Math.min(100, stripLoad[d] || 0)}%` }} /></i></button>
             ))}
             {scale !== 'day' && <span className="pl-period">{title}</span>}
             <button type="button" className="st-round" onClick={() => setDate(stepDate(scale === 'day' ? 'week' : scale, date, 1))} aria-label="Вперёд"><Ico name="right" /></button>
             {date !== today && <button type="button" className="st-pill st-pill--soft" onClick={() => setDate(today)}>Сегодня</button>}
           </div>
         </div>
-        {groups.length > 1 && (
-          <div className="st-chips" role="group" aria-label="Кого показывать">
-            <button type="button" className={!group ? 'is-on' : ''} aria-pressed={!group} onClick={() => setGroup('')}>Все</button>
-            {groups.map((g) => <button key={g} type="button" className={group === g ? 'is-on' : ''} aria-pressed={group === g} onClick={() => setGroup(g)}>{g}</button>)}
+        <div className="st-toolbar-right">
+          {groups.length > 1 && (
+            <div className="st-chips" role="group" aria-label="Кого показывать">
+              <button type="button" className={!group ? 'is-on' : ''} aria-pressed={!group} onClick={() => setGroup('')}>Все</button>
+              {groups.map((g) => <button key={g} type="button" className={group === g ? 'is-on' : ''} aria-pressed={group === g} onClick={() => setGroup(g)}>{g}</button>)}
+            </div>
+          )}
+          <div className="st-seg" role="tablist" aria-label="Вид планера">
+            <button type="button" role="tab" aria-selected={mode === 'timeline'} className={mode === 'timeline' ? 'is-on' : ''} onClick={() => setMode('timeline')}>Шкала</button>
+            <button type="button" role="tab" aria-selected={mode === 'agenda'} className={mode === 'agenda' ? 'is-on' : ''} onClick={() => setMode('agenda')} data-testid="pl-agenda">Повестка</button>
           </div>
-        )}
+        </div>
       </div>
 
-      <div className="pl-stats" data-testid="pl-stats">
-        <span><b>{hoursStr(stats.hours)}</b> занято{stats.capacity ? ` из ${stats.capacity} (${stats.share}%)` : ''}</span>
-        <span><b>{stats.count}</b> сессий</span><span><b>{stats.site}</b> выездов</span><span><b>{stats.review}</b> проверок</span><span><b>{stats.pencilled}</b> под вопросом</span>
-        {factory && <span data-testid="pl-factory-count"><b>{factoryCount}</b> работ завода</span>}
+      <div className="pl-layout">
+        <div className="pl-main">
+          {view.people.length === 0 ? (
+            <section className="st-card pl-empty">
+              <h3>В команде пока никого</h3>
+              <p className="st-note">Планер строится по людям и бригадам. Добавьте их — и можно расставлять сессии по часам.</p>
+              <div className="st-form-actions">
+                {(brigades || []).length > 0 && <button type="button" className="st-pill" onClick={addBrigades} data-testid="pl-add-brigades">Добавить бригады из каталога: {brigades.length}</button>}
+                <button type="button" className="st-pill st-pill--soft" onClick={() => go('team')}>Добавить человека</button>
+              </div>
+            </section>
+          ) : mode === 'agenda' ? (
+            <section className="st-card pl-agenda" data-testid="pl-agenda-list">
+              {list.length === 0 && <p className="st-empty">На эти дни ничего не назначено.</p>}
+              {list.map((s, i) => (
+                <React.Fragment key={`${s.day}${s.id}`}>
+                  {scale !== 'day' && (i === 0 || list[i - 1].day !== s.day) && <span className="st-over">{dayNames[dowOf(s.day)]}, {dm(s.day)}</span>}
+                  <button type="button" className={`pl-agenda-row is-${s.state}${s.tone === 'late' ? ' is-late' : ''}`} onClick={() => (s.ro ? onOpenWork(s.work) : setEdit(doc.sessions.find((x) => x.id === s.id) || s))}>
+                    <time>{s.ro ? 'весь день' : `${s.start}–${s.end}`}</time>
+                    <span><b>{s.title}</b><em>{[s.whoName, s.ro ? 'работа завода' : KINDS.find((k) => k.id === s.kind)?.label, s.note].filter(Boolean).join(' · ')}</em></span>
+                    <i className="st-chip">{s.ro ? (s.tone === 'late' ? 'срок прошёл' : s.state === 'done' ? 'сделано' : s.state === 'pencilled' ? 'по плану' : 'идёт') : STATES.find((k) => k.id === s.state)?.label}</i>
+                  </button>
+                </React.Fragment>
+              ))}
+            </section>
+          ) : board}
+        </div>
+        <aside className="pl-side">
+          <section className="st-card" data-testid="pl-stats">
+            <div className="st-card-head"><div><h3>{periodName} в цифрах</h3><p>{scale === 'day' ? dm(date) : title}</p></div></div>
+            <div className="pl-num pl-num--big"><span>Занято часов</span><strong>{hoursStr(stats.hours)}</strong><em>{stats.capacity ? `из ${stats.capacity} ч (${stats.share}%)` : 'в команде пока никого'}</em></div>
+            <div className="pl-nums">
+              <div className="pl-num"><span>Сессий</span><strong>{stats.count}</strong></div>
+              <div className="pl-num"><span>Выездов</span><strong>{stats.site}</strong></div>
+              <div className="pl-num"><span>Проверок</span><strong>{stats.review}</strong></div>
+              <div className="pl-num"><span>Под вопросом</span><strong>{stats.pencilled}</strong></div>
+              {factory && <div className="pl-num pl-num--wide" data-testid="pl-factory-count"><span>Работ завода</span><strong>{factoryCount}</strong></div>}
+            </div>
+          </section>
+          {free.length > 0 && (
+            <section className="st-card" data-testid="pl-free">
+              <div className="st-card-head"><div><h3>Кто ещё свободен</h3><p>свободные часы · {scale === 'day' ? dm(date) : title}</p></div></div>
+              <ul className="pl-free">
+                {free.map((p) => (
+                  <li key={p.id}>
+                    <i className="st-avatar">{p.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '—'}</i>
+                    <span><b title={p.name}>{p.name}</b><em className={p.over ? 'late' : ''}>{p.over ? `перегруз ${hoursStr(p.over)}` : p.cap ? `свободно ${hoursStr(p.free)}` : 'выходной'}</em></span>
+                    <span className={`st-progressbar${p.over ? ' late' : ''}`}><i style={{ width: `${p.over ? 100 : Math.round(p.share * 100)}%` }} /></span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {upNext && (
+            <section className="st-card st-next pl-upnext" data-testid="pl-upnext">
+              <span className="st-next-kind">Дальше по плану</span>
+              <strong>{upNext.title}</strong>
+              <span className="st-next-line">{upNext.start}–{upNext.end} · {doc.people.find((p) => p.id === upNext.who)?.name || 'не назначено'}</span>
+              <button type="button" className="st-pill st-pill--light" onClick={() => setEdit(upNext)}>Открыть</button>
+            </section>
+          )}
+        </aside>
       </div>
-
-      {view.people.length === 0 ? (
-        <section className="st-card pl-empty">
-          <h3>В команде пока никого</h3>
-          <p className="st-note">Планер строится по людям и бригадам. Добавьте их — и можно расставлять сессии по часам.</p>
-          <div className="st-form-actions">
-            {(brigades || []).length > 0 && <button type="button" className="st-pill" onClick={addBrigades} data-testid="pl-add-brigades">Добавить бригады из каталога: {brigades.length}</button>}
-            <button type="button" className="st-pill st-pill--soft" onClick={() => go('team')}>Добавить человека</button>
-          </div>
-        </section>
-      ) : board}
 
       {edit && <SessionEditor doc={doc} session={edit} deals={deals} onSave={save} onDelete={remove} onClose={() => setEdit(null)} onOpenDeal={(d) => { setEdit(null); onOpenDeal(d); }} onNudge={nudge} />}
     </div>
