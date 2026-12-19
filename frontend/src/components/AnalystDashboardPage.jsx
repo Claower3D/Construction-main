@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { authHeaders } from '../services/platformUtils';
 import { upsertCrmEvent } from '../services/orderSyncService';
 import DealCardModal from './DealCardModal';
@@ -154,7 +155,15 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const toggleTheme = () => setTheme((t) => { const n = t === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(THEME_KEY, n); } catch { /* тема не запомнится */ } return n; });
+  const [theming, setTheming] = useState(false);
+  // смена темы — плавным переходом: браузер сам растворяет старый вид в новом, а где не умеет — цвета перетекают
+  const toggleTheme = () => {
+    const flip = () => setTheme((t) => { const n = t === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(THEME_KEY, n); } catch { /* тема не запомнится */ } return n; });
+    const calm = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (calm) { flip(); return; }
+    if (typeof document.startViewTransition === 'function') { document.startViewTransition(() => flushSync(flip)); return; }
+    setTheming(true); flip(); setTimeout(() => setTheming(false), 500);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -572,7 +581,7 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
 
   const today = data?.today || localToday();
   return (
-    <div className={`an-page st${hideHeader ? ' an-page--embedded' : ''}`} data-theme={theme}>
+    <div className={`an-page st${hideHeader ? ' an-page--embedded' : ''}${theming ? ' is-theming' : ''}`} data-theme={theme}>
       <StudioTop view={view} setView={(v) => { setFocusDate(''); setPlannerWeek(''); setView(v); }} waiting={data?.closeouts.stages.analyst || 0} openTasks={taskStats(studio.doc, today).open} query={query} setQuery={setQuery} theme={theme} toggleTheme={toggleTheme}
         onRefresh={() => { load(); studio.reload(); }} loading={loading} user={user} onBack={onBack} onLogout={onLogout} embedded={hideHeader} onPalette={() => setPalette(true)}
         menus={<TopMenus notices={bell} onNew={openNew} onNotice={(n) => setView(n.view)} />} />

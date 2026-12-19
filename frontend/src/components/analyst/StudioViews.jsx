@@ -99,9 +99,8 @@ export function StudioTop({ view, setView, waiting, openTasks, query, setQuery, 
       </nav>
       <div className="st-tools">
         <label className="st-search">
-          <Ico name="search" />
+          {onPalette ? <button type="button" className="st-search-go" onClick={onPalette} aria-label="Поиск по всему кабинету" title="Поиск по всему кабинету (Ctrl+K)" data-testid="st-open-palette"><Ico name="search" /></button> : <Ico name="search" />}
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Фильтр" aria-label="Фильтр заявок, объектов и задач по названию" />
-          {onPalette && <button type="button" className="st-kbd" onClick={onPalette} title="Поиск по всему кабинету" data-testid="st-open-palette">Ctrl K</button>}
         </label>
         {menus}
         <button type="button" className="st-round" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} data-testid="st-theme"><Ico name={theme === 'dark' ? 'sun' : 'moon'} /></button>
