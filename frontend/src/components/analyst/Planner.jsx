@@ -6,7 +6,7 @@ import { Ico } from './StudioViews';
 import { addDays, weekDays } from '../../analyst/studio';
 import {
   DAY_FROM, DAY_TO, SNAP, KINDS, STATES, fromMin, newId, sessionError, followersOf, wouldCycle, moveSession,
-  stepDate, plannerRows, plannerStats, sessionsFromDeals, gesture, changedSessions,
+  stepDate, plannerRows, plannerStats, sessionsFromDeals, gesture, changedSessions, demoDay, hasDemo, removeDemo,
 } from '../../analyst/planner';
 import { withFactory, workMoves } from '../../analyst/factory';
 
@@ -215,6 +215,17 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
     apply((prev) => ({ ...prev, sessions: [...prev.sessions, ...sessionsFromDeals(prev, deals, scale === 'day' ? weekDays(date) : days)] }));
     notify(`Добавлено сессий из заявок: ${drafts.length}. Назначьте исполнителей — перетащите на строку человека.`, true);
   };
+  const demo = hasDemo(doc);
+  const addDemo = () => {
+    const day = scale === 'day' ? date : today;
+    apply((prev) => demoDay(prev, day));
+    setDate(day); setScale('day'); setGroup('');
+    notify('Тестовый день «Установка септика» добавлен: Тест 1, Тест 2 и Тест 3. Тяните полосы — связанные сдвинутся следом.', true);
+  };
+  const dropDemo = () => { apply((prev) => removeDemo(prev)); notify('Тестовые исполнители и сессии убраны', true); };
+  const demoButton = demo
+    ? <button type="button" className="st-pill st-pill--soft" onClick={dropDemo} data-testid="pl-demo-remove">Убрать тестовые</button>
+    : <button type="button" className="st-pill st-pill--soft" onClick={addDemo} data-testid="pl-demo">Тестовый день</button>;
   const addBrigades = () => {
     apply((prev) => ({ ...prev, people: [...prev.people, ...(brigades || []).filter((b) => !prev.people.some((p) => p.name === b.name)).map((b) => ({ id: newId('p'), name: b.name, role: b.foreman ? `бригадир ${b.foreman}` : '', group: 'Бригады' }))] }));
     notify('Бригады из каталога добавлены в команду', true);
@@ -238,6 +249,7 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
         <div className="st-card-head pl-compact-head">
           <div><h3>{factory ? 'На заводе' : 'Расписание'} · {title}</h3><p>Тяните полосу, чтобы перенести, за край — чтобы изменить длину; идущие следом сдвинутся сами</p></div>
           <div className="st-toolbar-right">
+            {demoButton}
             {scaleSeg}
             <div className="st-seg">
               <button type="button" onClick={() => setDate(stepDate(scale, date, -1))} aria-label="Назад"><Ico name="left" /></button>
@@ -334,6 +346,7 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
         <div className="st-toolbar-right">
           {factory && doc.people.length === 0 && (brigades || []).length > 0 && <button type="button" className="st-pill st-pill--soft" onClick={addBrigades} data-testid="pl-add-brigades">Бригады из каталога: {brigades.length}</button>}
           {drafts.length > 0 && <button type="button" className="st-pill st-pill--soft" onClick={addDrafts} data-testid="pl-from-deals">Добавить заявки недели: {drafts.length}</button>}
+          {demoButton}
           <button type="button" className="st-pill" onClick={() => setEdit(blankSession(scale === 'day' ? date : today))} data-testid="pl-new"><b aria-hidden="true">+</b> Сессия</button>
         </div>
       </div>

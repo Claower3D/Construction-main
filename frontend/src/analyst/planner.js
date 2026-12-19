@@ -141,6 +141,35 @@ export function changedSessions(before, after) {
   return after.sessions.filter((s) => { const o = old.get(s.id); return o && (o.date !== s.date || o.dateEnd !== s.dateEnd || o.start !== s.start || o.end !== s.end || o.who !== s.who); });
 }
 
+/**
+ * Тестовый день «Установка септика»: три исполнителя (Тест 1–3) и связанные сессии на дату date.
+ * Всё тестовое помечено номерами «demo-…» — убирается одной кнопкой (removeDemo). Повторный вызов переносит день на новую дату.
+ */
+export function demoDay(doc, date) {
+  const base = removeDemo(doc);
+  const people = [
+    { id: 'demo-p1', name: 'Тест 1', role: 'бригада монтажа, 3 чел.', group: 'Тест' },
+    { id: 'demo-p2', name: 'Тест 2', role: 'экскаватор-погрузчик', group: 'Тест' },
+    { id: 'demo-p3', name: 'Тест 3', role: 'манипулятор 5 т', group: 'Тест' },
+  ];
+  const S = (n, who, start, end, title, extra = {}) => ({ id: `demo-s${n}`, title, who: `demo-p${who}`, date, dateEnd: '', start, end, kind: 'work', state: 'booked', follows: '', dealId: '', note: 'Тестовая сессия: установка септика', ...extra });
+  const sessions = [
+    S(1, 1, '08:30', '09:30', 'Разметка площадки', { state: 'done' }),
+    S(2, 2, '09:30', '12:00', 'Копка котлована', { follows: 'demo-s1' }),
+    S(3, 3, '10:00', '11:30', 'Доставка колец ЖБ', { kind: 'site' }),
+    S(4, 3, '12:00', '14:00', 'Подача колец в котлован', { follows: 'demo-s2' }),
+    S(5, 1, '12:00', '14:30', 'Монтаж колец и днища', { follows: 'demo-s2' }),
+    S(6, 1, '15:00', '16:30', 'Обвязка и подключение труб', { follows: 'demo-s5' }),
+    S(7, 2, '16:30', '18:00', 'Обратная засыпка', { follows: 'demo-s6' }),
+    S(8, 1, '18:00', '18:45', 'Приёмка инженером', { kind: 'review', state: 'pencilled', follows: 'demo-s7' }),
+  ];
+  return { ...base, people: [...base.people, ...people], sessions: [...base.sessions, ...sessions] };
+}
+export const hasDemo = (doc) => doc.people.some((p) => p.id.startsWith('demo-')) || doc.sessions.some((s) => s.id.startsWith('demo-'));
+export function removeDemo(doc) {
+  return { ...doc, people: doc.people.filter((p) => !p.id.startsWith('demo-')), sessions: doc.sessions.filter((s) => !s.id.startsWith('demo-')).map((s) => (s.follows.startsWith('demo-') ? { ...s, follows: '' } : s)) };
+}
+
 /** Дни шкалы: неделя (пн–вс) или весь месяц даты. */
 export function scaleDays(scale, date) {
   if (scale === 'week') return weekDays(date);

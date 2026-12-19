@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toMin, fromMin, normalizeDoc, sessionError, sessionsOn, bookedHours, followersOf, wouldCycle, moveSession, scaleDays, stepDate,
-  layLanes, plannerRows, plannerStats, monthGrid, dayItems, moveTask, taskStats, sessionsFromDeals, paletteItems, notices,
+  layLanes, plannerRows, plannerStats, monthGrid, dayItems, moveTask, taskStats, sessionsFromDeals, paletteItems, notices, demoDay, hasDemo, removeDemo,
 } from './planner.js';
 
 const S = (id, who, start, end, extra = {}) => ({ id, title: `Сессия ${id}`, who, date: '2026-12-17', start, end, ...extra });
@@ -145,4 +145,21 @@ test('поиск Ctrl+K и уведомления', () => {
   assert.deepEqual(n.map((x) => x.id), ['wait', 'late', 's:a']);
   assert.match(n[2].title, /Через 30 мин/);
   assert.equal(notices(d, [], '2026-12-17', 12 * 60).length, 1);
+});
+
+test('тестовый день: три исполнителя, связанные сессии, убирается целиком', () => {
+  const doc = normalizeDoc({ people: [{ id: 'p1', name: 'Свой' }], sessions: [{ id: 's1', title: 'Своя', who: 'p1', date: '2026-12-19', start: '09:00', end: '10:00' }] });
+  const d = normalizeDoc(demoDay(doc, '2026-12-19'));
+  assert.deepEqual(d.people.filter((p) => p.group === 'Тест').map((p) => p.name), ['Тест 1', 'Тест 2', 'Тест 3']);
+  assert.equal(d.sessions.length, 9);
+  assert.ok(d.sessions.filter((s) => s.id.startsWith('demo-')).every((s) => sessionError(s) === '' && s.who));
+  assert.equal(followersOf(d, 'demo-s2').length, 5); // за копкой: подача, монтаж, обвязка, засыпка, приёмка
+  const moved = moveSession(d, 'demo-s2', { minutes: 30 });
+  assert.deepEqual([moved.minutes, moved.moved], [30, 5]);
+  assert.equal(hasDemo(d), true);
+  const again = normalizeDoc(demoDay(d, '2026-12-20'));
+  assert.equal(again.sessions.filter((s) => s.id.startsWith('demo-')).length, 8);
+  assert.ok(again.sessions.filter((s) => s.id.startsWith('demo-')).every((s) => s.date === '2026-12-20'));
+  const clean = removeDemo(d);
+  assert.deepEqual([clean.people.length, clean.sessions.length, hasDemo(clean)], [1, 1, false]);
 });
