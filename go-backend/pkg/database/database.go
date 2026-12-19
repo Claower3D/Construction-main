@@ -70,6 +70,9 @@ func InitDB(dbURL string) error {
 	if err := runVipMigrations(); err != nil {
 		return fmt.Errorf("vip migrations failed: %w", err)
 	}
+	if err := runStudioMigrations(); err != nil {
+		return fmt.Errorf("studio migrations failed: %w", err)
+	}
 	if err := runUploadedFilesMigrations(); err != nil {
 		return fmt.Errorf("uploaded files migrations failed: %w", err)
 	}

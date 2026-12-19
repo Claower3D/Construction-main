@@ -170,6 +170,10 @@ func main() {
 	analystHnd := handlers.NewAnalystHandler()
 	mux.HandleFunc("/api/v1/analytics/overview", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
 		middleware.RateLimit(60, time.Minute, analystHnd.Overview)))
+	// кабинет аналитика «Студия»: общий документ с планером, задачами, календарём и командой
+	studioHnd := handlers.NewStudioHandler()
+	mux.HandleFunc("/api/v1/studio/doc", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
+		middleware.RateLimit(240, time.Minute, studioHnd.Doc)))
 
 	// Учебные примеры для своей модели дефектов
 	sampleHnd := handlers.NewDefectSampleHandler()
