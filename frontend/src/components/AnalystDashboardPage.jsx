@@ -3,8 +3,11 @@ import { authHeaders } from '../services/platformUtils';
 import { upsertCrmEvent } from '../services/orderSyncService';
 import DealCardModal from './DealCardModal';
 import './AnalystDashboardPage.css';
+import { StudioTop, Overview, Board, Objects, ReportsHead } from './analyst/StudioViews';
+import { toCsv } from '../analyst/studio';
 
 // Кабинет аналитика: все данные компании в одном месте.
+// Оболочка «Студия» (analyst/StudioViews): обзор, доска заявок, объекты и отчёты; таблицы разделов — ниже в body().
 // Данные — GET /api/v1/analytics/overview (сервер считает всё сам, см. handlers/analyst.go).
 
 const SECTIONS = [
@@ -20,6 +23,11 @@ const SECTION_BY_ITEM = {
   'an-queue': 'close', 'an-leads': 'leads', 'an-money': 'money', 'an-materials': 'materials', 'an-hours': 'hours',
   'an-reports': 'close', 'an-stats': 'leads', 'an-files': 'close',
 };
+
+// карточка кабинета → экран; без карточки открывается обзор
+const VIEW_BY_ITEM = { 'an-queue': 'board', 'an-files': 'board' };
+const THEME_KEY = 'qazgost_analyst_theme';
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 const STAGE = {
   analyst: { label: 'Ждёт аналитика', cls: 'an-chip--blue' },
@@ -149,6 +157,11 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   const [matMode, setMatMode] = useState('fact');
   const [openDeal, setOpenDeal] = useState(null);
   const [toast, setToast] = useState('');
+  const [view, setView] = useState(initialSection ? (VIEW_BY_ITEM[initialSection] || 'reports') : 'home');
+  const [events, setEvents] = useState([]);
+  const [query, setQuery] = useState('');
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem(THEME_KEY) || (hideHeader ? 'dark' : 'light'); } catch { return 'light'; } });
+  const toggleTheme = () => setTheme((t) => { const n = t === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(THEME_KEY, n); } catch { /* тема не запомнится */ } return n; });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -158,6 +171,8 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
       if (res.status === 401 || res.status === 403) throw new Error('Нет доступа: войдите под аккаунтом аналитика');
       if (!res.ok) throw new Error(`Сервер ответил ${res.status}`);
       setData(await res.json());
+      // события CRM — для недели, доски и объектов; без них цифры обзора всё равно показываются
+      fetch('/api/v1/crm/events', { headers: authHeaders() }).then((r) => (r.ok ? r.json() : null)).then((b) => { if (b && Array.isArray(b.items)) setEvents(b.items); }).catch(() => {});
     } catch (e) {
       setError(e.message || 'Не удалось загрузить данные');
     } finally {
@@ -165,6 +180,14 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     }
   }, []);
   useEffect(() => { load(); }, [load]);
+  // шрифт кабинета (Manrope, открытая лицензия) подключается только здесь, чтобы не грузить его остальным страницам
+  useEffect(() => {
+    if (document.getElementById('qg-font-manrope')) return;
+    const link = document.createElement('link');
+    link.id = 'qg-font-manrope'; link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap';
+    document.head.appendChild(link);
+  }, []);
   // открываемся на очереди, только если в ней что-то есть; иначе — на лидах
   const pickedRef = React.useRef(Boolean(initialSection)); // раздел выбран карточкой — не перескакиваем
   useEffect(() => {
@@ -172,7 +195,33 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     pickedRef.current = true;
     if (!data.closeouts.deals.length) setSection('leads');
   }, [data]);
-  useEffect(() => { if (initialSection) setSection(SECTION_BY_ITEM[initialSection] || initialSection); }, [initialSection]);
+  useEffect(() => {
+    if (!initialSection) return;
+    setSection(SECTION_BY_ITEM[initialSection] || initialSection);
+    setView(VIEW_BY_ITEM[initialSection] || 'reports');
+  }, [initialSection]);
+  const go = (v, sec) => { if (sec) { pickedRef.current = true; setSection(sec); } setView(v); };
+  const moveOnBoard = (deal, col) => {
+    setOpenDeal(deal);
+    setToast(col === 'closed' ? 'Проверьте учёт в карточке и нажмите «Закрыть заявку»' : 'Стадию меняют в карточке заявки — открыл её');
+  };
+  const exportCsv = () => {
+    const sets = {
+      close: [[{ title: 'Заявка', key: 'title' }, { title: 'Заказчик', key: 'contractor' }, { title: 'Стадия', get: (r) => STAGE[r.stage]?.label || r.stage }, { title: 'Номер выписки', key: 'number' }], data?.closeouts.deals],
+      leads: [[{ title: 'Месяц', key: 'month' }, { title: 'Лидов', key: 'total' }, { title: 'Успешно', key: 'won' }, { title: 'Отказ', key: 'lost' }], data?.leads.byMonth],
+      money: [[{ title: 'Статус заказа', key: 'name' }, { title: 'Заказов', key: 'count' }, { title: 'Сумма, тг', key: 'sum' }], data?.money.ordersByStatus],
+      materials: [[{ title: 'Материал', key: 'name' }, { title: 'Ед.', key: 'unit' }, { title: 'Количество', key: 'qty' }, { title: 'Сумма, тг', key: 'sum' }, { title: 'Заказов', key: 'orders' }], data?.materials.items],
+      hours: [[{ title: 'Объект', key: 'name' }, { title: 'Работ', key: 'works' }, { title: 'Сделано', key: 'done' }, { title: 'Просрочено', key: 'overdue' }, { title: 'Часы план', key: 'planHours' }, { title: 'Часы факт', key: 'factHours' }], data?.brigades.objects],
+    }[section];
+    if (!sets || !(sets[1] || []).length) { setToast('В этом разделе пока нечего выгружать'); return; }
+    const blob = new Blob(['\ufeff', toCsv(sets[0], sets[1])], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `qazgost-${section}-${data.today || localToday()}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    setToast(`Файл ${a.download} скачан`);
+  };
 
   const openDealById = async (id) => {
     try {
@@ -443,47 +492,26 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     );
   };
 
+  const today = data?.today || localToday();
   return (
-    <div className={`an-page${hideHeader ? ' an-page--embedded' : ''}`}>
-      {!hideHeader && (
-        <header className="an-top">
-          <div>
-            <h1>Аналитика QazGost</h1>
-            <p>{user?.name || user?.email || 'Аналитик'}{data ? ` · обновлено ${new Date(data.generatedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
-          </div>
-          <div className="an-top-actions">
-            <button type="button" onClick={load} disabled={loading}>{loading ? 'Обновляем…' : 'Обновить'}</button>
-            {onBack && <button type="button" onClick={onBack}>На сайт</button>}
-            {onLogout && <button type="button" onClick={onLogout}>Выйти</button>}
-          </div>
-        </header>
-      )}
-
-      {data && (
-        <div className="an-kpis">
-          <Kpi label="Ждут вашего закрытия" value={data.closeouts.stages.analyst} hint={data.closeouts.stages.report ? `ещё ${data.closeouts.stages.report} заполняют учёт` : 'заявок в очереди'} tone={data.closeouts.stages.analyst ? 'blue' : ''} />
-          <Kpi label="Лидов всего" value={num(data.leads.total)} hint={`из них новых ${data.leads.buckets.new}`} />
-          <Kpi label="Конверсия" value={`${num(data.leads.conversion)}%`} hint={`${data.leads.buckets.won} успешных из ${data.leads.total}`} />
-          <Kpi label="Сумма успешных сделок" value={short(data.leads.wonSum)} hint={data.leads.avgCloseDays ? `в среднем ${num(data.leads.avgCloseDays)} дн. до сделки` : `${data.leads.buckets.won} сделок`} />
-          {data.closeouts.materialsSum > 0
-            ? <Kpi label="Материалы по факту" value={short(data.closeouts.materialsSum)} hint={`по сметам ${short(data.materials.total)}`} />
-            : <Kpi label="Материалы по сметам" value={short(data.materials.total)} hint="по факту пока не вносили" />}
-          <Kpi label="Часы бригад на объектах" value={`${num(data.brigades.factHours + data.closeouts.manHours)} ч`} hint={data.brigades.planHours ? `план ${num(data.brigades.planHours)} ч · ${pct(data.brigades.factHours, data.brigades.planHours)}%` : 'по графикам работ'} />
-        </div>
-      )}
-
-      <nav className="an-tabs" aria-label="Разделы аналитики">
-        {SECTIONS.map((s) => (
-          <button key={s.id} type="button" className={section === s.id ? 'is-on' : ''} aria-current={section === s.id ? 'page' : undefined} onClick={() => { pickedRef.current = true; setSection(s.id); }}>
-            {s.label}
-            {s.id === 'close' && data?.closeouts.stages.analyst ? <b>{data.closeouts.stages.analyst}</b> : null}
-          </button>
-        ))}
-      </nav>
+    <div className={`an-page st${hideHeader ? ' an-page--embedded' : ''}`} data-theme={theme}>
+      <StudioTop view={view} setView={setView} waiting={data?.closeouts.stages.analyst || 0} query={query} setQuery={setQuery} theme={theme} toggleTheme={toggleTheme}
+        onRefresh={load} loading={loading} user={user} onBack={onBack} onLogout={onLogout} embedded={hideHeader} />
 
       {data?.errors?.length ? <p className="an-warnline">Не прочитались: {data.errors.join(', ')}. Остальные цифры верны.</p> : null}
 
-      {body()}
+      {(!data || view === 'reports') ? null : view === 'home' ? (
+        <Overview data={data} events={events} today={today} onOpen={setOpenDeal} go={go} />
+      ) : view === 'board' ? (
+        <Board events={events} query={query} onOpen={setOpenDeal} onMove={moveOnBoard} />
+      ) : (
+        <Objects events={events} vipObjects={data.brigades.objects} today={today} query={query} onOpen={setOpenDeal} />
+      )}
+
+      {data && view === 'reports' && (
+        <ReportsHead data={data} sections={SECTIONS} section={section} setSection={(id) => { pickedRef.current = true; setSection(id); }} onExport={exportCsv} />
+      )}
+      {(!data || view === 'reports') && body()}
 
       {openDeal && (
         <DealCardModal card={openDeal} currentUser={user} onClose={() => setOpenDeal(null)} onSave={saveDeal} onDelete={() => setToast('Удалять заявки может менеджер')} />
