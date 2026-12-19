@@ -30,6 +30,7 @@ func main() {
 		defer database.DB.Close()
 		handlers.EnsureFactoryCRMSync()   // работы QazGost по заводу → календарь CRM (разово)
 		handlers.EnsureStaleDealsClosed() // заявки со сроком старше 90 дней → «Успешно» (разово)
+		handlers.EnsureTestSeptic()       // тестовая заявка и тестовый день в планере (разово)
 		// Аварийный вход администратора: ADMIN_RESET_PASSWORD (и при желании ADMIN_RESET_EMAIL)
 		// в переменных Railway. После входа переменную нужно удалить. Пароль в журнал не пишется.
 		if pw := os.Getenv("ADMIN_RESET_PASSWORD"); pw != "" {
