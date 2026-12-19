@@ -9,6 +9,7 @@ import { CalendarView, TasksView, TeamView, QuickForm, CommandPalette, TopMenus 
 import useStudioDoc from './analyst/useStudioDoc';
 import { FactoryOverview, WorkDrawer } from './analyst/FactoryHome';
 import FactoryReport from './analyst/FactoryReport';
+import { ColumnChart } from './analyst/Charts';
 import { factoryReport } from '../analyst/factory';
 import { normalizeFactory, factoryTasks, factoryNotices, sectionCards } from '../analyst/factory';
 import { notices as studioNotices, taskStats } from '../analyst/planner';
@@ -92,41 +93,6 @@ function Bars({ rows, value, label, format = num, extra }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Лиды по месяцам: всего и успешные рядом, общая шкала */
-function MonthChart({ rows }) {
-  const [hover, setHover] = useState(null);
-  if (!rows.length) return <p className="an-empty">Лидов пока нет</p>;
-  const max = Math.max(1, ...rows.map((r) => r.total));
-  const H = 150;
-  return (
-    <div className="an-month">
-      <div className="an-legend">
-        <span><i className="an-dot an-dot--total" />Всего лидов</span>
-        <span><i className="an-dot an-dot--won" />Успешно</span>
-      </div>
-      <div className="an-month-plot" style={{ height: H + 34 }} onMouseLeave={() => setHover(null)}>
-        {rows.map((r, i) => (
-          <div key={r.month} className={`an-month-col${hover === i ? ' is-hover' : ''}`} onMouseEnter={() => setHover(i)}>
-            <div className="an-month-bars" style={{ height: H }}>
-              <span className="an-month-bar an-month-bar--total" style={{ height: `${(r.total / max) * 100}%` }} />
-              <span className="an-month-bar an-month-bar--won" style={{ height: `${(r.won / max) * 100}%` }} />
-            </div>
-            <span className="an-month-label">{monthLabel(r.month)}</span>
-            {hover === i && (
-              <div className="an-tip" role="tooltip">
-                <b>{monthLabel(r.month)}</b>
-                <span>Всего: {r.total}</span>
-                <span>Успешно: {r.won} ({pct(r.won, r.total)}%)</span>
-                <span>Отказ: {r.lost}</span>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -253,6 +219,25 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   const putWorks = (moves, onFail) => {
     setFactory((f) => (f ? { ...f, works: f.works.map((w) => { const m = moves.find((x) => x.id === w.id); return m ? { ...w, start: m.start, end: m.end } : w; }) } : f));
     sendWorks(moves).then((f) => { if (f) setFactory(f); }).catch((e) => { workUndo.current = null; setToast(`График завода не сохранён: ${e.message}`); reloadFactory(); if (onFail) onFail(); });
+  };
+  const [uploading, setUploading] = useState(false);
+  // файл к заводу: документ или фото попадает в «Документы» проекта
+  const attachFile = async (file) => {
+    if (!file || !factory || uploading) return;
+    if (file.size > 25 * 1024 * 1024) { setToast('Файл больше 25 МБ — такой сюда не приложить'); return; }
+    setUploading(true);
+    try {
+      const body = new FormData(); body.append('file', file);
+      const res = await fetch(`/api/v1/analytics/factory/files?id=${encodeURIComponent(factory.id)}`, { method: 'POST', headers: authHeaders(), body });
+      if (!res.ok) { let msg = ''; try { msg = (await res.json()).error; } catch { /* ответ без текста */ } throw new Error(msg || `сервер ответил ${res.status}`); }
+      const next = normalizeFactory(await res.json());
+      if (next) setFactory(next);
+      setToast(`Файл «${file.name}» приложен к заводу`);
+    } catch (e) {
+      setToast(`Файл не приложен: ${e.message}`);
+    } finally {
+      setUploading(false);
+    }
   };
   const moveWorks = (moves, { text, withDoc } = {}) => {
     const prev = moves.map((m) => { const w = factory.works.find((x) => x.id === m.id); return { id: m.id, start: w.start, end: w.end }; });
@@ -427,8 +412,9 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
           <Panel title="Воронка" hint={`Конверсия ${num(leads.conversion)}% от всех лидов, ${num(leads.winRate)}% от закрытых`}>
             <Bars rows={BUCKETS.map((b) => ({ ...b, n: leads.buckets[b.id] || 0 }))} value={(r) => r.n} label={(r) => r.label} extra={(r) => `${pct(r.n, leads.total)}%`} />
           </Panel>
-          <Panel title="Лиды по месяцам" hint="последние 12 месяцев">
-            <MonthChart rows={leads.byMonth} />
+          <Panel title="Конверсия по месяцам" hint="доля успешных от лидов месяца, %">
+            <ColumnChart labels={leads.byMonth.map((r) => monthLabel(r.month))} format={(v) => `${Math.round(v)}%`} height={190}
+              series={[{ name: 'Конверсия', values: leads.byMonth.map((r) => pct(r.won, r.total)), color: 'var(--ch-3)' }]} />
           </Panel>
           <Panel title="По видам работ">
             <Table rows={leads.byType} cols={[
@@ -595,7 +581,7 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
       {data?.errors?.length ? <p className="an-warnline">Не прочитались: {data.errors.join(', ')}. Остальные цифры верны.</p> : null}
 
       {(!data || view === 'reports') ? null : view === 'home' ? (factory ? (
-        <FactoryOverview factory={factory} data={data} events={events} doc={studio.doc} apply={studio.apply} today={today} nowMin={nowMin} deals={crmDeals} notify={setToast} onOpenDeal={setOpenDeal} onOpenWork={setOpenWork} onOpenSection={(c) => setOpenSection(c.id)} onMoveWorks={moveWorks} onNewSession={() => openNew('session')} go={go} />
+        <FactoryOverview factory={factory} data={data} events={events} doc={studio.doc} apply={studio.apply} today={today} nowMin={nowMin} deals={crmDeals} notify={setToast} onOpenDeal={setOpenDeal} onOpenWork={setOpenWork} onOpenSection={(c) => setOpenSection(c.id)} onMoveWorks={moveWorks} onAttach={attachFile} uploading={uploading} onNewSession={() => openNew('session')} go={go} />
       ) : (
         <Overview data={data} events={events} today={today} onOpen={setOpenDeal} go={go} />
       )

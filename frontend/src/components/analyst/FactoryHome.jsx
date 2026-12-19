@@ -1,9 +1,10 @@
 // Главный экран кабинета аналитика, когда в модуле «Строительство» есть завод:
 // плитки недели, работы по исполнителям, «Дальше», готовность, разделы, загрузка и файлы.
 // Завод здесь только показывается — график ведут администратор и менеджер в своём модуле.
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Ico, Tile, Dots, short, dayMonth, DOW_FULL, MONTHS_FULL, dowOf } from './StudioViews';
 import Planner from './Planner';
+import { TrendChart } from './Charts';
 import { fileUrl } from '../../services/vipApi';
 import { weekDays, daysBetween, moneyOf, boardCards } from '../../analyst/studio';
 import { wouldCycle } from '../../analyst/planner';
@@ -60,19 +61,10 @@ function NextWorkCard({ factory, today, waiting, onOpenWork, go }) {
 }
 
 /* ── Готовность: общая, по компаниям и план с фактом по неделям ── */
-function line(values, max, w, h) {
-  const pts = values.map((v, i) => (v == null ? null : { x: values.length > 1 ? (i / (values.length - 1)) * w : w / 2, y: 4 + (h - 8) * (1 - v / max) })).filter(Boolean);
-  if (pts.length < 2) return '';
-  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
-  for (let i = 1; i < pts.length; i += 1) { const mx = ((pts[i - 1].x + pts[i].x) / 2).toFixed(1); d += ` C${mx},${pts[i - 1].y.toFixed(1)} ${mx},${pts[i].y.toFixed(1)} ${pts[i].x.toFixed(1)},${pts[i].y.toFixed(1)}`; }
-  return d;
-}
 function ProgressCard({ factory, today }) {
   const p = useMemo(() => factoryProgress(factory, today), [factory, today]);
   const [whole, frac] = p.share.toFixed(1).split('.');
-  const W = 320; const H = 84; const max = Math.max(1, p.total);
   const n = p.chart.labels.length;
-  const nowX = p.chart.now >= 0 && n > 1 ? (p.chart.now / (n - 1)) * W : null;
   const planNow = p.chart.now >= 0 ? p.chart.plan[p.chart.now] : null; const factNow = p.chart.now >= 0 ? p.chart.fact[p.chart.now] : null;
   const gap = planNow != null && factNow != null ? planNow - factNow : 0;
   return (
@@ -88,13 +80,12 @@ function ProgressCard({ factory, today }) {
         ))}
       </ul>
       {n > 1 && (
-        <figure className="fh-chart">
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`По плану к этой неделе закрыто ${planNow ?? '—'} работ, по факту ${factNow ?? '—'}`}>
-            {nowX != null && <line x1={nowX} x2={nowX} y1="0" y2={H} className="now" />}
-            <path d={line(p.chart.plan, max, W, H)} className="plan" /><path d={line(p.chart.fact, max, W, H)} className="fact" />
-          </svg>
-          <figcaption><span className="plan">План</span><span className="fact">Факт</span><em>{gap > 0 ? `отставание: ${gap} работ` : gap < 0 ? `опережение: ${-gap} работ` : 'идём по плану'}</em></figcaption>
-        </figure>
+        <div className="fh-chart">
+          <TrendChart labels={p.chart.labels.map((d) => `неделя с ${dayMonth(d)}`)} now={p.chart.now} height={120} compact
+            label={`По плану к этой неделе закрыто ${planNow ?? '—'} работ, по факту ${factNow ?? '—'}`}
+            note={gap > 0 ? `отставание: ${gap}` : gap < 0 ? `опережение: ${-gap}` : 'идём по плану'}
+            series={[{ name: 'Факт', values: p.chart.fact, color: 'var(--ch-1)', area: true }, { name: 'План', values: p.chart.plan, color: 'var(--st-ink-3)', dashed: true }]} />
+        </div>
       )}
     </section>
   );
@@ -124,7 +115,20 @@ function SectionsCard({ factory, today, go, onOpenSection }) {
 }
 
 /* ── Последний файл ── */
-function LatestFileCard({ factory, today }) {
+const ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp';
+function AttachButton({ onAttach, uploading, round }) {
+  const input = useRef(null);
+  return (
+    <>
+      <input ref={input} type="file" accept={ACCEPT} hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) onAttach(f); }} data-testid="fh-file-input" />
+      {round
+        ? <button type="button" className="st-round fh-go" onClick={() => input.current.click()} disabled={uploading} aria-label="Прикрепить файл" title="Прикрепить файл: PDF, Word, Excel или фото до 25 МБ" data-testid="fh-attach"><Ico name={uploading ? 'refresh' : 'upload'} /></button>
+        : <button type="button" className="st-pill st-pill--soft" onClick={() => input.current.click()} disabled={uploading} data-testid="fh-attach-first"><Ico name="upload" /> {uploading ? 'Загружаю…' : 'Прикрепить файл'}</button>}
+    </>
+  );
+}
+
+function LatestFileCard({ factory, today, onAttach, uploading }) {
   const [broken, setBroken] = useState(false);
   const file = factory.files[0] ? fileView(factory.files[0]) : null;
   if (!file) {
@@ -132,7 +136,8 @@ function LatestFileCard({ factory, today }) {
       <section className="st-card fh-file" data-testid="fh-file">
         <div className="st-card-head"><div><h3>Последний файл</h3><p>фото, видео и документы завода</p></div></div>
         <div className="fh-preview fh-preview--empty"><Ico name="upload" size={28} /></div>
-        <p className="st-note">Файлов по заводу пока нет. Фото работ и документы добавляют в модуле «Строительство зданий и сооружений» — здесь они появятся сами.</p>
+        <p className="st-note">Файлов по заводу пока нет. Приложите документ или фото — PDF, Word, Excel, JPG, PNG до 25 МБ.</p>
+        <AttachButton onAttach={onAttach} uploading={uploading} />
       </section>
     );
   }
@@ -172,12 +177,12 @@ function LoadCard({ factory, today, go }) {
 }
 
 /* ── Последние файлы ── */
-function FilesCard({ factory, today }) {
+function FilesCard({ factory, today, onAttach, uploading }) {
   const list = recentFiles(factory, 5);
   return (
     <section className="st-card" data-testid="fh-files">
-      <div className="st-card-head"><div><h3>Последние файлы</h3><p>{factory.filesAll ? `по всему заводу · всего ${factory.filesAll}` : 'по всему заводу'}</p></div></div>
-      {list.length === 0 ? <p className="st-empty">Файлов пока нет.</p> : (
+      <div className="st-card-head"><div><h3>Последние файлы</h3><p>{factory.filesAll ? `по всему заводу · всего ${factory.filesAll}` : 'по всему заводу'}</p></div><AttachButton round onAttach={onAttach} uploading={uploading} /></div>
+      {list.length === 0 ? <p className="st-empty">Файлов пока нет. Кнопка со стрелкой справа — прикрепить первый.</p> : (
         <ul className="fh-files">
           {list.map((x, i) => {
             const href = x.url ? fileUrl(x.url) : '';
@@ -198,7 +203,7 @@ function FilesCard({ factory, today }) {
 }
 
 /* ── Главный экран ── */
-export function FactoryOverview({ factory, data, events, doc, apply, today, nowMin, deals, notify, onOpenDeal, onOpenWork, onOpenSection, onMoveWorks, onNewSession, go }) {
+export function FactoryOverview({ factory, data, events, doc, apply, today, nowMin, deals, notify, onOpenDeal, onOpenWork, onOpenSection, onMoveWorks, onAttach, uploading, onNewSession, go }) {
   const t = useMemo(() => factoryTiles(factory, today), [factory, today]);
   const clock = projectClock(factory, today);
   const st = data.closeouts.stages;
@@ -239,12 +244,12 @@ export function FactoryOverview({ factory, data, events, doc, apply, today, nowM
       <div className="fh-three">
         <ProgressCard factory={factory} today={today} />
         <SectionsCard factory={factory} today={today} go={go} onOpenSection={onOpenSection} />
-        <LatestFileCard factory={factory} today={today} />
+        <LatestFileCard factory={factory} today={today} onAttach={onAttach} uploading={uploading} />
       </div>
 
       <div className="fh-two">
         <LoadCard factory={factory} today={today} go={go} />
-        <FilesCard factory={factory} today={today} />
+        <FilesCard factory={factory} today={today} onAttach={onAttach} uploading={uploading} />
       </div>
     </div>
   );

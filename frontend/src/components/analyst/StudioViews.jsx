@@ -2,6 +2,7 @@
 // Данные приходят из AnalystDashboardPage (обзор аналитики + события CRM), раскладка — в analyst/studio.js.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Studio.css';
+import { TrendChart } from './Charts';
 import {
   STAGES, COLUMNS, weekDays, weekRows, boardCards, nextUp, objectCards, sortCards, areaPath, moneyOf, isoOf, addDays, growth,
 } from '../../analyst/studio';
@@ -437,43 +438,6 @@ export function Objects({ events, vipObjects, today, query, onOpen, sections = N
   );
 }
 
-function AreaChart({ title, hint, labels, values, format }) {
-  const [hover, setHover] = useState(null);
-  const [W, setW] = useState(640);
-  const box = useRef(null);
-  // ширина графика — по месту на экране, чтобы подписи не растягивались и не мельчали
-  useEffect(() => {
-    const el = box.current;
-    if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(() => setW(Math.max(220, Math.round(el.clientWidth) - 58)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const H = 190;
-  const p = areaPath(values, W, H, 14);
-  if (p.pts.length < 2) return null;
-  const ticks = [1, 0.5, 0].map((k) => ({ y: 14 + (H - 14) * (1 - k), v: p.max * k }));
-  const step = Math.max(1, Math.ceil(labels.length / 6));
-  return (
-    <section className="st-card st-chart" data-testid="st-area">
-      <div className="st-card-head"><div><h3>{title}</h3><p>{hover != null ? `${labels[hover]}: ${format(values[hover])}` : hint}</p></div></div>
-      <div className="st-chart-box" ref={box} onMouseLeave={() => setHover(null)}>
-        <svg viewBox={`-46 0 ${W + 58} ${H + 26}`} width={W + 58} height={H + 26} role="img" aria-label={`${title}: ${labels.map((l, i) => `${l} — ${format(values[i])}`).join(', ')}`}>
-          {ticks.map((t) => <g key={t.y}><line x1="0" x2={W} y1={t.y} y2={t.y} className="grid" /><text x="-8" y={t.y + 4} textAnchor="end">{format(t.v)}</text></g>)}
-          <path d={p.area} className="area" /><path d={p.line} className="line" />
-          {p.pts.map((pt, i) => (
-            <g key={i}>
-              {i % step === 0 || i === p.pts.length - 1 ? <text x={pt.x} y={H + 18} textAnchor={i === 0 ? 'start' : i === p.pts.length - 1 ? 'end' : 'middle'}>{labels[i]}</text> : null}
-              {hover === i && <><line x1={pt.x} x2={pt.x} y1="14" y2={H} className="cursor" /><circle cx={pt.x} cy={pt.y} r="4.5" className="dot" /></>}
-              <rect x={pt.x - W / p.pts.length / 2} y="0" width={W / p.pts.length} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />
-            </g>
-          ))}
-        </svg>
-      </div>
-    </section>
-  );
-}
-
 /** Шапка отчётов: вкладки, четыре плитки и главный график вкладки. Таблицы раздела рисует сама страница. */
 export function ReportsHead({ data, sections, section, setSection, onExport }) {
   const l = data.leads; const m = data.money; const c = data.closeouts; const b = data.brigades; const mat = data.materials;
@@ -500,7 +464,13 @@ export function ReportsHead({ data, sections, section, setSection, onExport }) {
           {tiles.map(([label, value, sub, delta], i) => <Tile key={label} dark={i === 0} label={label} value={value} sub={sub} delta={delta} />)}
         </div>
       )}
-      {section === 'leads' && months.length > 1 && <AreaChart title="Лиды по месяцам" hint="наведите на график, чтобы прочитать месяц" labels={months.map((x) => monthLabel(x.month))} values={months.map((x) => x.total)} format={(v) => num(Math.round(v))} />}
+      {section === 'leads' && months.length > 1 && (
+        <section className="st-card st-chart" data-testid="st-area">
+          <div className="st-card-head"><div><h3>Лиды по месяцам</h3><p>всего и доведённых до успеха · наведите на график, чтобы прочитать месяц</p></div></div>
+          <TrendChart labels={months.map((x) => monthLabel(x.month))} format={(v) => num(Math.round(v))} height={220}
+            series={[{ name: 'Всего лидов', values: months.map((x) => x.total), color: 'var(--ch-1)', area: true }, { name: 'Успешно', values: months.map((x) => x.won), color: 'var(--ch-2)' }]} />
+        </section>
+      )}
     </div>
   );
 }

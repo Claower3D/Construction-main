@@ -121,7 +121,7 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
     const el = wrap.current;
     if (!el) return undefined;
     const measure = () => {
-      const base = el.getBoundingClientRect();
+      const base = (el.querySelector('.pl-inner') || el).getBoundingClientRect(); // стрелки рисуются внутри сетки — от неё и меряем
       const box = {};
       el.querySelectorAll('[data-ses]').forEach((n) => { const r = n.getBoundingClientRect(); box[n.dataset.ses] = { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2 }; });
       const out = [];
@@ -221,7 +221,8 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
   const free = useMemo(() => freeHours(doc, days), [doc, days]);
   const upNext = useMemo(() => (scale === 'day' && date === today ? nextSession(doc, today, nowMin) : null), [doc, scale, date, today, nowMin]);
   const list = useMemo(() => (mode === 'agenda' ? agenda(shown, days) : []), [mode, shown, days]);
-  const stripLoad = useMemo(() => Object.fromEntries(strip.map((d) => [d, plannerStats(doc, [d]).share])), [doc, strip.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  // под днём: сколько сессий и работ дня уже сделано (сплошная часть) и сколько ещё нет (штриховка)
+  const stripLoad = useMemo(() => Object.fromEntries(strip.map((d) => { const all = view.sessions.filter((s) => s.date <= d && (s.dateEnd || s.date) >= d); return [d, { total: all.length, done: all.filter((s) => s.state === 'done').length }]; })), [view, strip.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const exportWeek = () => {
     const week = weekDays(date);
     const rowsCsv = agenda(view, week).map((s) => ({ ...s, kindName: s.ro ? 'работа завода' : KINDS.find((k) => k.id === s.kind)?.label, stateName: s.ro ? (s.tone === 'late' ? 'срок прошёл' : s.state === 'done' ? 'сделано' : s.state === 'pencilled' ? 'по плану' : 'идёт') : STATES.find((k) => k.id === s.state)?.label, time: s.ro ? 'весь день' : `${s.start}–${s.end}` }));
@@ -326,7 +327,7 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
                         {canMove && <i className="pl-grip pl-grip--l" aria-hidden="true" />}
                         <i className="pl-ses-ico">{s.state === 'done' ? <Ico name="check" size={13} /> : <KindIco kind={s.kind} />}</i>
                         <span><b>{s.title}</b>{scale === 'day' && <em>{s.ro ? 'весь день' : `${s.start}–${s.end}`}</em>}</span>
-                        {tail > 0 && <i className="pl-ses-more" title="идут следом">+{tail}</i>}
+                        {tail > 0 && it.b - it.a > (scale === 'day' ? 13 : 100 / days.length * 0.9) && <i className="pl-ses-more" title="идут следом">+{tail}</i>}
                         {canMove && <i className="pl-grip pl-grip--r" aria-hidden="true" />}
                       </button>
                     );
@@ -376,7 +377,7 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
           <div className="pl-strip">
             <button type="button" className="st-round" onClick={() => setDate(stepDate(scale === 'day' ? 'week' : scale, date, -1))} aria-label="Назад"><Ico name="left" /></button>
             {strip.map((d, i) => (
-              <button key={d} type="button" className={`pl-day${d === date ? ' is-on' : ''}${d === today ? ' is-today' : ''}`} onClick={() => setDate(d)} title={`Занято ${stripLoad[d] || 0}% часов команды`}><span><em>{DOW[i]}{d === today ? ' · сегодня' : ''}</em><b>{dayNum(d)}</b></span><i className="pl-day-load"><i style={{ width: `${Math.min(100, stripLoad[d] || 0)}%` }} /></i></button>
+              <button key={d} type="button" className={`pl-day${d === date ? ' is-on' : ''}${d === today ? ' is-today' : ''}`} onClick={() => setDate(d)} title={stripLoad[d].total ? `Сделано ${stripLoad[d].done} из ${stripLoad[d].total}` : 'На этот день ничего нет'}><span><em>{DOW[i]}{d === today ? ' · сегодня' : ''}</em><b>{dayNum(d)}</b></span><i className={`pl-day-load${stripLoad[d].total ? '' : ' is-empty'}`}>{stripLoad[d].total > 0 && <><i className="done" style={{ width: `${(stripLoad[d].done / stripLoad[d].total) * 100}%` }} /><i className="rest" style={{ width: `${((stripLoad[d].total - stripLoad[d].done) / stripLoad[d].total) * 100}%` }} /></>}</i></button>
             ))}
             {scale !== 'day' && <span className="pl-period">{title}</span>}
             <button type="button" className="st-round" onClick={() => setDate(stepDate(scale === 'day' ? 'week' : scale, date, 1))} aria-label="Вперёд"><Ico name="right" /></button>

@@ -818,3 +818,71 @@
 .pl-agenda-row .st-chip { font-style: normal; font-size: 0.74rem; }
 @media (max-width: 1100px) { .pl-layout { grid-template-columns: minmax(0, 1fr); } .pl-side { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .pl-side { grid-template-columns: minmax(0, 1fr); } .pl-agenda-row { grid-template-columns: 84px minmax(0, 1fr); } .pl-agenda-row .st-chip { display: none; } }
+
+/* ══ графики (Charts.jsx) ══ */
+.an-page.st, .an-page.st[data-theme='dark'] { --ch-1: #f3c463; --ch-2: #2ee6c5; --ch-3: #8b5cf6; }
+.an-page.st[data-theme='light'] { --ch-1: #6246e0; --ch-2: #0f8f78; --ch-3: #c98a1b; }
+.ch { display: grid; gap: 10px; min-width: 0; }
+.ch-box { position: relative; min-width: 0; overflow: hidden; }
+.ch-box svg { display: block; overflow: visible; }
+.ch-box text { fill: var(--st-ink-3); font-size: 11px; font-family: inherit; font-variant-numeric: tabular-nums; }
+.ch-box text.on { fill: var(--st-ink); font-weight: 700; }
+.ch-grid { stroke: var(--st-line); stroke-dasharray: 2 5; }
+.ch-grid.base { stroke: var(--st-line-2); stroke-dasharray: none; }
+.ch-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ch-line.dash { stroke-width: 1.6; stroke-dasharray: 5 6; }
+.ch-dot { fill: var(--st-card); stroke-width: 2.5; }
+.ch-cursor { stroke: var(--st-ink-3); stroke-width: 1; stroke-dasharray: 3 4; }
+.ch-now { stroke: var(--st-line-2); stroke-width: 1; }
+.ch-box text.ch-now-t { font-size: 10px; fill: var(--st-ink-2); }
+.ch-band { fill: rgba(127, 127, 127, 0.1); }
+.ch-col path { transition: opacity 0.12s ease; }
+.ch-col.is-dim path { opacity: 0.45; }
+.ch-zero { fill: var(--st-line-2); }
+.ch-mark { stroke: var(--st-ink-2); stroke-width: 1.6; stroke-dasharray: 3 3; stroke-linecap: round; }
+.ch-tip { position: absolute; top: 6px; z-index: 3; display: grid; gap: 4px; min-width: 150px; max-width: 180px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--st-line-2); background: var(--st-card-2); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35); font-size: 0.78rem; pointer-events: none; }
+.ch-tip b { font-weight: 700; margin-bottom: 2px; }
+.ch-tip span { display: flex; align-items: center; gap: 7px; color: var(--st-ink-2); }
+.ch-tip em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--st-ink); font-variant-numeric: tabular-nums; }
+.ch-tip i, .ch-legend i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.ch-tip i.dash, .ch-legend i.dash { height: 0; border-radius: 0; background: none !important; border-top: 2px dashed var(--st-ink-2); }
+.ch-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; color: var(--st-ink-2); font-size: 0.78rem; }
+.ch-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.ch-legend em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--st-ink); }
+.fh-chart { margin-top: auto; padding-top: 12px; }
+
+/* старые полосы отчётов: толще, со скруглением и плавным цветом */
+.an-page.st .an-bars { gap: 12px; }
+.an-page.st .an-bars li { grid-template-columns: minmax(110px, 1fr) minmax(80px, 2.2fr) auto auto; gap: 14px; font-size: 0.86rem; }
+.an-page.st .an-bars-track { height: 12px; border-radius: 999px; background: var(--st-card-2); }
+.an-page.st .an-bars-fill { min-width: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--st-accent), var(--ch-1)); }
+.an-page.st .an-bars li:hover .an-bars-fill { filter: brightness(1.12); }
+.an-page.st .an-bars-val { font-weight: 700; min-width: 34px; }
+.an-page.st .an-bars-extra { min-width: 40px; padding: 2px 8px; border-radius: 999px; background: var(--st-card-2); color: var(--st-ink-2); text-align: center; }
+
+/* «Как заявка доходит до закрытия»: три ровные карточки, на узком экране — столбиком */
+.an-page.st .an-flow { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.an-page.st .an-flow li + li::before { display: none; }
+.an-page.st .an-flow-step { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; width: 100%; height: 100%; padding: 18px; border-radius: 18px; border: 1px solid var(--st-line); background: var(--st-card-2); }
+.an-page.st .an-flow-step:hover { border-color: var(--st-line-2); }
+.an-page.st .an-flow-step.is-on { border-color: #f3c463; background: rgba(243, 196, 99, 0.08); box-shadow: 0 0 0 3px rgba(243, 196, 99, 0.12); }
+.an-page.st[data-theme='light'] .an-flow-step.is-on { border-color: var(--st-accent); background: rgba(98, 70, 224, 0.06); box-shadow: 0 0 0 3px rgba(98, 70, 224, 0.1); }
+.an-page.st .an-flow-step.is-hot { border-color: #f3c463; }
+.an-page.st .an-flow-num { width: 40px; height: 40px; font-size: 1rem; background: var(--st-card); color: var(--st-ink); border: 1px solid var(--st-line-2); }
+.an-page.st .an-flow-step.is-on .an-flow-num { background: linear-gradient(135deg, #f8d27a, #e5a03a); color: #1c1203; border-color: transparent; }
+.an-page.st .an-flow-body { gap: 4px; }
+.an-page.st .an-flow-body b { justify-content: space-between; align-items: baseline; font-size: 1.02rem; font-weight: 600; }
+.an-page.st .an-flow-body b em { min-width: 0; padding: 0; background: none; font-size: 1.7rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1; color: var(--st-ink); }
+.an-page.st .an-flow-step.is-hot b em { background: none; color: #f3c463; }
+.an-page.st .an-flow-body small { color: var(--st-ink-3); }
+.an-page.st .an-flow-body > span { margin-top: 4px; color: var(--st-ink-2); }
+
+/* загрузка дня под датой: сделано — сплошным, ещё не сделано — штриховкой */
+.pl-day-load { display: flex; height: 5px; min-width: 56px; border-radius: 3px; background: var(--st-line); overflow: hidden; }
+.pl-day-load i { display: block; height: 100%; border-radius: 0; background: none; }
+.pl-day-load .done { background: var(--st-ink); }
+.pl-day-load .rest { background: repeating-linear-gradient(135deg, var(--st-ink-2) 0 2px, transparent 2px 5px); }
+.pl-day.is-on .pl-day-load { background: rgba(28, 18, 3, 0.18); }
+.pl-day.is-on .pl-day-load .done { background: #1c1203; }
+.pl-day.is-on .pl-day-load .rest { background: repeating-linear-gradient(135deg, rgba(28, 18, 3, 0.75) 0 2px, transparent 2px 5px); }
+.an-page.st .an-panel .an-flow-step { border-radius: 18px; }
