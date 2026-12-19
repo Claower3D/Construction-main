@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeFactory, workSpan, workMoves, performers, performerId, factorySessions, withFactory, weekLoad, factoryTiles, nextWork, factoryProgress,
-  factorySections, recentFiles, fileSize, factoryDayItems, factoryTasks, factorySearch, projectClock, shortName, workWeek, sectionCards, factoryNotices,
+  factorySections, recentFiles, fileSize, factoryDayItems, factoryTasks, factorySearch, projectClock, shortName, workWeek, sectionCards, factoryNotices, factoryReport,
 } from './factory.js';
 import { normalizeDoc, plannerRows, moveSession, resizeSession, gesture, changedSessions } from './planner.js';
 
@@ -201,4 +201,17 @@ test('перенос и длина: работы завода двигаются
   assert.equal(gesture(view, { id: 's1', mode: 'l', minutes: -60 }).doc.sessions.find((x) => x.id === 's1').start, '09:00');
   assert.equal(gesture(view, { id: 's1', mode: 'move', days: 1 }).days, 1);
   assert.deepEqual(resizeSession(view, 'нет', 'r', { days: 1 }).days, 0);
+});
+
+test('factoryReport: закрыто по неделям, план, накопленный итог и разделы', () => {
+  const r = factoryReport(F, TODAY, 6);
+  assert.deepEqual(r.starts, ['2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14']);
+  assert.deepEqual(r.fact, [0, 0, 0, 0, 1, 0]); // сварку узлов сдали 12 декабря
+  assert.deepEqual(r.plan, [0, 0, 0, 0, 2, 1]); // по плану: w1 и w5 на неделе 7–13, w2 на неделе 14–20
+  assert.deepEqual([r.factTotal[5], r.planTotal[5], r.gap], [2, 4, 2]);
+  assert.deepEqual([r.total, r.delta, r.best, r.latest.count, r.average], [1, null, { week: '2026-12-07', count: 1 }, 0, 0.2]);
+  const g = r.rows.find((x) => x.name === 'Раздел Г');
+  assert.deepEqual([g.stage, g.share, g.cost, g.paid, g.left, g.paidShare, g.ahead], ['идёт', 25, 800, 400, 400, 50, true]);
+  assert.equal(r.rows.find((x) => x.name === 'Раздел I').paidShare, null);
+  assert.equal(factoryReport(F, TODAY).starts.length, 12);
 });

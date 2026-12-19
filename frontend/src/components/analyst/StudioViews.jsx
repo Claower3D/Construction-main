@@ -489,15 +489,17 @@ export function ReportsHead({ data, sections, section, setSection, onExport }) {
   return (
     <div data-testid="st-reports">
       <div className="st-title st-title--row">
-        <div><h1>Отчёты</h1><p>Лиды, деньги, материалы и часы — по всем заявкам и объектам</p></div>
+        <div><h1>Отчёты</h1><p>Работы завода, заявки, лиды, деньги, материалы и часы</p></div>
         <button type="button" className="st-pill" onClick={onExport} data-testid="st-export"><Ico name="down" /> Скачать CSV</button>
       </div>
       <div className="st-seg st-seg--tabs" role="tablist" aria-label="Раздел отчёта">
         {sections.map((s) => <button key={s.id} type="button" role="tab" aria-selected={section === s.id} className={section === s.id ? 'is-on' : ''} onClick={() => setSection(s.id)} data-testid={`st-tab-${s.id}`}>{s.label}</button>)}
       </div>
-      <div className="st-tiles">
-        {tiles.map(([label, value, sub, delta], i) => <Tile key={label} dark={i === 0} label={label} value={value} sub={sub} delta={delta} />)}
-      </div>
+      {tiles.length > 0 && (
+        <div className="st-tiles">
+          {tiles.map(([label, value, sub, delta], i) => <Tile key={label} dark={i === 0} label={label} value={value} sub={sub} delta={delta} />)}
+        </div>
+      )}
       {section === 'leads' && months.length > 1 && <AreaChart title="Лиды по месяцам" hint="наведите на график, чтобы прочитать месяц" labels={months.map((x) => monthLabel(x.month))} values={months.map((x) => x.total)} format={(v) => num(Math.round(v))} />}
     </div>
   );

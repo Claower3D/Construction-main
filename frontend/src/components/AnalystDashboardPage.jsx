@@ -8,6 +8,8 @@ import Planner, { SessionEditor, blankSession } from './analyst/Planner';
 import { CalendarView, TasksView, TeamView, QuickForm, CommandPalette, TopMenus } from './analyst/StudioMore';
 import useStudioDoc from './analyst/useStudioDoc';
 import { FactoryOverview, WorkDrawer } from './analyst/FactoryHome';
+import FactoryReport from './analyst/FactoryReport';
+import { factoryReport } from '../analyst/factory';
 import { normalizeFactory, factoryTasks, factoryNotices, sectionCards } from '../analyst/factory';
 import { notices as studioNotices, taskStats } from '../analyst/planner';
 import { isScheduleWork, isLost } from '../analyst/studio';
@@ -222,6 +224,10 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     pickedRef.current = true;
     if (!data.closeouts.deals.length) setSection('leads');
   }, [data]);
+  // есть завод — отчёты открываются на нём, пока раздел не выбрали сами
+  const factoryTabRef = React.useRef(Boolean(initialSection));
+  useEffect(() => { if (factory && !factoryTabRef.current) { factoryTabRef.current = true; setSection('factory'); } }, [factory]);
+  const sectionList = useMemo(() => (factory ? [{ id: 'factory', label: 'Работы завода' }, ...SECTIONS] : SECTIONS), [factory]);
   useEffect(() => {
     if (!initialSection) return;
     setSection(SECTION_BY_ITEM[initialSection] || initialSection);
@@ -292,6 +298,7 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   };
   const exportCsv = () => {
     const sets = {
+      factory: [[{ title: 'Раздел', key: 'name' }, { title: 'Компании', key: 'companies' }, { title: 'Состояние', key: 'stage' }, { title: 'Работ', key: 'total' }, { title: 'Сделано', key: 'done' }, { title: 'Просрочено', key: 'late' }, { title: 'Готовность, %', key: 'share' }, { title: 'Стоимость, тг', key: 'cost' }, { title: 'Оплачено, тг', key: 'paid' }], factory ? factoryReport(factory, today0).rows : []],
       close: [[{ title: 'Заявка', key: 'title' }, { title: 'Заказчик', key: 'contractor' }, { title: 'Стадия', get: (r) => STAGE[r.stage]?.label || r.stage }, { title: 'Номер выписки', key: 'number' }], data?.closeouts.deals],
       leads: [[{ title: 'Месяц', key: 'month' }, { title: 'Лидов', key: 'total' }, { title: 'Успешно', key: 'won' }, { title: 'Отказ', key: 'lost' }], data?.leads.byMonth],
       money: [[{ title: 'Статус заказа', key: 'name' }, { title: 'Заказов', key: 'count' }, { title: 'Сумма, тг', key: 'sum' }], data?.money.ordersByStatus],
@@ -607,9 +614,9 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
       )}
 
       {data && view === 'reports' && (
-        <ReportsHead data={data} sections={SECTIONS} section={section} setSection={(id) => { pickedRef.current = true; setSection(id); }} onExport={exportCsv} />
+        <ReportsHead data={data} sections={sectionList} section={section} setSection={(id) => { pickedRef.current = true; factoryTabRef.current = true; setSection(id); }} onExport={exportCsv} />
       )}
-      {(!data || view === 'reports') && body()}
+      {data && view === 'reports' && section === 'factory' && factory ? <FactoryReport factory={factory} today={today} /> : (!data || view === 'reports') && body()}
 
       {openDeal && (
         <DealCardModal card={openDeal} currentUser={user} onClose={() => setOpenDeal(null)} onSave={saveDeal} onDelete={() => setToast('Удалять заявки может менеджер')} />

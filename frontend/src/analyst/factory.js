@@ -219,6 +219,36 @@ export function sectionCards(f, today) {
   }));
 }
 
+/**
+ * Отчёт по заводу за последние weeks недель (текущая — последняя):
+ * сколько работ закрыли в каждую неделю, сколько должны были по плану, накопленный итог и строки по разделам.
+ */
+export function factoryReport(f, today, weeks = 12) {
+  const last = weekDays(today)[0];
+  const starts = Array.from({ length: weeks }, (_, i) => addDays(last, (i - weeks + 1) * 7));
+  const doneAt = (w) => (w.status === 'done' ? w.factEnd || w.end : '');
+  const inWeek = (d, start) => d && d >= start && d <= addDays(start, 6);
+  const fact = starts.map((s) => f.works.filter((w) => inWeek(doneAt(w), s)).length);
+  const plan = starts.map((s) => f.works.filter((w) => inWeek(w.end, s)).length);
+  const factTotal = starts.map((s) => f.works.filter((w) => doneAt(w) && doneAt(w) <= addDays(s, 6)).length);
+  const planTotal = starts.map((s) => f.works.filter((w) => w.end <= addDays(s, 6)).length);
+  const total = fact.reduce((a, b) => a + b, 0);
+  const prevFrom = addDays(starts[0], -7 * weeks);
+  const before = f.works.filter((w) => doneAt(w) && doneAt(w) >= prevFrom && doneAt(w) < starts[0]).length;
+  const best = fact.reduce((m, v, i) => (v > fact[m] ? i : m), 0);
+  const rows = factorySections(f, today).map((s) => {
+    const cost = s.works.reduce((sum, w) => sum + w.cost, 0); const paid = s.works.reduce((sum, w) => sum + w.paid, 0);
+    const paidShare = cost > 0 ? Math.round((paid / cost) * 100) : null;
+    return { name: s.name, stage: s.closed ? 'сдан' : s.running ? 'идёт' : s.done ? 'пауза' : 'не начат', companies: s.companies.join(', '), share: s.share, done: s.done, total: s.total, late: s.late, cost, paid, left: Math.max(0, cost - paid), paidShare, ahead: paidShare != null && paidShare > s.share };
+  });
+  return {
+    starts, fact, plan, factTotal, planTotal, rows,
+    total, delta: before >= 3 ? Math.round(((total - before) / before) * 100) : null,
+    best: { week: starts[best], count: fact[best] }, latest: { week: last, count: fact[weeks - 1] },
+    average: Math.round((total / weeks) * 10) / 10, gap: planTotal[weeks - 1] - factTotal[weeks - 1],
+  };
+}
+
 /** Уведомления по заводу для колокольчика. */
 export function factoryNotices(f, today) {
   if (!f) return [];
