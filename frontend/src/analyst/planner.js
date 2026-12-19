@@ -152,7 +152,7 @@ export function demoDay(doc, date) {
     { id: 'demo-p2', name: 'Тест 2', role: 'экскаватор-погрузчик', group: 'Тест' },
     { id: 'demo-p3', name: 'Тест 3', role: 'манипулятор 5 т', group: 'Тест' },
   ];
-  const S = (n, who, start, end, title, extra = {}) => ({ id: `demo-s${n}`, title, who: `demo-p${who}`, date, dateEnd: '', start, end, kind: 'work', state: 'booked', follows: '', dealId: '', note: 'Тестовая сессия: установка септика', ...extra });
+  const S = (n, who, start, end, title, extra = {}) => ({ id: `demo-s${n}`, title, who: `demo-p${who}`, date, dateEnd: '', start, end, kind: 'work', state: 'booked', follows: '', dealId: 'test-septic-1', note: 'Тестовая сессия: установка септика', ...extra });
   const sessions = [
     S(1, 1, '08:30', '09:30', 'Разметка площадки', { state: 'done' }),
     S(2, 2, '09:30', '12:00', 'Копка котлована', { follows: 'demo-s1' }),
