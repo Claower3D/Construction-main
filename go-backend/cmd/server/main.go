@@ -170,6 +170,9 @@ func main() {
 	analystHnd := handlers.NewAnalystHandler()
 	mux.HandleFunc("/api/v1/analytics/overview", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
 		middleware.RateLimit(60, time.Minute, analystHnd.Overview)))
+	// завод для кабинета аналитика: график, компании, бригады и файлы — без ИИН, телефонов и реквизитов
+	mux.HandleFunc("/api/v1/analytics/factory", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
+		middleware.RateLimit(120, time.Minute, analystHnd.Factory)))
 	// кабинет аналитика «Студия»: общий документ с планером, задачами, календарём и командой
 	studioHnd := handlers.NewStudioHandler()
 	mux.HandleFunc("/api/v1/studio/doc", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
