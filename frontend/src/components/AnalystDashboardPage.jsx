@@ -3,7 +3,12 @@ import { authHeaders } from '../services/platformUtils';
 import { upsertCrmEvent } from '../services/orderSyncService';
 import DealCardModal from './DealCardModal';
 import './AnalystDashboardPage.css';
-import { StudioTop, Overview, Board, Objects, ReportsHead } from './analyst/StudioViews';
+import { StudioTop, Overview, Board, Objects, ReportsHead, VIEWS } from './analyst/StudioViews';
+import Planner, { SessionEditor, blankSession } from './analyst/Planner';
+import { CalendarView, TasksView, TeamView, QuickForm, CommandPalette, TopMenus } from './analyst/StudioMore';
+import useStudioDoc from './analyst/useStudioDoc';
+import { notices as studioNotices, taskStats } from '../analyst/planner';
+import { isScheduleWork, isLost } from '../analyst/studio';
 import { toCsv } from '../analyst/studio';
 
 // Кабинет аналитика: все данные компании в одном месте.
@@ -26,7 +31,8 @@ const SECTION_BY_ITEM = {
 
 // карточка кабинета → экран; без карточки открывается обзор
 const VIEW_BY_ITEM = { 'an-queue': 'board', 'an-files': 'board' };
-const THEME_KEY = 'qazgost_analyst_theme';
+const localNowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const THEME_KEY = 'qazgost_analyst_theme2'; // 2 — после перехода на стиль QazGost: тёмная тема по умолчанию
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 const STAGE = {
@@ -156,11 +162,23 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   const [stageFilter, setStageFilter] = useState('analyst');
   const [matMode, setMatMode] = useState('fact');
   const [openDeal, setOpenDeal] = useState(null);
-  const [toast, setToast] = useState('');
+  const [toast, setToastRaw] = useState(null); // { text, undo }
+  const setToast = useCallback((text, undo = false) => setToastRaw(text ? { text, undo } : null), []);
   const [view, setView] = useState(initialSection ? (VIEW_BY_ITEM[initialSection] || 'reports') : 'home');
   const [events, setEvents] = useState([]);
   const [query, setQuery] = useState('');
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem(THEME_KEY) || (hideHeader ? 'dark' : 'light'); } catch { return 'light'; } });
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch { return 'dark'; } });
+  const studio = useStudioDoc(setToast);
+  const [form, setForm] = useState(null); // { kind: 'session' | 'task' | 'event' | 'person', value }
+  const [palette, setPalette] = useState(false);
+  const [focusDate, setFocusDate] = useState('');
+  const [nowMin, setNowMin] = useState(localNowMin);
+  useEffect(() => { const t = setInterval(() => setNowMin(localNowMin()), 30000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K' || e.key === 'л' || e.key === 'Л')) { e.preventDefault(); setPalette((p) => !p); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const toggleTheme = () => setTheme((t) => { const n = t === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(THEME_KEY, n); } catch { /* тема не запомнится */ } return n; });
 
   const load = useCallback(async () => {
@@ -205,6 +223,37 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     setOpenDeal(deal);
     setToast(col === 'closed' ? 'Проверьте учёт в карточке и нажмите «Закрыть заявку»' : 'Стадию меняют в карточке заявки — открыл её');
   };
+  const crmDeals = useMemo(() => events.filter((e) => !isScheduleWork(e) && !isLost(e)), [events]);
+  const today0 = data?.today || localToday();
+  const bell = useMemo(() => studioNotices(studio.doc, events, today0, nowMin), [studio.doc, events, today0, nowMin]);
+  const openNew = (kind, extra = {}) => setForm({
+    kind,
+    value: kind === 'session' ? { ...blankSession(today0), ...extra }
+      : kind === 'task' ? { id: '', title: '', project: '', who: '', due: '', col: 'todo', urgent: false, ...extra }
+        : kind === 'event' ? { id: '', title: '', date: today0, time: '', ...extra }
+          : { id: '', name: '', role: '', group: '', ...extra },
+  });
+  const saveForm = (kind, v) => {
+    const key = { session: 'sessions', task: 'tasks', event: 'events', person: 'people' }[kind];
+    studio.apply((prev) => ({ ...prev, [key]: prev[key].some((x) => x.id === v.id) ? prev[key].map((x) => (x.id === v.id ? v : x)) : [...prev[key], v] }));
+    setForm(null);
+    setToast(`${{ session: 'Сессия', task: 'Задача', event: 'Событие', person: 'Команда:' }[kind]} «${v.title || v.name}» — сохранено`, true);
+    if (kind === 'session') { setFocusDate(v.date); setView('planner'); }
+  };
+  const deleteForm = (kind, v) => {
+    const key = { session: 'sessions', task: 'tasks', event: 'events', person: 'people' }[kind];
+    studio.apply((prev) => ({ ...prev, [key]: prev[key].filter((x) => x.id !== v.id) }));
+    setForm(null);
+    setToast(`«${v.title || v.name}» — удалено`, true);
+  };
+  const pickPalette = (it) => {
+    setPalette(false);
+    if (it.type === 'page') setView(it.id);
+    else if (it.type === 'deal') setOpenDeal(it.raw);
+    else if (it.type === 'session') { const s = studio.doc.sessions.find((x) => x.id === it.id); if (s) { setFocusDate(s.date); setView('planner'); setForm({ kind: 'session', value: s }); } }
+    else if (it.type === 'task') { const t = studio.doc.tasks.find((x) => x.id === it.id); if (t) { setView('tasks'); setForm({ kind: 'task', value: t }); } }
+    else if (it.type === 'person') setView('team');
+  };
   const exportCsv = () => {
     const sets = {
       close: [[{ title: 'Заявка', key: 'title' }, { title: 'Заказчик', key: 'contractor' }, { title: 'Стадия', get: (r) => STAGE[r.stage]?.label || r.stage }, { title: 'Номер выписки', key: 'number' }], data?.closeouts.deals],
@@ -241,7 +290,7 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     setToast(r.ok ? 'Заявка сохранена' : `Не сохранено: ${r.error}`);
     load();
   };
-  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), 3500); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(''), toast.undo ? 7000 : 3500); return () => clearTimeout(t); }, [toast, setToast]);
 
   const close = data?.closeouts;
   const leads = data?.leads;
@@ -495,8 +544,10 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   const today = data?.today || localToday();
   return (
     <div className={`an-page st${hideHeader ? ' an-page--embedded' : ''}`} data-theme={theme}>
-      <StudioTop view={view} setView={setView} waiting={data?.closeouts.stages.analyst || 0} query={query} setQuery={setQuery} theme={theme} toggleTheme={toggleTheme}
-        onRefresh={load} loading={loading} user={user} onBack={onBack} onLogout={onLogout} embedded={hideHeader} />
+      <StudioTop view={view} setView={setView} waiting={data?.closeouts.stages.analyst || 0} openTasks={taskStats(studio.doc, today).open} query={query} setQuery={setQuery} theme={theme} toggleTheme={toggleTheme}
+        onRefresh={() => { load(); studio.reload(); }} loading={loading} user={user} onBack={onBack} onLogout={onLogout} embedded={hideHeader} onPalette={() => setPalette(true)}
+        menus={<TopMenus notices={bell} onNew={openNew} onNotice={(n) => setView(n.view)} />} />
+      {studio.status === 'local' && <p className="an-warnline">Сервер планера недоступен: расписание, задачи и команда пока хранятся только в этом браузере.</p>}
 
       {data?.errors?.length ? <p className="an-warnline">Не прочитались: {data.errors.join(', ')}. Остальные цифры верны.</p> : null}
 
@@ -504,6 +555,14 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
         <Overview data={data} events={events} today={today} onOpen={setOpenDeal} go={go} />
       ) : view === 'board' ? (
         <Board events={events} query={query} onOpen={setOpenDeal} onMove={moveOnBoard} />
+      ) : view === 'planner' ? (
+        <Planner doc={studio.doc} apply={studio.apply} today={today} nowMin={nowMin} deals={crmDeals} onOpenDeal={setOpenDeal} notify={setToast} go={go} brigades={data.brigades.crm} focusDate={focusDate} />
+      ) : view === 'calendar' ? (
+        <CalendarView doc={studio.doc} deals={events} today={today} apply={studio.apply} notify={setToast} onOpenDeal={setOpenDeal} onDay={(d) => { setFocusDate(d); setView('planner'); }} onNewEvent={(d) => openNew('event', { date: d })} />
+      ) : view === 'tasks' ? (
+        <TasksView doc={studio.doc} apply={studio.apply} today={today} query={query} notify={setToast} onNewTask={(col) => openNew('task', { col })} onEditTask={(t) => setForm({ kind: 'task', value: t })} />
+      ) : view === 'team' ? (
+        <TeamView doc={studio.doc} apply={studio.apply} today={today} notify={setToast} brigades={data.brigades.crm} onNewPerson={() => openNew('person')} />
       ) : (
         <Objects events={events} vipObjects={data.brigades.objects} today={today} query={query} onOpen={setOpenDeal} />
       )}
@@ -516,7 +575,20 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
       {openDeal && (
         <DealCardModal card={openDeal} currentUser={user} onClose={() => setOpenDeal(null)} onSave={saveDeal} onDelete={() => setToast('Удалять заявки может менеджер')} />
       )}
-      {toast && <div className="an-toast" role="status">{toast}</div>}
+      {form && form.kind === 'session' && (
+        <SessionEditor doc={studio.doc} session={form.value} deals={crmDeals} onSave={(v) => saveForm('session', v)} onDelete={(id) => deleteForm('session', studio.doc.sessions.find((x) => x.id === id) || form.value)} onClose={() => setForm(null)}
+          onOpenDeal={(d) => { setForm(null); setOpenDeal(d); }} onNudge={() => setToast('Сдвиг на 15 минут — в планере: откройте сессию там')} />
+      )}
+      {form && form.kind !== 'session' && (
+        <QuickForm kind={form.kind} value={form.value} doc={studio.doc} deals={crmDeals} onSave={(v) => saveForm(form.kind, v)} onDelete={(v) => deleteForm(form.kind, v)} onClose={() => setForm(null)} />
+      )}
+      {palette && <CommandPalette pages={VIEWS} deals={crmDeals} doc={studio.doc} onPick={pickPalette} onClose={() => setPalette(false)} />}
+      {toast && (
+        <div className="an-toast" role="status">
+          <span>{toast.text}</span>
+          {toast.undo && <button type="button" onClick={() => { if (studio.undo()) setToast('Отменено'); else setToast(''); }} data-testid="st-undo">Отменить</button>}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,311 @@
+// Планер кабинета «Студия»: день по часам, неделя и месяц по дням.
+// Сессию можно перетащить — все, кто идёт следом за ней, сдвигаются вместе; перенос на другую строку меняет исполнителя.
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Ico } from './StudioViews';
+import { addDays, weekDays } from '../../analyst/studio';
+import {
+  DAY_FROM, DAY_TO, SNAP, KINDS, STATES, toMin, fromMin, newId, sessionError, followersOf, wouldCycle, moveSession,
+  scaleDays, stepDate, plannerRows, plannerStats, sessionsFromDeals,
+} from '../../analyst/planner';
+
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const DOW = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+const DOW_FULL = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+const dowOf = (iso) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
+const dayNum = (iso) => Number(iso.slice(8, 10));
+const hoursStr = (h) => `${String(h).replace('.', ',')} ч`;
+const SCALES = [['day', 'День'], ['week', 'Неделя'], ['month', 'Месяц']];
+const KIND_ICON = {
+  work: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3', site: 'M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  review: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', call: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z',
+  meet: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-1-5.8M17.5 14.2A6 6 0 0 1 21 20',
+};
+const KindIco = ({ kind }) => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={KIND_ICON[kind] || KIND_ICON.work} /></svg>;
+
+export function blankSession(date, who = '') {
+  return { id: '', title: '', who, date, dateEnd: '', start: '10:00', end: '11:00', kind: 'work', state: 'booked', follows: '', dealId: '', note: '' };
+}
+
+export function SessionEditor({ doc, session, deals, onSave, onDelete, onClose, onOpenDeal, onNudge }) {
+  const [f, setF] = useState(session);
+  const [error, setError] = useState('');
+  const [ask, setAsk] = useState(false);
+  const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setError(''); };
+  const isNew = !session.id;
+  const others = doc.sessions.filter((s) => s.id !== f.id && !(f.id && wouldCycle(doc, f.id, s.id))).sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`));
+  const deal = f.dealId ? (deals || []).find((d) => String(d.id) === f.dealId) : null;
+  const submit = (e) => {
+    e.preventDefault();
+    const msg = sessionError(f);
+    if (msg) { setError(msg); return; }
+    onSave({ ...f, id: f.id || newId('s') });
+  };
+  return (
+    <div className="st-drawer-wrap" onClick={onClose} role="presentation">
+      <form className="st-drawer st-form" onClick={(e) => e.stopPropagation()} onSubmit={submit} aria-label={isNew ? 'Новая сессия' : 'Сессия'} data-testid="pl-editor">
+        <header><div><h3>{isNew ? 'Новая сессия' : 'Сессия'}</h3><p>{isNew ? 'Время работы человека или бригады' : `следом идут: ${followersOf(doc, f.id).length}`}</p></div><button type="button" className="st-round" onClick={onClose} aria-label="Закрыть"><Ico name="close" /></button></header>
+        <label>Что делаем<input value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="Например: выезд на замеры" maxLength={120} autoFocus={isNew} data-testid="pl-f-title" /></label>
+        <label>Кто
+          <select value={f.who} onChange={(e) => set('who', e.target.value)} data-testid="pl-f-who"><option value="">Не назначено</option>{doc.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        </label>
+        <div className="st-form-2">
+          <label>Дата<input type="date" value={f.date} onChange={(e) => set('date', e.target.value)} data-testid="pl-f-date" /></label>
+          <label>По (если несколько дней)<input type="date" value={f.dateEnd} min={f.date} onChange={(e) => set('dateEnd', e.target.value)} /></label>
+          <label>Начало<input type="time" step="900" value={f.start} onChange={(e) => set('start', e.target.value)} data-testid="pl-f-start" /></label>
+          <label>Конец<input type="time" step="900" value={f.end === '24:00' ? '23:59' : f.end} onChange={(e) => set('end', e.target.value)} data-testid="pl-f-end" /></label>
+          <label>Вид<select value={f.kind} onChange={(e) => set('kind', e.target.value)}>{KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
+          <label>Состояние<select value={f.state} onChange={(e) => set('state', e.target.value)} data-testid="pl-f-state">{STATES.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
+        </div>
+        <label>Идёт следом за
+          <select value={f.follows} onChange={(e) => set('follows', e.target.value)} data-testid="pl-f-follows"><option value="">ни за кем</option>{others.map((s) => <option key={s.id} value={s.id}>{s.title} · {dayNum(s.date)} {MONTHS[Number(s.date.slice(5, 7)) - 1]} {s.start}</option>)}</select>
+          <em>Если ту сессию сдвинут, эта сдвинется вместе с ней.</em>
+        </label>
+        <label>Заявка
+          <select value={f.dealId} onChange={(e) => { const d = (deals || []).find((x) => String(x.id) === e.target.value); setF((x) => ({ ...x, dealId: e.target.value, title: x.title || (d ? d.title : '') })); }}><option value="">без заявки</option>{(deals || []).map((d) => <option key={d.id} value={String(d.id)}>{d.title}</option>)}</select>
+        </label>
+        <label>Заметка<textarea rows={2} value={f.note} onChange={(e) => set('note', e.target.value)} maxLength={500} /></label>
+        {error && <p className="st-form-error" role="alert">{error}</p>}
+        <div className="st-form-actions">
+          <button type="submit" className="st-pill" data-testid="pl-f-save">{isNew ? 'Добавить в планер' : 'Сохранить'}</button>
+          {!isNew && <button type="button" className="st-pill st-pill--soft" onClick={() => onNudge(f.id, 15)}>+15 мин</button>}
+          {deal && <button type="button" className="st-pill st-pill--soft" onClick={() => onOpenDeal(deal)}>Открыть заявку</button>}
+          {!isNew && (ask
+            ? <button type="button" className="st-pill st-pill--danger" onClick={() => onDelete(f.id)} data-testid="pl-f-delete-yes">Точно удалить</button>
+            : <button type="button" className="st-pill st-pill--ghost" onClick={() => setAsk(true)} data-testid="pl-f-delete">Удалить</button>)}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, notify, go, brigades, focusDate }) {
+  const [scale, setScale] = useState('day');
+  const [date, setDate] = useState(focusDate || today);
+  const [group, setGroup] = useState('');
+  const [edit, setEdit] = useState(null);
+  const [drag, setDrag] = useState(null);
+  const [links, setLinks] = useState([]);
+  const wrap = useRef(null);
+  const dragRef = useRef(null);
+
+  useEffect(() => { if (focusDate) { setDate(focusDate); setScale('day'); } }, [focusDate]);
+
+  const { days, rows } = useMemo(() => plannerRows(doc, scale, date, group), [doc, scale, date, group]);
+  const stats = useMemo(() => plannerStats(doc, days), [doc, days]);
+  const groups = useMemo(() => [...new Set(doc.people.map((p) => p.group))], [doc.people]);
+  const drafts = useMemo(() => sessionsFromDeals(doc, deals, scale === 'day' ? weekDays(date) : days), [doc, deals, scale, date, days]);
+  const strip = scale === 'day' ? weekDays(date) : [];
+  const title = scale === 'day' ? `${DOW_FULL[dowOf(date)]}, ${dayNum(date)} ${MONTHS[Number(date.slice(5, 7)) - 1]}`
+    : scale === 'week' ? `${dayNum(days[0])}${days[0].slice(5, 7) === days[6].slice(5, 7) ? '' : ` ${MONTHS[Number(days[0].slice(5, 7)) - 1]}`}–${dayNum(days[6])} ${MONTHS[Number(days[6].slice(5, 7)) - 1]}`
+      : `${MONTHS_NOM[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
+  const span = DAY_TO - DAY_FROM;
+  const nowFrac = scale === 'day' && date === today && nowMin >= DAY_FROM && nowMin <= DAY_TO ? (nowMin - DAY_FROM) / span : null;
+  const todayCol = scale !== 'day' ? days.indexOf(today) : -1;
+
+  // стрелки «идёт следом»: по настоящим координатам полос на экране
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (!el || drag) return;
+    const measure = () => {
+      const base = el.getBoundingClientRect();
+      const box = {};
+      el.querySelectorAll('[data-ses]').forEach((n) => { const r = n.getBoundingClientRect(); box[n.dataset.ses] = { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2 }; });
+      const out = [];
+      doc.sessions.forEach((s) => {
+        const a = box[s.follows]; const b = box[s.id];
+        if (!a || !b) return;
+        const x1 = a.r; const x2 = b.l;
+        // следующая правее — уголок между ними; иначе (тот же день или раньше) обходим слева
+        const side = Math.min(a.l, b.l) - 12;
+        out.push({ id: s.id, d: x2 - x1 > 28 ? `M${x1},${a.y} H${x1 + (x2 - x1) / 2} V${b.y} H${x2 - 7}` : `M${a.l},${a.y} H${side} V${b.y} H${x2 - 7}` });
+      });
+      setLinks(out);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [doc.sessions, scale, date, group, drag, rows.length]);
+
+  const preview = drag ? moveSession(doc, drag.id, scale === 'day' ? { minutes: drag.unit } : { days: drag.unit }) : null;
+  const previewOf = (id) => (preview ? preview.doc.sessions.find((s) => s.id === id) : null);
+
+  const onDown = (e, s) => {
+    if (e.button !== 0) return;
+    const track = e.currentTarget.parentElement.getBoundingClientRect();
+    dragRef.current = { id: s.id, x: e.clientX, y: e.clientY, w: track.width, moved: false, who: s.who, ids: [s.id, ...followersOf(doc, s.id)] };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) < 5 && Math.abs(e.clientY - d.y) < 9) return;
+    d.moved = true;
+    const unit = scale === 'day' ? Math.round(((dx / d.w) * span) / SNAP) * SNAP : Math.round(dx / (d.w / days.length));
+    const row = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-who]');
+    setDrag({ id: d.id, unit, w: d.w, ids: d.ids, who: row ? row.dataset.who : d.who });
+  };
+  const onUp = (e, s) => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    if (!d) return;
+    if (!d.moved) { setDrag(null); setEdit(s); return; }
+    const dr = drag;
+    setDrag(null);
+    if (!dr) return;
+    const res = moveSession(doc, s.id, scale === 'day' ? { minutes: dr.unit } : { days: dr.unit });
+    const whoChanged = dr.who !== s.who;
+    if (!res.minutes && !res.days && !whoChanged) return;
+    apply((prev) => {
+      const r = moveSession(prev, s.id, scale === 'day' ? { minutes: dr.unit } : { days: dr.unit });
+      return whoChanged ? { ...r.doc, sessions: r.doc.sessions.map((x) => (x.id === s.id ? { ...x, who: dr.who } : x)) } : r.doc;
+    });
+    const moved = res.doc.sessions.find((x) => x.id === s.id);
+    const where = res.minutes ? `→ ${moved.start}` : res.days ? `→ ${dayNum(moved.date)} ${MONTHS[Number(moved.date.slice(5, 7)) - 1]}` : '';
+    const person = whoChanged ? ` · ${doc.people.find((p) => p.id === dr.who)?.name || 'не назначено'}` : '';
+    notify(`${s.title} ${where}${person}${res.moved ? ` · следом сдвинуто: ${res.moved}` : ''}`, true);
+  };
+
+  const save = (s) => {
+    apply((prev) => ({ ...prev, sessions: prev.sessions.some((x) => x.id === s.id) ? prev.sessions.map((x) => (x.id === s.id ? s : x)) : [...prev.sessions, s] }));
+    setEdit(null);
+    notify(`Сессия «${s.title}» сохранена`, true);
+  };
+  const remove = (id) => {
+    const s = doc.sessions.find((x) => x.id === id);
+    apply((prev) => ({ ...prev, sessions: prev.sessions.filter((x) => x.id !== id) }));
+    setEdit(null);
+    notify(`Сессия «${s ? s.title : ''}» удалена`, true);
+  };
+  const nudge = (id, minutes) => {
+    const res = moveSession(doc, id, { minutes });
+    if (!res.minutes) { notify('Дальше сдвигать некуда: сессия или идущие следом упираются в конец суток'); return; }
+    apply((prev) => moveSession(prev, id, { minutes }).doc);
+    setEdit(res.doc.sessions.find((x) => x.id === id));
+    notify(`Сдвинуто на ${res.minutes} мин${res.moved ? ` · следом: ${res.moved}` : ''}`, true);
+  };
+  const addDrafts = () => {
+    apply((prev) => ({ ...prev, sessions: [...prev.sessions, ...sessionsFromDeals(prev, deals, scale === 'day' ? weekDays(date) : days)] }));
+    notify(`Добавлено сессий из заявок: ${drafts.length}. Назначьте исполнителей — перетащите на строку человека.`, true);
+  };
+  const addBrigades = () => {
+    apply((prev) => ({ ...prev, people: [...prev.people, ...(brigades || []).filter((b) => !prev.people.some((p) => p.name === b.name)).map((b) => ({ id: newId('p'), name: b.name, role: b.foreman ? `бригадир ${b.foreman}` : '', group: 'Бригады' }))] }));
+    notify('Бригады из каталога добавлены в команду', true);
+  };
+
+  const ticks = scale === 'day'
+    ? Array.from({ length: (DAY_TO - DAY_FROM) / 60 + 1 }, (_, i) => ({ key: i, left: (i * 60 / span) * 100, label: fromMin(DAY_FROM + i * 60) }))
+    : days.map((d, i) => ({ key: d, left: ((i + 0.5) / days.length) * 100, label: scale === 'week' ? `${DOW[i]} ${dayNum(d)}` : String(dayNum(d)), today: d === today, off: dowOf(d) > 4, date: d }));
+  const cols = scale === 'day' ? (DAY_TO - DAY_FROM) / 60 : days.length;
+
+  return (
+    <div className="st-view" data-testid="st-planner">
+      <div className="st-title st-title--row">
+        <div>
+          <h1>Планер</h1>
+          <p>{title} · перетащите сессию, чтобы перенести: те, кто идёт следом, сдвинутся вместе с ней</p>
+        </div>
+        <div className="st-toolbar-right">
+          {drafts.length > 0 && <button type="button" className="st-pill st-pill--soft" onClick={addDrafts} data-testid="pl-from-deals">Добавить заявки недели: {drafts.length}</button>}
+          <button type="button" className="st-pill" onClick={() => setEdit(blankSession(scale === 'day' ? date : today))} data-testid="pl-new"><b aria-hidden="true">+</b> Сессия</button>
+        </div>
+      </div>
+
+      <div className="st-toolbar">
+        <div className="pl-nav">
+          <div className="st-seg" role="tablist" aria-label="Шкала планера">
+            {SCALES.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={scale === id} className={scale === id ? 'is-on' : ''} onClick={() => setScale(id)} data-testid={`pl-scale-${id}`}>{label}</button>)}
+          </div>
+          <div className="pl-strip">
+            <button type="button" className="st-round" onClick={() => setDate(stepDate(scale === 'day' ? 'week' : scale, date, -1))} aria-label="Назад"><Ico name="left" /></button>
+            {strip.map((d, i) => (
+              <button key={d} type="button" className={`pl-day${d === date ? ' is-on' : ''}${d === today ? ' is-today' : ''}`} onClick={() => setDate(d)}><em>{DOW[i]}{d === today ? ' · сегодня' : ''}</em><b>{dayNum(d)}</b></button>
+            ))}
+            {scale !== 'day' && <span className="pl-period">{title}</span>}
+            <button type="button" className="st-round" onClick={() => setDate(stepDate(scale === 'day' ? 'week' : scale, date, 1))} aria-label="Вперёд"><Ico name="right" /></button>
+            {date !== today && <button type="button" className="st-pill st-pill--soft" onClick={() => setDate(today)}>Сегодня</button>}
+          </div>
+        </div>
+        {groups.length > 1 && (
+          <div className="st-chips" role="group" aria-label="Кого показывать">
+            <button type="button" className={!group ? 'is-on' : ''} aria-pressed={!group} onClick={() => setGroup('')}>Все</button>
+            {groups.map((g) => <button key={g} type="button" className={group === g ? 'is-on' : ''} aria-pressed={group === g} onClick={() => setGroup(g)}>{g}</button>)}
+          </div>
+        )}
+      </div>
+
+      <div className="pl-stats" data-testid="pl-stats">
+        <span><b>{hoursStr(stats.hours)}</b> занято{stats.capacity ? ` из ${stats.capacity} (${stats.share}%)` : ''}</span>
+        <span><b>{stats.count}</b> сессий</span><span><b>{stats.site}</b> выездов</span><span><b>{stats.review}</b> проверок</span><span><b>{stats.pencilled}</b> под вопросом</span>
+      </div>
+
+      {doc.people.length === 0 ? (
+        <section className="st-card pl-empty">
+          <h3>В команде пока никого</h3>
+          <p className="st-note">Планер строится по людям и бригадам. Добавьте их — и можно расставлять сессии по часам.</p>
+          <div className="st-form-actions">
+            {(brigades || []).length > 0 && <button type="button" className="st-pill" onClick={addBrigades} data-testid="pl-add-brigades">Добавить бригады из каталога: {brigades.length}</button>}
+            <button type="button" className="st-pill st-pill--soft" onClick={() => go('team')}>Добавить человека</button>
+          </div>
+        </section>
+      ) : (
+        <section className={`st-card pl${drag ? ' is-dragging' : ''}`} ref={wrap} style={{ '--pl-cols': cols }} data-scale={scale} data-testid="pl-board">
+          <div className="pl-scroll">
+            <div className="pl-inner">
+              <div className="pl-head">
+                <span className="pl-who-h">Кто</span>
+                <div className="pl-axis">
+                  {ticks.map((t) => (scale === 'day'
+                    ? <span key={t.key} style={{ left: `${t.left}%` }}>{t.label}</span>
+                    : <button key={t.key} type="button" className={`${t.today ? 'is-today' : ''}${t.off ? ' is-off' : ''}`} style={{ left: `${t.left}%` }} onClick={() => { setDate(t.date); setScale('day'); }} title="Открыть день">{t.label}</button>))}
+                  {nowFrac != null && <b className="pl-now-label" style={{ left: `${nowFrac * 100}%` }}>{fromMin(nowMin)}</b>}
+                </div>
+              </div>
+              {rows.map((row) => (
+                <div className={`pl-row${drag && drag.who === row.who ? ' is-target' : ''}`} key={row.who || 'loose'}>
+                  <div className="pl-who">
+                    <i className="st-avatar">{row.person.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '—'}</i>
+                    <span><b>{row.person.name}</b><em>{row.who ? `${hoursStr(row.hours)} занято` : 'перетащите на человека'}</em></span>
+                  </div>
+                  <div className="pl-track" data-who={row.who} style={{ height: row.lanes * 44 + 10 }} onDoubleClick={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    const r = e.currentTarget.getBoundingClientRect(); const frac = (e.clientX - r.left) / r.width;
+                    if (scale === 'day') { const a = Math.min(DAY_TO - 60, Math.max(DAY_FROM, Math.round((DAY_FROM + frac * span) / SNAP) * SNAP)); setEdit({ ...blankSession(date, row.who), start: fromMin(a), end: fromMin(a + 60) }); } else setEdit(blankSession(days[Math.min(days.length - 1, Math.max(0, Math.floor(frac * days.length)))], row.who));
+                  }}>
+                    {todayCol >= 0 && <i className="pl-today" style={{ left: `${(todayCol / days.length) * 100}%`, width: `${100 / days.length}%` }} />}
+                    {nowFrac != null && <i className="pl-now" style={{ left: `${nowFrac * 100}%` }} />}
+                    {row.items.map((it) => {
+                      const s = it.s; const moving = drag && drag.ids.includes(s.id); const p = moving ? previewOf(s.id) : null;
+                      const px = moving && preview ? (scale === 'day' ? (preview.minutes / span) * drag.w : (preview.days / days.length) * drag.w) : 0;
+                      return (
+                        <button key={s.id} type="button" data-ses={s.id} className={`pl-ses pl-ses--${s.state}${moving ? ' is-moving' : ''}${it.before ? ' cut-l' : ''}${it.after ? ' cut-r' : ''}`}
+                          style={{ left: `${it.a}%`, width: `calc(${it.b - it.a}% - 4px)`, top: it.lane * 44 + 5, transform: px ? `translateX(${px}px)` : undefined }}
+                          onPointerDown={(e) => onDown(e, s)} onPointerMove={onMove} onPointerUp={(e) => onUp(e, s)} onPointerCancel={() => { dragRef.current = null; setDrag(null); }}
+                          onKeyDown={(e) => { if (e.key === 'Enter') setEdit(s); if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const dir = e.key === 'ArrowRight' ? 1 : -1; const res = moveSession(doc, s.id, scale === 'day' ? { minutes: SNAP * dir } : { days: dir }); if (res.minutes || res.days) { apply((prev) => moveSession(prev, s.id, scale === 'day' ? { minutes: SNAP * dir } : { days: dir }).doc); } } }}
+                          title={`${s.title} · ${s.start}–${s.end}${s.note ? ` · ${s.note}` : ''}`} aria-label={`${s.title}, ${s.start}–${s.end}. Enter — открыть, стрелки — сдвинуть`}>
+                          <i className="pl-ses-ico">{s.state === 'done' ? <Ico name="check" size={13} /> : <KindIco kind={s.kind} />}</i>
+                          <span><b>{s.title}</b>{scale === 'day' && <em>{p ? `${p.start}–${p.end}` : `${s.start}–${s.end}`}</em>}</span>
+                          {followersOf(doc, s.id).length > 0 && <i className="pl-ses-more" title="идут следом">+{followersOf(doc, s.id).length}</i>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              <svg className="pl-links" aria-hidden="true">
+                <defs><marker id="pl-arrow" viewBox="0 0 8 8" refX="1" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" /></marker></defs>
+                {links.map((l) => <path key={l.id} d={l.d} markerEnd="url(#pl-arrow)" />)}
+              </svg>
+            </div>
+          </div>
+          <div className="st-legend pl-legend"><span className="booked">Назначено</span><span className="pencilled">Под вопросом</span><span className="done">Сделано</span><span className="follows">Идёт следом</span><em>Двойной щелчок по пустому месту — новая сессия</em></div>
+        </section>
+      )}
+
+      {edit && <SessionEditor doc={doc} session={edit} deals={deals} onSave={save} onDelete={remove} onClose={() => setEdit(null)} onOpenDeal={(d) => { setEdit(null); onOpenDeal(d); }} onNudge={nudge} />}
+    </div>
+  );
+}

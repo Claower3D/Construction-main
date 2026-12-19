@@ -38,6 +38,13 @@ const PATHS = {
   down: 'M12 4v12M7 11l5 5 5-5M5 20h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   close: 'M6 6l12 12M18 6 6 18',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  calendar: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4',
+  tasks: 'M4 5h4v4H4zM4 14h4v4H4zM11 7h9M11 16h9',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 6',
+  bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
 };
 export function Ico({ name, size = 16 }) {
   return <svg className="st-ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>;
@@ -45,12 +52,16 @@ export function Ico({ name, size = 16 }) {
 
 export const VIEWS = [
   { id: 'home', label: 'Обзор', icon: 'grid' },
+  { id: 'planner', label: 'Планер', icon: 'clock' },
+  { id: 'calendar', label: 'Календарь', icon: 'calendar' },
+  { id: 'tasks', label: 'Задачи', icon: 'tasks' },
   { id: 'board', label: 'Заявки', icon: 'board' },
   { id: 'objects', label: 'Объекты', icon: 'folder' },
+  { id: 'team', label: 'Команда', icon: 'users' },
   { id: 'reports', label: 'Отчёты', icon: 'chart' },
 ];
 
-export function StudioTop({ view, setView, waiting, query, setQuery, theme, toggleTheme, onRefresh, loading, user, onBack, onLogout, embedded }) {
+export function StudioTop({ view, setView, waiting, openTasks, query, setQuery, theme, toggleTheme, onRefresh, loading, user, onBack, onLogout, embedded, menus, onPalette }) {
   const initials = String(user?.name || user?.email || 'А').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   return (
     <header className="st-top">
@@ -65,14 +76,17 @@ export function StudioTop({ view, setView, waiting, query, setQuery, theme, togg
           <button key={v.id} type="button" className={view === v.id ? 'is-on' : ''} aria-current={view === v.id ? 'page' : undefined} onClick={() => setView(v.id)} data-testid={`st-nav-${v.id}`}>
             <Ico name={v.icon} /> {v.label}
             {v.id === 'board' && waiting > 0 ? <b title="Ждут вашего закрытия">{waiting}</b> : null}
+            {v.id === 'tasks' && openTasks > 0 ? <b title="Открытые задачи">{openTasks}</b> : null}
           </button>
         ))}
       </nav>
       <div className="st-tools">
         <label className="st-search">
           <Ico name="search" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Поиск заявки или объекта" aria-label="Поиск заявки или объекта" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Фильтр по названию" aria-label="Фильтр заявок, объектов и задач по названию" />
+          {onPalette && <button type="button" className="st-kbd" onClick={onPalette} title="Поиск по всему кабинету" data-testid="st-open-palette">Ctrl K</button>}
         </label>
+        {menus}
         <button type="button" className="st-round" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} data-testid="st-theme"><Ico name={theme === 'dark' ? 'sun' : 'moon'} /></button>
         <button type="button" className="st-round" onClick={onRefresh} disabled={loading} aria-label="Обновить данные" title="Обновить данные"><Ico name="refresh" /></button>
         {!embedded && <span className="st-avatar st-avatar--me" title={user?.name || user?.email || 'Аналитик'}>{initials}</span>}
