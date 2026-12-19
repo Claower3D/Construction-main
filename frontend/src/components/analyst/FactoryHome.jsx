@@ -2,12 +2,13 @@
 // плитки недели, работы по исполнителям, «Дальше», готовность, разделы, загрузка и файлы.
 // Завод здесь только показывается — график ведут администратор и менеджер в своём модуле.
 import React, { useMemo, useState } from 'react';
-import { Ico, Tile, Dots, short, dayMonth, DOW, DOW_FULL, MONTHS_FULL, dowOf } from './StudioViews';
+import { Ico, Tile, Dots, short, dayMonth, DOW_FULL, MONTHS_FULL, dowOf } from './StudioViews';
+import Planner from './Planner';
 import { fileUrl } from '../../services/vipApi';
-import { addDays, weekDays, daysBetween, moneyOf, boardCards } from '../../analyst/studio';
-import { plannerRows } from '../../analyst/planner';
+import { weekDays, daysBetween, moneyOf, boardCards } from '../../analyst/studio';
+import { wouldCycle } from '../../analyst/planner';
 import {
-  withFactory, shortName, factoryTiles, nextWork, factoryProgress, factorySections, weekLoad, recentFiles, fileSize, fileView, projectClock, performers, performerId, workSpan,
+  withFactory, shortName, factoryTiles, nextWork, factoryProgress, sectionCards, weekLoad, recentFiles, fileSize, fileView, projectClock, performers, performerId, workSpan,
 } from '../../analyst/factory';
 
 const initials = (name) => String(name || '').replace(/^(ТОО|ИП|АО)\s+/i, '').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '—';
@@ -15,77 +16,10 @@ const days = (n) => `${n} дн.`;
 const range = (a, b) => (a === b || !b ? dayMonth(a) : a.slice(0, 7) === b.slice(0, 7) ? `${Number(a.slice(8, 10))}–${dayMonth(b)}` : `${dayMonth(a)} – ${dayMonth(b)}`);
 const ago = (iso, today) => { if (!iso) return ''; const n = daysBetween(iso, today); return n <= 0 ? 'сегодня' : n === 1 ? 'вчера' : n < 7 ? `${n} дн. назад` : dayMonth(iso); };
 const TONE_LABEL = { done: 'Сделана', now: 'Идёт', late: 'Срок прошёл', plan: 'По плану', hold: 'Приостановлена' };
-const TONE_BAR = { done: 'done', now: 'now', late: 'late', plan: 'plan', hold: 'plan' };
 const FILE_ICON = { doc: 'file', photo: 'image', video: 'video' };
-const HOME_LANES = 3;
 
 function Avatar({ name, color }) {
   return <i className="st-avatar fh-av" style={color ? { '--fh-dot': color } : undefined} data-dot={color ? '1' : undefined}>{initials(name)}</i>;
-}
-
-/* ── Неделя по исполнителям ── */
-function WeekTimeline({ doc, factory, today, onOpenWork, onOpenSession, go }) {
-  const [shift, setShift] = useState(0);
-  const [mine, setMine] = useState(false);
-  const anchor = addDays(today, shift * 7);
-  const view = useMemo(() => withFactory(doc, factory, today), [doc, factory, today]);
-  const { days: week, rows } = useMemo(() => plannerRows(view, 'week', anchor), [view, anchor]);
-  // «Наши» — свои бригады и своя компания (первая в списке проекта); остальные компании — подрядчики
-  const partners = useMemo(() => new Set(performers(factory).filter((p) => p.kind === 'company' && p.id !== `fc:${factory.companies[0]?.id || 'own'}`).map((p) => p.id)), [factory]);
-  const shown = rows.filter((r) => r.who && (!mine || !partners.has(r.who)) && (r.person.ro || r.items.length > 0));
-  const todayCol = week.indexOf(today);
-  const title = `${Number(week[0].slice(8, 10))}${week[0].slice(5, 7) === week[6].slice(5, 7) ? '' : ` ${dayMonth(week[0]).split(' ')[1]}`}–${dayMonth(week[6])}`;
-  return (
-    <section className="st-card st-week" data-testid="fh-week">
-      <div className="st-card-head">
-        <div><h3>Неделя на заводе</h3><p>{title}{shift === 0 ? ` · сегодня ${DOW_FULL[dowOf(today)]}` : ''} · нажмите на работу, чтобы открыть</p></div>
-        <div className="st-toolbar-right">
-          <div className="st-seg" role="group" aria-label="Кого показывать">
-            <button type="button" className={!mine ? 'is-on' : ''} aria-pressed={!mine} onClick={() => setMine(false)}>Все</button>
-            <button type="button" className={mine ? 'is-on' : ''} aria-pressed={mine} onClick={() => setMine(true)} data-testid="fh-mine">Наши</button>
-          </div>
-          <div className="st-seg">
-            <button type="button" onClick={() => setShift((s) => s - 1)} aria-label="Предыдущая неделя"><Ico name="left" /></button>
-            <button type="button" className={shift === 0 ? 'is-on' : ''} onClick={() => setShift(0)}>Эта неделя</button>
-            <button type="button" onClick={() => setShift((s) => s + 1)} aria-label="Следующая неделя"><Ico name="right" /></button>
-          </div>
-          <button type="button" className="st-round fh-go" onClick={() => go('planner')} aria-label="Открыть планер" title="Открыть планер" data-testid="fh-to-planner"><Ico name="arrow" /></button>
-        </div>
-      </div>
-      <div className="st-week-scroll">
-        <div className="st-week-grid st-week-days">
-          <span className="st-week-who">Кто</span>
-          {week.map((d, i) => <span key={d} className={i === todayCol ? 'is-today' : ''}><em>{DOW[i]}</em> {Number(d.slice(8, 10))}</span>)}
-        </div>
-        {shown.length === 0 && <p className="st-empty">На этой неделе работ нет.</p>}
-        {shown.map((row) => {
-          const lanes = Math.min(HOME_LANES, row.lanes);
-          const hidden = row.items.filter((it) => it.lane >= HOME_LANES).length;
-          return (
-            <div className="st-week-grid st-week-row" key={row.who} style={{ gridTemplateRows: `repeat(${lanes}, 34px)` }} data-who={row.who}>
-              <span className="st-week-who" style={{ gridRow: `1 / span ${lanes}` }} title={row.person.name}>
-                <Avatar name={row.person.name} color={row.person.color} />
-                <span className="fh-who"><b>{row.person.name}</b>{hidden > 0 && <button type="button" onClick={() => go('planner')} title="Все работы — в планере">ещё {hidden}</button>}</span>
-              </span>
-              {week.map((d, i) => <i key={d} className={`st-week-cell${i === todayCol ? ' is-today' : ''}`} style={{ gridColumn: i + 2, gridRow: `1 / span ${lanes}` }} />)}
-              {row.items.filter((it) => it.lane < HOME_LANES).map((it) => {
-                const s = it.s;
-                const from = Math.round((it.a / 100) * week.length); const to = Math.max(from, Math.round((it.b / 100) * week.length) - 1);
-                const tone = s.ro ? TONE_BAR[s.tone] : s.state === 'done' ? 'done' : s.state === 'pencilled' ? 'plan' : 'now';
-                return (
-                  <button key={s.id} type="button" className={`st-bar st-bar--${tone}${it.before ? ' cut-l' : ''}${it.after ? ' cut-r' : ''}`} style={{ gridColumn: `${from + 2} / ${to + 3}`, gridRow: it.lane + 1 }}
-                    onClick={() => (s.ro ? onOpenWork(s.work) : onOpenSession(s))} title={s.ro ? `${s.title} · ${range(s.work.start, s.work.end)} · ${TONE_LABEL[s.tone]}` : `${s.title} · ${s.start}–${s.end}`} data-testid="fh-bar">
-                    {tone === 'done' && <Ico name="check" size={13} />}<span>{s.title}</span>
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-      <div className="st-legend"><span className="now">Идёт</span><span className="plan">По плану</span><span className="done">Сделано</span><span className="late">Срок прошёл</span></div>
-    </section>
-  );
 }
 
 /* ── «Дальше» ── */
@@ -167,8 +101,8 @@ function ProgressCard({ factory, today }) {
 }
 
 /* ── Разделы работ ── */
-function SectionsCard({ factory, today, go }) {
-  const all = useMemo(() => factorySections(factory, today), [factory, today]);
+function SectionsCard({ factory, today, go, onOpenSection }) {
+  const all = useMemo(() => sectionCards(factory, today).map((c) => ({ ...c.raw, card: c })), [factory, today]);
   const open = all.filter((s) => !s.closed);
   return (
     <section className="st-card" data-testid="fh-sections">
@@ -177,7 +111,7 @@ function SectionsCard({ factory, today, go }) {
         <ul className="st-rows fh-sections">
           {all.slice(0, 6).map((s) => (
             <li key={s.name}>
-              <button type="button" className="st-rows-name" onClick={() => go('objects')} title={s.name}><b>{s.name}</b><em>{[s.companies.join(', '), s.closed ? 'сдан' : s.running ? `идёт работ: ${s.running}` : 'ещё не начат'].filter(Boolean).join(' · ')}</em></button>
+              <button type="button" className="st-rows-name" onClick={() => onOpenSection(s.card)} title={`${s.name} — открыть работы раздела`} data-testid="fh-section"><b>{s.name}</b><em>{[s.companies.join(', '), s.closed ? 'сдан' : s.running ? `идёт работ: ${s.running}` : 'ещё не начат'].filter(Boolean).join(' · ')}</em></button>
               <Dots done={Math.round((s.share / 100) * 6) - 1} total={6} />
               <span className="st-rows-num">{s.share}%</span>
               <span className={`st-rows-due${s.late ? ' late' : ''}`}>{s.closed ? 'сдан' : s.late ? `просрочено: ${s.late}` : `до ${dayMonth(s.due)}`}</span>
@@ -264,7 +198,7 @@ function FilesCard({ factory, today }) {
 }
 
 /* ── Главный экран ── */
-export function FactoryOverview({ factory, data, events, doc, today, onOpenWork, onOpenSession, onNewSession, go }) {
+export function FactoryOverview({ factory, data, events, doc, apply, today, nowMin, deals, notify, onOpenDeal, onOpenWork, onOpenSection, onMoveWorks, onNewSession, go }) {
   const t = useMemo(() => factoryTiles(factory, today), [factory, today]);
   const clock = projectClock(factory, today);
   const st = data.closeouts.stages;
@@ -298,13 +232,13 @@ export function FactoryOverview({ factory, data, events, doc, today, onOpenWork,
       </div>
 
       <div className="st-split">
-        <WeekTimeline doc={doc} factory={factory} today={today} onOpenWork={onOpenWork} onOpenSession={onOpenSession} go={go} />
+        <Planner compact doc={doc} apply={apply} today={today} nowMin={nowMin} deals={deals} onOpenDeal={onOpenDeal} notify={notify} go={go} brigades={data.brigades.crm} factory={factory} onOpenWork={onOpenWork} onMoveWorks={onMoveWorks} />
         <NextWorkCard factory={factory} today={today} waiting={st.analyst} onOpenWork={onOpenWork} go={go} />
       </div>
 
       <div className="fh-three">
         <ProgressCard factory={factory} today={today} />
-        <SectionsCard factory={factory} today={today} go={go} />
+        <SectionsCard factory={factory} today={today} go={go} onOpenSection={onOpenSection} />
         <LatestFileCard factory={factory} today={today} />
       </div>
 
@@ -317,7 +251,17 @@ export function FactoryOverview({ factory, data, events, doc, today, onOpenWork,
 }
 
 /* ── Карточка работы завода (только просмотр) ── */
-export function WorkDrawer({ factory, work, today, onClose, onPlanner }) {
+export function WorkDrawer({ factory, work, today, doc, apply, notify, onClose, onPlanner }) {
+  const key = `fw:${work.id}`;
+  const view = withFactory(doc, factory, today);
+  const follows = (doc.workLinks || {})[key] || '';
+  // за кем можно идти следом: другие работы завода и свои сессии, кроме тех, что замкнули бы цепочку
+  const options = view.sessions.filter((s) => s.id !== key && !wouldCycle(view, key, s.id)).sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'ru'));
+  const tail = view.sessions.filter((s) => s.follows === key).length;
+  const link = (to) => {
+    apply((prev) => { const next = { ...(prev.workLinks || {}) }; if (to) next[key] = to; else delete next[key]; return { ...prev, workLinks: next }; });
+    notify(to ? `«${work.title}» идёт следом за «${view.sessions.find((s) => s.id === to)?.title || ''}»` : `«${work.title}» больше ни за кем не идёт`, true);
+  };
   const span = workSpan(work, today);
   const who = performers(factory).find((p) => p.id === performerId(work));
   const company = factory.companies.find((c) => c.id === work.company);
@@ -355,7 +299,11 @@ export function WorkDrawer({ factory, work, today, onClose, onPlanner }) {
             </div>
           </>
         )}
-        <p className="st-note">График завода ведут администратор и менеджер в модуле «Строительство зданий и сооружений». Здесь работа только для просмотра.</p>
+        <label className="fh-link">Идёт следом за
+          <select value={follows} onChange={(e) => link(e.target.value)} data-testid="fh-work-follows"><option value="">ни за кем</option>{options.map((s) => <option key={s.id} value={s.id}>{s.title} · {dayMonth(s.date)}</option>)}</select>
+          <em>Если ту работу сдвинут, эта сдвинется вместе с ней.{tail > 0 ? ` За этой работой идут следом: ${tail}.` : ''}</em>
+        </label>
+        <p className="st-note">Плановые даты меняются перетаскиванием полосы в планере (шкалы «Неделя» и «Месяц») и сразу попадают в график завода. Остальное в работе правят в модуле «Строительство зданий и сооружений».</p>
         <button type="button" className="st-pill st-pill--wide" onClick={() => onPlanner(span.from <= today && span.to >= today ? today : work.start)} data-testid="fh-work-planner">Показать в планере</button>
       </aside>
     </div>

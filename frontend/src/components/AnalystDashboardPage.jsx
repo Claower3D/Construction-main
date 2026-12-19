@@ -3,7 +3,7 @@ import { authHeaders } from '../services/platformUtils';
 import { upsertCrmEvent } from '../services/orderSyncService';
 import DealCardModal from './DealCardModal';
 import './AnalystDashboardPage.css';
-import { StudioTop, Overview, Board, Objects, ReportsHead, VIEWS } from './analyst/StudioViews';
+import { StudioTop, Overview, Board, Objects, ReportsHead, ObjectDrawer, VIEWS } from './analyst/StudioViews';
 import Planner, { SessionEditor, blankSession } from './analyst/Planner';
 import { CalendarView, TasksView, TeamView, QuickForm, CommandPalette, TopMenus } from './analyst/StudioMore';
 import useStudioDoc from './analyst/useStudioDoc';
@@ -165,11 +165,13 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   const [matMode, setMatMode] = useState('fact');
   const [openDeal, setOpenDeal] = useState(null);
   const [toast, setToastRaw] = useState(null); // { text, undo }
-  const setToast = useCallback((text, undo = false) => setToastRaw(text ? { text, undo } : null), []);
+  const workUndo = React.useRef(null); // прежние даты работ завода — для «Отменить» после переноса на шкале
+  const setToast = useCallback((text, undo = false) => { if (undo) workUndo.current = null; setToastRaw(text ? { text, undo } : null); }, []);
   const [view, setView] = useState(initialSection ? (VIEW_BY_ITEM[initialSection] || 'reports') : 'home');
   const [events, setEvents] = useState([]);
   const [factory, setFactory] = useState(null); // завод из модуля «Строительство» — только для показа
   const [openWork, setOpenWork] = useState(null);
+  const [openSection, setOpenSection] = useState(''); // раздел завода, открытый сбоку с главного экрана
   const [query, setQuery] = useState('');
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch { return 'dark'; } });
   const studio = useStudioDoc(setToast);
@@ -235,6 +237,29 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   const bell = useMemo(() => [...studioNotices(studio.doc, events, today0, nowMin), ...factoryNotices(factory, today0)], [studio.doc, events, today0, nowMin, factory]);
   const workTasks = useMemo(() => factoryTasks(factory, today0), [factory, today0]);
   const sections = useMemo(() => sectionCards(factory, today0), [factory, today0]);
+  const sendWorks = async (moves) => {
+    const res = await fetch('/api/v1/analytics/factory', { method: 'PATCH', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id: factory.id, works: moves }) });
+    if (!res.ok) { let msg = ''; try { msg = (await res.json()).error; } catch { /* ответ без текста */ } throw new Error(msg || `сервер ответил ${res.status}`); }
+    return normalizeFactory(await res.json());
+  };
+  const reloadFactory = () => fetch('/api/v1/analytics/factory', { headers: authHeaders() }).then((r) => (r.ok ? r.json() : null)).then((b) => setFactory(normalizeFactory(b))).catch(() => {});
+  // перенос работ завода на шкале: сразу показываем, затем записываем в график завода
+  const putWorks = (moves, onFail) => {
+    setFactory((f) => (f ? { ...f, works: f.works.map((w) => { const m = moves.find((x) => x.id === w.id); return m ? { ...w, start: m.start, end: m.end } : w; }) } : f));
+    sendWorks(moves).then((f) => { if (f) setFactory(f); }).catch((e) => { workUndo.current = null; setToast(`График завода не сохранён: ${e.message}`); reloadFactory(); if (onFail) onFail(); });
+  };
+  const moveWorks = (moves, { text, withDoc } = {}) => {
+    const prev = moves.map((m) => { const w = factory.works.find((x) => x.id === m.id); return { id: m.id, start: w.start, end: w.end }; });
+    setToast(text || 'Работы завода перенесены', true);
+    workUndo.current = { prev, withDoc: !!withDoc };
+    putWorks(moves, () => { if (withDoc) studio.undo(); });
+  };
+  const undoLast = () => {
+    const w = workUndo.current;
+    workUndo.current = null;
+    if (w) { putWorks(w.prev); if (w.withDoc) studio.undo(); setToast('Отменено'); return; }
+    setToast(studio.undo() ? 'Отменено' : '');
+  };
   const openSession = (s) => { setFocusDate(s.date <= today0 && (s.dateEnd || s.date) >= today0 ? today0 : s.date); setView('planner'); setForm({ kind: 'session', value: s }); };
   const openNew = (kind, extra = {}) => setForm({
     kind,
@@ -563,14 +588,14 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
       {data?.errors?.length ? <p className="an-warnline">Не прочитались: {data.errors.join(', ')}. Остальные цифры верны.</p> : null}
 
       {(!data || view === 'reports') ? null : view === 'home' ? (factory ? (
-        <FactoryOverview factory={factory} data={data} events={events} doc={studio.doc} today={today} onOpenWork={setOpenWork} onOpenSession={openSession} onNewSession={() => openNew('session')} go={go} />
+        <FactoryOverview factory={factory} data={data} events={events} doc={studio.doc} apply={studio.apply} today={today} nowMin={nowMin} deals={crmDeals} notify={setToast} onOpenDeal={setOpenDeal} onOpenWork={setOpenWork} onOpenSection={(c) => setOpenSection(c.id)} onMoveWorks={moveWorks} onNewSession={() => openNew('session')} go={go} />
       ) : (
         <Overview data={data} events={events} today={today} onOpen={setOpenDeal} go={go} />
       )
       ) : view === 'board' ? (
         <Board events={events} query={query} onOpen={setOpenDeal} onMove={moveOnBoard} />
       ) : view === 'planner' ? (
-        <Planner doc={studio.doc} apply={studio.apply} today={today} nowMin={nowMin} deals={crmDeals} onOpenDeal={setOpenDeal} notify={setToast} go={go} brigades={data.brigades.crm} focusDate={focusDate} focusWeek={plannerWeek} factory={factory} onOpenWork={setOpenWork} />
+        <Planner doc={studio.doc} apply={studio.apply} today={today} nowMin={nowMin} deals={crmDeals} onOpenDeal={setOpenDeal} notify={setToast} go={go} brigades={data.brigades.crm} focusDate={focusDate} focusWeek={plannerWeek} factory={factory} onOpenWork={setOpenWork} onMoveWorks={moveWorks} />
       ) : view === 'calendar' ? (
         <CalendarView doc={studio.doc} deals={events} today={today} apply={studio.apply} notify={setToast} onOpenDeal={setOpenDeal} onDay={(d) => { setFocusDate(d); setView('planner'); }} onNewEvent={(d) => openNew('event', { date: d })} factory={factory} onOpenWork={setOpenWork} />
       ) : view === 'tasks' ? (
@@ -597,13 +622,16 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
         <QuickForm kind={form.kind} value={form.value} doc={studio.doc} deals={crmDeals} onSave={(v) => saveForm(form.kind, v)} onDelete={(v) => deleteForm(form.kind, v)} onClose={() => setForm(null)} />
       )}
       {palette && <CommandPalette pages={VIEWS} deals={crmDeals} doc={studio.doc} factory={factory} onPick={pickPalette} onClose={() => setPalette(false)} />}
+      {openSection && !openWork && sections.some((c) => c.id === openSection) && (
+        <ObjectDrawer card={sections.find((c) => c.id === openSection)} today={today} onClose={() => setOpenSection('')} onOpen={() => {}} onOpenWork={setOpenWork} />
+      )}
       {openWork && factory && (
-        <WorkDrawer factory={factory} work={openWork} today={today} onClose={() => setOpenWork(null)} onPlanner={(d) => { setOpenWork(null); setFocusDate(''); setPlannerWeek(d); setView('planner'); }} />
+        <WorkDrawer factory={factory} work={factory.works.find((w) => w.id === openWork.id) || openWork} today={today} doc={studio.doc} apply={studio.apply} notify={setToast} onClose={() => setOpenWork(null)} onPlanner={(d) => { setOpenWork(null); setFocusDate(''); setPlannerWeek(d); setView('planner'); }} />
       )}
       {toast && (
         <div className="an-toast" role="status">
           <span>{toast.text}</span>
-          {toast.undo && <button type="button" onClick={() => { if (studio.undo()) setToast('Отменено'); else setToast(''); }} data-testid="st-undo">Отменить</button>}
+          {toast.undo && <button type="button" onClick={undoLast} data-testid="st-undo">Отменить</button>}
         </div>
       )}
     </div>

@@ -38,13 +38,20 @@ export function normalizeDoc(raw) {
     follows: s.follows ? String(s.follows) : '', dealId: s.dealId ? String(s.dealId) : '', note: str(s.note, 500),
   }));
   const sIds = new Set(sessions.map((s) => s.id));
-  sessions.forEach((s) => { if (!sIds.has(s.follows) || s.follows === s.id) s.follows = ''; });
+  // сессия может идти следом и за работой завода (её номер начинается с «fw:»)
+  sessions.forEach((s) => { if ((!sIds.has(s.follows) && !s.follows.startsWith('fw:')) || s.follows === s.id) s.follows = ''; });
+  // связи работ завода: «работа → за кем идёт следом» (сами работы живут в графике завода)
+  const workLinks = {};
+  Object.entries(d.workLinks && typeof d.workLinks === 'object' ? d.workLinks : {}).slice(0, 500).forEach(([k, v]) => {
+    const to = String(v || '');
+    if (k.startsWith('fw:') && to && to !== k && (to.startsWith('fw:') || sIds.has(to))) workLinks[k] = to;
+  });
   const tasks = arr(d.tasks).filter((t) => t && t.id && str(t.title)).map((t) => ({
     id: String(t.id), title: str(t.title, 160), project: str(t.project, 120), who: ids.has(String(t.who)) ? String(t.who) : '',
     due: isoOf(t.due), col: TASK_COLS.some((c) => c.id === t.col) ? t.col : 'todo', urgent: !!t.urgent,
   }));
   const events = arr(d.events).filter((e) => e && e.id && str(e.title) && isoOf(e.date)).map((e) => ({ id: String(e.id), title: str(e.title, 120), date: isoOf(e.date), time: toMin(e.time) != null ? fromMin(toMin(e.time)) : '' }));
-  return { v: 1, people, sessions, tasks, events };
+  return { v: 1, people, sessions, tasks, events, workLinks };
 }
 export const EMPTY_DOC = normalizeDoc(null);
 
@@ -102,6 +109,36 @@ export function moveSession(doc, id, { minutes = 0, days = 0 } = {}) {
     date: dd ? addDays(s.date, dd) : s.date, dateEnd: dd && s.dateEnd ? addDays(s.dateEnd, dd) : s.dateEnd,
   } : s));
   return { doc: { ...doc, sessions }, moved: ids.length - 1, minutes: dm, days: dd };
+}
+
+/**
+ * Меняет длину сессии за край: edge 'l' — начало, 'r' — конец; minutes — в шкале дня, days — в неделе и месяце.
+ * Короче 15 минут или одного дня не станет. Если сдвинулся конец, все, кто идёт следом, сдвигаются на столько же.
+ */
+export function resizeSession(doc, id, edge, { minutes = 0, days = 0 } = {}) {
+  const s = doc.sessions.find((x) => x.id === id);
+  if (!s) return { doc, minutes: 0, days: 0, moved: 0 };
+  let dm = Math.round(minutes / SNAP) * SNAP; let dd = Math.round(days);
+  const a = toMin(s.start); const b = toMin(s.end); const span = daysBetween(s.date, lastDay(s));
+  if (edge === 'r') { dm = Math.max(a + SNAP - b, Math.min(1440 - b, dm)); dd = Math.max(-span, dd); } else { dm = Math.min(b - SNAP - a, Math.max(-a, dm)); dd = Math.min(span, dd); }
+  if (!dm && !dd) return { doc, minutes: 0, days: 0, moved: 0 };
+  const next = { ...s };
+  if (edge === 'r') { next.end = fromMin(b + dm); const end = addDays(lastDay(s), dd); next.dateEnd = end > s.date ? end : ''; } else { next.start = fromMin(a + dm); next.date = addDays(s.date, dd); next.dateEnd = lastDay(s) > next.date ? lastDay(s) : ''; }
+  let out = { ...doc, sessions: doc.sessions.map((x) => (x.id === id ? next : x)) };
+  let moved = 0;
+  if (edge === 'r') {
+    out.sessions.filter((x) => x.follows === id).forEach((f) => { const r = moveSession(out, f.id, { minutes: dm, days: dd }); out = r.doc; if (r.minutes || r.days) moved += 1 + r.moved; });
+  }
+  return { doc: out, minutes: dm, days: dd, moved };
+}
+
+/** Жест на шкале: перенос ('move') или смена длины за край ('l', 'r'). */
+export const gesture = (doc, g) => (g.mode === 'move' ? moveSession(doc, g.id, g) : resizeSession(doc, g.id, g.mode, g));
+
+/** Какие сессии изменились между двумя документами (по датам, времени и исполнителю). */
+export function changedSessions(before, after) {
+  const old = new Map(before.sessions.map((s) => [s.id, s]));
+  return after.sessions.filter((s) => { const o = old.get(s.id); return o && (o.date !== s.date || o.dateEnd !== s.dateEnd || o.start !== s.start || o.end !== s.end || o.who !== s.who); });
 }
 
 /** Дни шкалы: неделя (пн–вс) или весь месяц даты. */

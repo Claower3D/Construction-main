@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalizeFactory, workSpan, performers, performerId, factorySessions, withFactory, weekLoad, factoryTiles, nextWork, factoryProgress,
+  normalizeFactory, workSpan, workMoves, performers, performerId, factorySessions, withFactory, weekLoad, factoryTiles, nextWork, factoryProgress,
   factorySections, recentFiles, fileSize, factoryDayItems, factoryTasks, factorySearch, projectClock, shortName, workWeek, sectionCards, factoryNotices,
 } from './factory.js';
-import { normalizeDoc, plannerRows } from './planner.js';
+import { normalizeDoc, plannerRows, moveSession, resizeSession, gesture, changedSessions } from './planner.js';
 
 const TODAY = '2026-12-19'; // суббота; неделя 14–20 декабря
 
@@ -72,9 +72,9 @@ test('factorySessions и withFactory: работы встают в планер,
   assert.equal(view.sessions.length, 9);
   const ses = factorySessions(F, TODAY);
   const w5 = ses.find((s) => s.id === 'fw:w5');
-  assert.deepEqual([w5.who, w5.date, w5.dateEnd, w5.state, w5.tone, w5.ro], ['fc:dhhi', '2026-12-01', TODAY, 'booked', 'late', true]);
+  assert.deepEqual([w5.who, w5.date, w5.dateEnd, w5.state, w5.tone, w5.ro], ['fc:dhhi', '2026-12-01', '2026-12-10', 'booked', 'late', true]); // на шкале — плановые даты
   assert.equal(ses.find((s) => s.id === 'fw:w4').state, 'pencilled');
-  // строки недели: у монтажников работа w2 идёт с понедельника (факт) по воскресенье
+  // строки недели: у монтажников работа w2 по плану с 12-го по воскресенье 20-го
   const { rows } = plannerRows(view, 'week', TODAY);
   const b2 = rows.find((r) => r.who === 'fb:b2');
   assert.equal(b2.items.length, 1);
@@ -170,4 +170,35 @@ test('sectionCards и уведомления по заводу', () => {
   assert.deepEqual(sectionCards(null, TODAY), []);
   assert.deepEqual(factoryNotices(F, TODAY).map((n) => [n.id, n.view, n.title]), [['f-late', 'tasks', 'Завод: просрочено работ — 1'], ['f-check', 'tasks', 'Завод: нужно уточнить — 1']]);
   assert.deepEqual(factoryNotices(normalizeFactory({ id: 'x' }), TODAY), []);
+});
+
+test('перенос и длина: работы завода двигаются вместе со связанными, свои сессии — тоже', () => {
+  const doc = normalizeDoc({
+    people: [{ id: 'p1', name: 'Аналитик' }],
+    sessions: [{ id: 's1', title: 'Приёмка ферм', who: 'p1', date: '2026-12-21', start: '10:00', end: '11:00', follows: 'fw:w2' }, { id: 's2', title: 'Чужая связь', who: 'p1', date: '2026-12-21', start: '12:00', end: '13:00', follows: 'нет' }],
+    workLinks: { 'fw:w4': 'fw:w2', 'fw:w6': 's1', 'fw:w3': 'fw:w3', 'x': 'fw:w2', 'fw:w1': 'пропал' },
+  });
+  assert.deepEqual(doc.workLinks, { 'fw:w4': 'fw:w2', 'fw:w6': 's1' });
+  assert.deepEqual(doc.sessions.map((s) => s.follows), ['fw:w2', '']);
+  const view = withFactory(doc, F, TODAY);
+  assert.equal(view.sessions.find((s) => s.id === 'fw:w4').follows, 'fw:w2');
+  // фермы на 2 дня позже: за ними кровля (w4), приёмка (s1) и лотки (w6, следом за приёмкой)
+  const moved = moveSession(view, 'fw:w2', { days: 2 });
+  assert.equal(moved.moved, 3);
+  assert.deepEqual(workMoves(F, moved.doc.sessions), [{ id: 'w2', start: '2026-12-14', end: '2026-12-22' }, { id: 'w4', start: '2026-12-24', end: '2027-01-01' }, { id: 'w6', start: '2026-12-23', end: '2026-12-29' }]);
+  assert.deepEqual(changedSessions(view, moved.doc).filter((s) => !s.ro).map((s) => [s.id, s.date]), [['s1', '2026-12-23']]);
+  // конец ферм на 3 дня дальше: начало на месте, связанные уезжают на 3 дня
+  const longer = resizeSession(view, 'fw:w2', 'r', { days: 3 });
+  assert.deepEqual([longer.days, longer.moved], [3, 3]);
+  assert.deepEqual(workMoves(F, longer.doc.sessions).map((m) => [m.id, m.start, m.end]), [['w2', '2026-12-12', '2026-12-23'], ['w4', '2026-12-25', '2027-01-02'], ['w6', '2026-12-24', '2026-12-30']]);
+  // начало позже конца не уедет; короче одного дня не станет
+  assert.deepEqual(workMoves(F, resizeSession(view, 'fw:w2', 'l', { days: 30 }).doc.sessions), [{ id: 'w2', start: '2026-12-20', end: '2026-12-20' }]);
+  assert.deepEqual(workMoves(F, resizeSession(view, 'fw:w2', 'r', { days: -30 }).doc.sessions).find((m) => m.id === 'w2'), { id: 'w2', start: '2026-12-12', end: '2026-12-12' });
+  // своя сессия по минутам: конец +30 мин, начало не раньше 15 минут до конца
+  const s = resizeSession(view, 's1', 'r', { minutes: 34 }).doc.sessions.find((x) => x.id === 's1');
+  assert.deepEqual([s.start, s.end], ['10:00', '11:30']);
+  assert.equal(resizeSession(view, 's1', 'l', { minutes: 500 }).doc.sessions.find((x) => x.id === 's1').start, '10:45');
+  assert.equal(gesture(view, { id: 's1', mode: 'l', minutes: -60 }).doc.sessions.find((x) => x.id === 's1').start, '09:00');
+  assert.equal(gesture(view, { id: 's1', mode: 'move', days: 1 }).days, 1);
+  assert.deepEqual(resizeSession(view, 'нет', 'r', { days: 1 }).days, 0);
 });

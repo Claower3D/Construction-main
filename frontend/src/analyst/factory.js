@@ -33,7 +33,7 @@ export function normalizeFactory(raw) {
   const restDay = Number.isInteger(raw.restDay) && raw.restDay >= 0 && raw.restDay <= 6 ? raw.restDay : 0;
   return {
     id: str(raw.id), name: str(raw.name) || 'Завод', address: str(raw.address), startDate: isoOf(raw.startDate), endDate: isoOf(raw.endDate), budget: num(raw.budget), restDay,
-    staff: num(raw.staff), machines: num(raw.machines), companies, brigades, works, files, filesAll: Math.max(files.length, num(raw.filesAll)),
+    version: num(raw.version), staff: num(raw.staff), machines: num(raw.machines), companies, brigades, works, files, filesAll: Math.max(files.length, num(raw.filesAll)),
   };
 }
 
@@ -80,19 +80,31 @@ export function performers(f) {
 
 const STATE_BY_TONE = { done: 'done', now: 'booked', late: 'booked', plan: 'pencilled', hold: 'pencilled' };
 
-/** Работы завода как сессии планера (только чтение): полоса на все дни работы. */
-export function factorySessions(f, today) {
+/**
+ * Работы завода как сессии планера: полоса на плановые дни работы (их и двигают на шкале).
+ * links — связи «идёт следом» из документа кабинета ({ 'fw:работа': 'за кем' }).
+ */
+export function factorySessions(f, today, links = {}) {
   if (!f) return [];
+  const ids = new Set(f.works.map((w) => `fw:${w.id}`));
   return f.works.map((w) => {
     const sp = workSpan(w, today);
-    return { id: `fw:${w.id}`, title: w.title, who: performerId(w), date: sp.from, dateEnd: sp.to > sp.from ? sp.to : '', start: '08:00', end: '19:00', kind: 'work', state: STATE_BY_TONE[sp.tone], follows: '', dealId: '', note: w.place, ro: true, tone: sp.tone, work: w };
+    const to = links[`fw:${w.id}`] || '';
+    return { id: `fw:${w.id}`, title: w.title, who: performerId(w), date: w.start, dateEnd: w.end > w.start ? w.end : '', start: '08:00', end: '19:00', kind: 'work', state: STATE_BY_TONE[sp.tone], follows: to && (!to.startsWith('fw:') || ids.has(to)) ? to : '', dealId: '', note: w.place, ro: true, tone: sp.tone, work: w };
   });
+}
+
+/** Новые плановые даты работ завода после жеста на шкале: [{ id, start, end }] — только те, что изменились. */
+export function workMoves(f, sessions) {
+  if (!f) return [];
+  const byId = new Map(f.works.map((w) => [`fw:${w.id}`, w]));
+  return sessions.filter((s) => byId.has(s.id)).map((s) => ({ id: byId.get(s.id).id, start: s.date, end: s.dateEnd || s.date })).filter((m) => { const w = byId.get(`fw:${m.id}`); return w.start !== m.start || w.end !== m.end; });
 }
 
 /** Документ кабинета для показа: свои люди и сессии плюс исполнители и работы завода. Сам документ не меняется. */
 export function withFactory(doc, f, today) {
   if (!f) return doc;
-  return { ...doc, people: [...doc.people, ...performers(f)], sessions: [...doc.sessions, ...factorySessions(f, today)] };
+  return { ...doc, people: [...doc.people, ...performers(f)], sessions: [...doc.sessions, ...factorySessions(f, today, doc.workLinks)] };
 }
 
 /** Рабочие дни недели, в которую попадает today (без выходного дня проекта). */

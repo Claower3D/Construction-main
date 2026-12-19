@@ -25,7 +25,7 @@ test('документ: битые записи отбрасываются, сс
   assert.deepEqual(d.sessions.map((s) => [s.id, s.who, s.follows, s.kind, s.dateEnd]), [['a', 'p1', '', 'work', ''], ['c', '', '', 'work', '']]);
   assert.deepEqual(d.tasks, [{ id: 't1', title: 'Смета', project: '', who: '', due: '', col: 'todo', urgent: false }]);
   assert.deepEqual(d.events, [{ id: 'e1', title: 'Планёрка', date: '2026-12-17', time: '' }]);
-  assert.deepEqual(normalizeDoc('мусор'), { v: 1, people: [], sessions: [], tasks: [], events: [] });
+  assert.deepEqual(normalizeDoc('мусор'), { v: 1, people: [], sessions: [], tasks: [], events: [], workLinks: {} });
 });
 
 test('проверка сессии перед сохранением', () => {

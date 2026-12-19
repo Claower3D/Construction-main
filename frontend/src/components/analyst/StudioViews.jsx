@@ -338,7 +338,7 @@ function Ring({ value }) {
 
 const WORK_STATE = { done: 'сделана', progress: 'идёт', plan: 'по плану', hold: 'приостановлена' };
 
-function ObjectDrawer({ card, onClose, onOpen, onOpenWork, today }) {
+export function ObjectDrawer({ card, onClose, onOpen, onOpenWork, today }) {
   const stage = card.kind === 'deal' ? STAGES[card.stage] : null;
   return (
     <div className="st-drawer-wrap" onClick={onClose} role="presentation">
