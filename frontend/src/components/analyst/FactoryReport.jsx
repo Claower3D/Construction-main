@@ -25,13 +25,13 @@ export default function FactoryReport({ factory, today }) {
       <div className="st-split fr-split">
         <section className="st-card fr-chart" data-testid="fr-total">
           <div className="st-card-head"><div><h3>Сделано работ</h3><p>накопленный итог по неделям · пунктир — сколько должно быть по плану</p></div></div>
-          <TrendChart labels={r.starts.map((d) => dayMonth(d))} now={weeks - 1} height={240}
+          <TrendChart labels={r.starts.map((d) => dayMonth(d))} now={weeks - 1} height={250} gap
             note={r.gap > 0 ? `отставание от плана: ${r.gap}` : r.gap < 0 ? `опережение плана: ${-r.gap}` : 'идём по плану'}
             series={[{ name: 'Сделано', values: r.factTotal, color: 'var(--ch-1)', area: true }, { name: 'По плану', values: r.planTotal, color: 'var(--st-ink-3)', dashed: true }]} />
         </section>
         <section className="st-card fr-chart" data-testid="fr-weeks">
           <div className="st-card-head"><div><h3>По неделям</h3><p>сколько работ закрыли за неделю · наведите на столбец</p></div></div>
-          <ColumnChart labels={r.starts.map((d) => String(Number(d.slice(8, 10))))} highlight={weeks - 1} height={240}
+          <ColumnChart labels={r.starts.map((d) => String(Number(d.slice(8, 10))))} highlight={weeks - 1} height={250}
             series={[{ name: 'Закрыто', values: r.fact, color: 'var(--ch-3)' }]} marks={{ name: 'План недели', values: r.plan }} />
         </section>
       </div>

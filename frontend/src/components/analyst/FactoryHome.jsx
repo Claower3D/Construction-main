@@ -80,8 +80,8 @@ function ProgressCard({ factory, today }) {
         ))}
       </ul>
       {n > 1 && (
-        <div className="fh-chart">
-          <TrendChart labels={p.chart.labels.map((d) => `неделя с ${dayMonth(d)}`)} now={p.chart.now} height={120} compact
+        <div className="fh-trend">
+          <TrendChart labels={p.chart.labels.map((d) => `неделя с ${dayMonth(d)}`)} now={p.chart.now} height={150} compact gap
             label={`По плану к этой неделе закрыто ${planNow ?? '—'} работ, по факту ${factNow ?? '—'}`}
             note={gap > 0 ? `отставание: ${gap}` : gap < 0 ? `опережение: ${-gap}` : 'идём по плану'}
             series={[{ name: 'Факт', values: p.chart.fact, color: 'var(--ch-1)', area: true }, { name: 'План', values: p.chart.plan, color: 'var(--st-ink-3)', dashed: true }]} />
