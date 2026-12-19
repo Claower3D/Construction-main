@@ -7,6 +7,8 @@ import { StudioTop, Overview, Board, Objects, ReportsHead, VIEWS } from './analy
 import Planner, { SessionEditor, blankSession } from './analyst/Planner';
 import { CalendarView, TasksView, TeamView, QuickForm, CommandPalette, TopMenus } from './analyst/StudioMore';
 import useStudioDoc from './analyst/useStudioDoc';
+import { FactoryOverview, WorkDrawer } from './analyst/FactoryHome';
+import { normalizeFactory, factoryTasks, factoryNotices, sectionCards } from '../analyst/factory';
 import { notices as studioNotices, taskStats } from '../analyst/planner';
 import { isScheduleWork, isLost } from '../analyst/studio';
 import { toCsv } from '../analyst/studio';
@@ -166,12 +168,15 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   const setToast = useCallback((text, undo = false) => setToastRaw(text ? { text, undo } : null), []);
   const [view, setView] = useState(initialSection ? (VIEW_BY_ITEM[initialSection] || 'reports') : 'home');
   const [events, setEvents] = useState([]);
+  const [factory, setFactory] = useState(null); // завод из модуля «Строительство» — только для показа
+  const [openWork, setOpenWork] = useState(null);
   const [query, setQuery] = useState('');
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch { return 'dark'; } });
   const studio = useStudioDoc(setToast);
   const [form, setForm] = useState(null); // { kind: 'session' | 'task' | 'event' | 'person', value }
   const [palette, setPalette] = useState(false);
   const [focusDate, setFocusDate] = useState('');
+  const [plannerWeek, setPlannerWeek] = useState(''); // «Показать в планере» из карточки работы: неделя этой даты
   const [nowMin, setNowMin] = useState(localNowMin);
   useEffect(() => { const t = setInterval(() => setNowMin(localNowMin()), 30000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -191,6 +196,8 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
       setData(await res.json());
       // события CRM — для недели, доски и объектов; без них цифры обзора всё равно показываются
       fetch('/api/v1/crm/events', { headers: authHeaders() }).then((r) => (r.ok ? r.json() : null)).then((b) => { if (b && Array.isArray(b.items)) setEvents(b.items); }).catch(() => {});
+      // завод: без него кабинет работает как раньше — на заявках
+      fetch('/api/v1/analytics/factory', { headers: authHeaders() }).then((r) => (r.ok ? r.json() : null)).then((b) => setFactory(normalizeFactory(b))).catch(() => {});
     } catch (e) {
       setError(e.message || 'Не удалось загрузить данные');
     } finally {
@@ -225,7 +232,10 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   };
   const crmDeals = useMemo(() => events.filter((e) => !isScheduleWork(e) && !isLost(e)), [events]);
   const today0 = data?.today || localToday();
-  const bell = useMemo(() => studioNotices(studio.doc, events, today0, nowMin), [studio.doc, events, today0, nowMin]);
+  const bell = useMemo(() => [...studioNotices(studio.doc, events, today0, nowMin), ...factoryNotices(factory, today0)], [studio.doc, events, today0, nowMin, factory]);
+  const workTasks = useMemo(() => factoryTasks(factory, today0), [factory, today0]);
+  const sections = useMemo(() => sectionCards(factory, today0), [factory, today0]);
+  const openSession = (s) => { setFocusDate(s.date <= today0 && (s.dateEnd || s.date) >= today0 ? today0 : s.date); setView('planner'); setForm({ kind: 'session', value: s }); };
   const openNew = (kind, extra = {}) => setForm({
     kind,
     value: kind === 'session' ? { ...blankSession(today0), ...extra }
@@ -250,6 +260,7 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
     setPalette(false);
     if (it.type === 'page') setView(it.id);
     else if (it.type === 'deal') setOpenDeal(it.raw);
+    else if (it.type === 'work') setOpenWork(it.work);
     else if (it.type === 'session') { const s = studio.doc.sessions.find((x) => x.id === it.id); if (s) { setFocusDate(s.date); setView('planner'); setForm({ kind: 'session', value: s }); } }
     else if (it.type === 'task') { const t = studio.doc.tasks.find((x) => x.id === it.id); if (t) { setView('tasks'); setForm({ kind: 'task', value: t }); } }
     else if (it.type === 'person') setView('team');
@@ -544,27 +555,30 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
   const today = data?.today || localToday();
   return (
     <div className={`an-page st${hideHeader ? ' an-page--embedded' : ''}`} data-theme={theme}>
-      <StudioTop view={view} setView={setView} waiting={data?.closeouts.stages.analyst || 0} openTasks={taskStats(studio.doc, today).open} query={query} setQuery={setQuery} theme={theme} toggleTheme={toggleTheme}
+      <StudioTop view={view} setView={(v) => { setFocusDate(''); setPlannerWeek(''); setView(v); }} waiting={data?.closeouts.stages.analyst || 0} openTasks={taskStats(studio.doc, today).open} query={query} setQuery={setQuery} theme={theme} toggleTheme={toggleTheme}
         onRefresh={() => { load(); studio.reload(); }} loading={loading} user={user} onBack={onBack} onLogout={onLogout} embedded={hideHeader} onPalette={() => setPalette(true)}
         menus={<TopMenus notices={bell} onNew={openNew} onNotice={(n) => setView(n.view)} />} />
       {studio.status === 'local' && <p className="an-warnline">Сервер планера недоступен: расписание, задачи и команда пока хранятся только в этом браузере.</p>}
 
       {data?.errors?.length ? <p className="an-warnline">Не прочитались: {data.errors.join(', ')}. Остальные цифры верны.</p> : null}
 
-      {(!data || view === 'reports') ? null : view === 'home' ? (
+      {(!data || view === 'reports') ? null : view === 'home' ? (factory ? (
+        <FactoryOverview factory={factory} data={data} events={events} doc={studio.doc} today={today} onOpenWork={setOpenWork} onOpenSession={openSession} onNewSession={() => openNew('session')} go={go} />
+      ) : (
         <Overview data={data} events={events} today={today} onOpen={setOpenDeal} go={go} />
+      )
       ) : view === 'board' ? (
         <Board events={events} query={query} onOpen={setOpenDeal} onMove={moveOnBoard} />
       ) : view === 'planner' ? (
-        <Planner doc={studio.doc} apply={studio.apply} today={today} nowMin={nowMin} deals={crmDeals} onOpenDeal={setOpenDeal} notify={setToast} go={go} brigades={data.brigades.crm} focusDate={focusDate} />
+        <Planner doc={studio.doc} apply={studio.apply} today={today} nowMin={nowMin} deals={crmDeals} onOpenDeal={setOpenDeal} notify={setToast} go={go} brigades={data.brigades.crm} focusDate={focusDate} focusWeek={plannerWeek} factory={factory} onOpenWork={setOpenWork} />
       ) : view === 'calendar' ? (
-        <CalendarView doc={studio.doc} deals={events} today={today} apply={studio.apply} notify={setToast} onOpenDeal={setOpenDeal} onDay={(d) => { setFocusDate(d); setView('planner'); }} onNewEvent={(d) => openNew('event', { date: d })} />
+        <CalendarView doc={studio.doc} deals={events} today={today} apply={studio.apply} notify={setToast} onOpenDeal={setOpenDeal} onDay={(d) => { setFocusDate(d); setView('planner'); }} onNewEvent={(d) => openNew('event', { date: d })} factory={factory} onOpenWork={setOpenWork} />
       ) : view === 'tasks' ? (
-        <TasksView doc={studio.doc} apply={studio.apply} today={today} query={query} notify={setToast} onNewTask={(col) => openNew('task', { col })} onEditTask={(t) => setForm({ kind: 'task', value: t })} />
+        <TasksView doc={studio.doc} apply={studio.apply} today={today} query={query} notify={setToast} onNewTask={(col) => openNew('task', { col })} onEditTask={(t) => setForm({ kind: 'task', value: t })} extra={workTasks} factory={factory} onOpenWork={setOpenWork} />
       ) : view === 'team' ? (
-        <TeamView doc={studio.doc} apply={studio.apply} today={today} notify={setToast} brigades={data.brigades.crm} onNewPerson={() => openNew('person')} />
+        <TeamView doc={studio.doc} apply={studio.apply} today={today} notify={setToast} brigades={data.brigades.crm} onNewPerson={() => openNew('person')} factory={factory} />
       ) : (
-        <Objects events={events} vipObjects={data.brigades.objects} today={today} query={query} onOpen={setOpenDeal} />
+        <Objects events={events} vipObjects={data.brigades.objects} today={today} query={query} onOpen={setOpenDeal} sections={sections} onOpenWork={setOpenWork} />
       )}
 
       {data && view === 'reports' && (
@@ -582,7 +596,10 @@ export default function AnalystDashboardPage({ onBack, hideHeader = false, initi
       {form && form.kind !== 'session' && (
         <QuickForm kind={form.kind} value={form.value} doc={studio.doc} deals={crmDeals} onSave={(v) => saveForm(form.kind, v)} onDelete={(v) => deleteForm(form.kind, v)} onClose={() => setForm(null)} />
       )}
-      {palette && <CommandPalette pages={VIEWS} deals={crmDeals} doc={studio.doc} onPick={pickPalette} onClose={() => setPalette(false)} />}
+      {palette && <CommandPalette pages={VIEWS} deals={crmDeals} doc={studio.doc} factory={factory} onPick={pickPalette} onClose={() => setPalette(false)} />}
+      {openWork && factory && (
+        <WorkDrawer factory={factory} work={openWork} today={today} onClose={() => setOpenWork(null)} onPlanner={(d) => { setOpenWork(null); setFocusDate(''); setPlannerWeek(d); setView('planner'); }} />
+      )}
       {toast && (
         <div className="an-toast" role="status">
           <span>{toast.text}</span>

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Ico } from './StudioViews';
 import { weekDays } from '../../analyst/studio';
 import { TASK_COLS, newId, monthGrid, dayItems, moveTask, taskStats, bookedHours, sessionsOn, stepDate, paletteItems } from '../../analyst/planner';
+import { factoryDayItems, factorySearch, performers, weekLoad } from '../../analyst/factory';
 
 const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -11,14 +12,14 @@ const dayMonth = (iso) => (iso ? `${Number(iso.slice(8, 10))} ${MONTHS[Number(is
 const initials = (name) => String(name || '').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '—';
 
 /* ── Календарь ── */
-export function CalendarView({ doc, deals, today, onDay, onOpenDeal, onNewEvent, apply, notify }) {
+export function CalendarView({ doc, deals, today, onDay, onOpenDeal, onNewEvent, apply, notify, factory, onOpenWork }) {
   const [date, setDate] = useState(today);
   const grid = useMemo(() => monthGrid(date), [date]);
   const removeEvent = (e) => { apply((prev) => ({ ...prev, events: prev.events.filter((x) => x.id !== e.id) })); notify(`Событие «${e.title}» удалено`, true); };
   return (
     <div className="st-view" data-testid="st-calendar">
       <div className="st-title st-title--row">
-        <div><h1>Календарь</h1><p>Сессии планера, события и сроки заявок. Щёлкните по дню — откроется его планер.</p></div>
+        <div><h1>Календарь</h1><p>Сессии планера, события, сроки заявок{factory ? ' и работы завода: когда начинаются и когда срок' : ''}. Щёлкните по дню — откроется его планер.</p></div>
         <div className="st-toolbar-right">
           <div className="pl-strip">
             <button type="button" className="st-round" onClick={() => setDate(stepDate('month', date, -1))} aria-label="Предыдущий месяц"><Ico name="left" /></button>
@@ -32,37 +33,46 @@ export function CalendarView({ doc, deals, today, onDay, onOpenDeal, onNewEvent,
         <div className="cal-head">{DOW.map((d) => <span key={d}>{d}</span>)}</div>
         <div className="cal-grid">
           {grid.map((c) => {
-            const items = dayItems(doc, deals, c.date);
+            const items = [...dayItems(doc, deals, c.date), ...factoryDayItems(factory, c.date, today)];
             return (
               <div key={c.date} className={`cal-cell${c.inMonth ? '' : ' is-out'}${c.date === today ? ' is-today' : ''}`} data-date={c.date}>
                 <button type="button" className="cal-num" onClick={() => onDay(c.date)} aria-label={`Открыть планер на ${dayMonth(c.date)}`}>{Number(c.date.slice(8, 10))}</button>
-                {items.slice(0, 3).map((it) => (
+                {items.slice(0, 3).map((it) => (it.type === 'work' ? (
+                  <button key={`${it.type}${it.id}`} type="button" className={`cal-chip cal-chip--work is-${it.mark} is-${it.tone}`} title={`Работа завода: ${it.mark === 'start' ? 'начало' : it.mark === 'due' ? 'срок' : 'один день'}`} onClick={() => onOpenWork(it.work)} data-testid="cal-work">
+                    <em>{it.mark === 'start' ? 'старт' : it.mark === 'due' ? 'срок' : 'день'}</em><span>{it.title}</span>
+                  </button>
+                ) : (
                   <button key={`${it.type}${it.id}`} type="button" className={`cal-chip cal-chip--${it.type}${it.state ? ` is-${it.state}` : ''}`} title={it.type === 'event' ? 'Событие: щёлкните, чтобы удалить' : it.type === 'deal' ? 'Срок заявки' : 'Сессия планера'}
                     onClick={() => (it.type === 'deal' ? onOpenDeal(it.raw) : it.type === 'event' ? removeEvent(it) : onDay(c.date))}>
                     {it.time && <em>{it.time}</em>}<span>{it.title}</span>
                   </button>
-                ))}
+                )))}
                 {items.length > 3 && <button type="button" className="cal-more" onClick={() => onDay(c.date)}>ещё {items.length - 3}</button>}
               </div>
             );
           })}
         </div>
-        <div className="st-legend"><span className="booked">Сессия</span><span className="cal-l-event">Событие</span><span className="cal-l-deal">Срок заявки</span></div>
+        <div className="st-legend"><span className="booked">Сессия</span><span className="cal-l-event">Событие</span><span className="cal-l-deal">Срок заявки</span>{factory && <span className="cal-l-work">Работа завода</span>}</div>
       </section>
     </div>
   );
 }
 
 /* ── Задачи ── */
-export function TasksView({ doc, apply, today, query, notify, onNewTask, onEditTask }) {
+export function TasksView({ doc, apply, today, query, notify, onNewTask, onEditTask, extra = [], factory, onOpenWork }) {
   const [mode, setMode] = useState('board');
   const [who, setWho] = useState('');
+  const [src, setSrc] = useState('all'); // all | own | factory
+  const crew = useMemo(() => new Map(performers(factory).map((p) => [p.id, p])), [factory]);
   const [drag, setDrag] = useState('');
   const [over, setOver] = useState('');
   const q = String(query || '').trim().toLowerCase();
-  const tasks = doc.tasks.filter((t) => (!who || t.who === who) && (!q || [t.title, t.project].some((v) => String(v).toLowerCase().includes(q))));
+  const match = (t) => (!who || t.who === who) && (!q || [t.title, t.project].some((v) => String(v).toLowerCase().includes(q)));
+  // работы завода стоят на доске рядом со своими задачами, но не двигаются: их состояние меняют в графике завода
+  const tasks = [...(src === 'factory' ? [] : doc.tasks.filter(match)), ...(src === 'own' ? [] : extra.filter(match))];
   const st = taskStats(doc, today);
-  const person = (id) => doc.people.find((p) => p.id === id);
+  const openWorks = extra.filter((t) => t.col !== 'done').length;
+  const person = (id) => doc.people.find((p) => p.id === id) || crew.get(id);
   const drop = (col, beforeId = '') => {
     setOver('');
     const t = doc.tasks.find((x) => x.id === drag);
@@ -71,7 +81,13 @@ export function TasksView({ doc, apply, today, query, notify, onNewTask, onEditT
     apply((prev) => moveTask(prev, t.id, col, beforeId));
     if (t.col !== col) notify(`${t.title} → ${TASK_COLS.find((c) => c.id === col).title}`, true);
   };
-  const card = (t) => (
+  const card = (t) => (t.ro ? (
+    <article key={t.id} className={`st-task is-ro${t.urgent ? ' is-late' : ''}`} data-task={t.id} onClick={() => onOpenWork(t.work)} onKeyDown={(e) => { if (e.key === 'Enter') onOpenWork(t.work); }} tabIndex={0} role="button" aria-label={`Работа завода: ${t.title}`} data-testid="task-work">
+      <span className="st-task-top"><em>{t.project}</em><i className={`st-tag${t.work.check && t.col !== 'done' ? '' : ' st-tag--plain'}`}>{t.work.check && t.col !== 'done' ? 'уточнить' : 'завод'}</i></span>
+      <strong>{t.title}</strong>
+      <span className="st-task-foot"><span>{person(t.who) ? <><i className="st-avatar">{initials(person(t.who).name)}</i> {person(t.who).name}</> : ''}</span><span>{t.col === 'done' ? `сдано ${dayMonth(t.work.factEnd || t.due)}` : t.urgent ? `срок прошёл ${dayMonth(t.due)}` : `до ${dayMonth(t.due)}`}</span></span>
+    </article>
+  ) : (
     <article key={t.id} className={`st-task${t.col !== 'done' && t.due && t.due < today ? ' is-late' : ''}`} draggable data-task={t.id}
       onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); setDrag(t.id); }} onDragEnd={() => { setDrag(''); setOver(''); }}
       onDragOver={(e) => { if (drag && drag !== t.id) { e.preventDefault(); e.stopPropagation(); setOver(t.col); } }} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); drop(t.col, t.id); }}
@@ -80,17 +96,24 @@ export function TasksView({ doc, apply, today, query, notify, onNewTask, onEditT
       <strong>{t.title}</strong>
       <span className="st-task-foot"><span>{person(t.who) ? <><i className="st-avatar">{initials(person(t.who).name)}</i> {person(t.who).name}</> : 'никому'}</span><span>{t.due ? (t.col !== 'done' && t.due < today ? `срок прошёл ${dayMonth(t.due)}` : `до ${dayMonth(t.due)}`) : ''}</span></span>
     </article>
-  );
+  ));
   return (
     <div className="st-view" data-testid="st-tasks">
       <div className="st-title st-title--row">
-        <div><h1>Задачи</h1><p>{st.open} открыто · {st.review} на проверке · {st.late ? <b>{st.late} просрочено</b> : 'просроченных нет'}</p></div>
+        <div><h1>Задачи</h1><p>{st.open} открыто · {st.review} на проверке · {st.late ? <b>{st.late} просрочено</b> : 'просроченных нет'}{extra.length > 0 ? ` · работ завода в работе: ${openWorks}` : ''}</p></div>
         <button type="button" className="st-pill" onClick={() => onNewTask('todo')} data-testid="task-new"><b aria-hidden="true">+</b> Задача</button>
       </div>
       <div className="st-toolbar">
-        <label className="st-select">Чьи
-          <select value={who} onChange={(e) => setWho(e.target.value)}><option value="">все</option>{doc.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        </label>
+        <div className="st-toolbar-right">
+          <label className="st-select">Чьи
+            <select value={who} onChange={(e) => setWho(e.target.value)}><option value="">все</option>{[...doc.people, ...crew.values()].map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          </label>
+          {extra.length > 0 && (
+            <div className="st-chips" role="group" aria-label="Что показывать">
+              {[['all', 'Всё'], ['own', 'Свои задачи'], ['factory', 'Завод']].map(([id, label]) => <button key={id} type="button" className={src === id ? 'is-on' : ''} aria-pressed={src === id} onClick={() => setSrc(id)} data-testid={`task-src-${id}`}>{label}</button>)}
+            </div>
+          )}
+        </div>
         <div className="st-seg" role="tablist" aria-label="Вид задач">
           <button type="button" role="tab" aria-selected={mode === 'board'} className={mode === 'board' ? 'is-on' : ''} onClick={() => setMode('board')}>Доска</button>
           <button type="button" role="tab" aria-selected={mode === 'list'} className={mode === 'list' ? 'is-on' : ''} onClick={() => setMode('list')} data-testid="task-list">Список</button>
@@ -116,7 +139,7 @@ export function TasksView({ doc, apply, today, query, notify, onNewTask, onEditT
             <ul className="st-rows st-rows--tasks">
               {tasks.map((t) => (
                 <li key={t.id}>
-                  <button type="button" className="st-rows-name" onClick={() => onEditTask(t)}><b>{t.title}</b><em>{[t.project, person(t.who)?.name].filter(Boolean).join(' · ') || 'без объекта и исполнителя'}</em></button>
+                  <button type="button" className="st-rows-name" onClick={() => (t.ro ? onOpenWork(t.work) : onEditTask(t))}><b>{t.title}</b><em>{[t.project, person(t.who)?.name].filter(Boolean).join(' · ') || 'без объекта и исполнителя'}</em></button>
                   <span className="st-chip">{TASK_COLS.find((c) => c.id === t.col).title}</span>
                   <span className="st-rows-num">{t.urgent ? 'срочно' : ''}</span>
                   <span className={`st-rows-due${t.col !== 'done' && t.due && t.due < today ? ' late' : ''}`}>{t.due ? dayMonth(t.due) : 'без срока'}</span>
@@ -131,8 +154,10 @@ export function TasksView({ doc, apply, today, query, notify, onNewTask, onEditT
 }
 
 /* ── Команда ── */
-export function TeamView({ doc, apply, today, notify, onNewPerson, brigades }) {
+export function TeamView({ doc, apply, today, notify, onNewPerson, brigades, factory }) {
   const week = useMemo(() => weekDays(today), [today]);
+  const crew = useMemo(() => performers(factory), [factory]);
+  const load = useMemo(() => new Map(weekLoad(factory, today).map((p) => [p.id, p])), [factory, today]);
   const [ask, setAsk] = useState('');
   const remove = (p) => {
     apply((prev) => ({ ...prev, people: prev.people.filter((x) => x.id !== p.id) }));
@@ -147,13 +172,13 @@ export function TeamView({ doc, apply, today, notify, onNewPerson, brigades }) {
   return (
     <div className="st-view" data-testid="st-team">
       <div className="st-title st-title--row">
-        <div><h1>Команда</h1><p>{doc.people.length} в команде · загрузка за эту неделю, из расчёта 40 часов</p></div>
+        <div><h1>Команда</h1><p>{doc.people.length} в команде{crew.length ? ` · исполнителей завода: ${crew.length}` : ''} · загрузка за эту неделю</p></div>
         <div className="st-toolbar-right">
           {missing.length > 0 && <button type="button" className="st-pill st-pill--soft" onClick={addBrigades}>Бригады из каталога: {missing.length}</button>}
           <button type="button" className="st-pill" onClick={onNewPerson} data-testid="team-new"><b aria-hidden="true">+</b> Человек</button>
         </div>
       </div>
-      {doc.people.length === 0 ? <p className="st-empty st-card">В команде пока никого. Добавьте людей и бригады — по ним строится планер.</p> : (
+      {doc.people.length === 0 && crew.length === 0 ? <p className="st-empty st-card">В команде пока никого. Добавьте людей и бригады — по ним строится планер.</p> : (
         <div className="st-objects">
           {doc.people.map((p) => {
             const h = bookedHours(doc, p.id, week);
@@ -168,6 +193,18 @@ export function TeamView({ doc, apply, today, notify, onNewPerson, brigades }) {
                 <span className="st-person-head"><i className="st-avatar st-avatar--me">{initials(p.name)}</i><span><strong>{p.name}</strong><em>{p.role || 'роль не указана'}</em></span></span>
                 <span className="st-object-bar"><span><em>Занято на неделе</em><b>{String(h).replace('.', ',')} ч из 40</b></span><span className={`st-progressbar${h > 40 ? ' late' : ''}`}><i style={{ width: `${Math.min(100, Math.round((h / 40) * 100))}%` }} /></span></span>
                 <span className="st-object-foot"><span>сегодня сессий: {todayN}</span><span>задач: {tasks}</span></span>
+              </div>
+            );
+          })}
+          {crew.map((p) => {
+            const l = load.get(p.id) || { busy: 0, capacity: 0, works: 0 };
+            return (
+              <div key={p.id} className="st-object st-person" data-testid="team-crew">
+                <span className="st-object-top"><em>Завод · {p.kind === 'brigade' ? 'бригада' : 'компания'}</em><i className="st-tag st-tag--plain">из графика завода</i></span>
+                <span className="st-person-head"><i className="st-avatar st-avatar--me" style={p.color ? { background: p.color, color: '#10131a' } : undefined}>{initials(p.name.replace(/^(ТОО|ИП|АО)\s+/i, ''))}</i><span><strong>{p.name}</strong><em>{p.role}</em></span></span>
+                <span className="st-object-bar"><span><em>Занято на неделе</em><b>{l.busy} из {l.capacity} дн.</b></span><span className="st-progressbar"><i style={{ width: `${l.capacity ? Math.round((l.busy / l.capacity) * 100) : 0}%` }} /></span></span>
+                {(p.members.length > 0 || p.equipment.length > 0) && <p className="st-person-list">{[...p.members, ...p.equipment].join(' · ')}</p>}
+                <span className="st-object-foot"><span>работ на этой неделе: {l.works}</span><span /></span>
               </div>
             );
           })}
@@ -234,10 +271,16 @@ export function QuickForm({ kind, value, doc, deals, onSave, onDelete, onClose }
 }
 
 /* ── Поиск по Ctrl+K ── */
-export function CommandPalette({ pages, deals, doc, onPick, onClose }) {
+export function CommandPalette({ pages, deals, doc, factory, onPick, onClose }) {
   const [q, setQ] = useState('');
   const [at, setAt] = useState(0);
-  const groups = useMemo(() => paletteItems(q, { pages, deals, doc }), [q, pages, deals, doc]);
+  const groups = useMemo(() => {
+    const base = paletteItems(q, { pages, deals, doc });
+    const works = factorySearch(factory, q);
+    if (!works.length) return base;
+    const at = base.findIndex((g) => g.title === 'Перейти');
+    return [...base.slice(0, at < 0 ? base.length : at), { title: 'Работы завода', items: works }, ...(at < 0 ? [] : base.slice(at))];
+  }, [q, pages, deals, doc, factory]);
   const flat = groups.flatMap((g) => g.items);
   const listRef = useRef(null);
   useEffect(() => { setAt(0); }, [q]);
@@ -252,7 +295,7 @@ export function CommandPalette({ pages, deals, doc, onPick, onClose }) {
   return (
     <div className="st-palette-wrap" onClick={onClose} role="presentation">
       <div className="st-palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Поиск" data-testid="st-palette">
-        <label className="st-palette-in"><Ico name="search" size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={key} placeholder="Заявки, сессии, задачи, люди, разделы…" autoFocus aria-label="Что найти" /><kbd>esc</kbd></label>
+        <label className="st-palette-in"><Ico name="search" size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={key} placeholder="Заявки, работы завода, сессии, задачи, люди…" autoFocus aria-label="Что найти" /><kbd>esc</kbd></label>
         <div className="st-palette-list" ref={listRef}>
           {groups.length === 0 && <p className="st-empty">Ничего не нашлось.</p>}
           {groups.map((g) => (
@@ -260,7 +303,7 @@ export function CommandPalette({ pages, deals, doc, onPick, onClose }) {
               <span className="st-over">{g.title}</span>
               {g.items.map((it) => { n += 1; const i = n; return (
                 <button key={`${it.type}${it.id}`} type="button" className={i === at ? 'is-at' : ''} onMouseEnter={() => setAt(i)} onClick={() => onPick(it)}>
-                  <i><Ico name={it.type === 'page' ? 'grid' : it.type === 'deal' ? 'folder' : it.type === 'task' ? 'check' : it.type === 'person' ? 'user' : 'clock'} /></i>
+                  <i><Ico name={it.type === 'page' ? 'grid' : it.type === 'deal' ? 'folder' : it.type === 'task' ? 'check' : it.type === 'person' ? 'user' : it.type === 'work' ? 'flag' : 'clock'} /></i>
                   <span><b>{it.title}</b><em>{it.sub}</em></span><Ico name="right" />
                 </button>
               ); })}
@@ -287,7 +330,7 @@ export function TopMenus({ notices, onNew, onNotice }) {
   return (
     <span className="st-menus" ref={ref}>
       <button type="button" className="st-round st-bell" onClick={() => setOpen(open === 'bell' ? '' : 'bell')} aria-label={`Уведомления: ${notices.length}`} aria-expanded={open === 'bell'} data-testid="st-bell"><Ico name="bell" />{notices.length > 0 && <b>{notices.length}</b>}</button>
-      <button type="button" className="st-pill" onClick={() => setOpen(open === 'new' ? '' : 'new')} aria-expanded={open === 'new'} data-testid="st-new"><b aria-hidden="true">+</b> Новое</button>
+      <button type="button" className="st-pill" onClick={() => setOpen(open === 'new' ? '' : 'new')} aria-expanded={open === 'new'} data-testid="st-new" aria-label="Новое" title="Новое: сессия, задача, событие, человек"><b aria-hidden="true">+</b><span className="st-new-label"> Новое</span></button>
       {open === 'bell' && (
         <div className="st-pop" role="menu" data-testid="st-bell-pop">
           <span className="st-over">Уведомления</span>

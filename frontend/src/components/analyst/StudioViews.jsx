@@ -7,22 +7,22 @@ import {
 } from '../../analyst/studio';
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-const MONTHS_FULL = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-const DOW = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
-const DOW_FULL = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+export const MONTHS_FULL = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+export const DOW = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+export const DOW_FULL = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
 
 const money = (n) => `${Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₸`;
-const short = (n) => {
+export const short = (n) => {
   const v = Math.abs(Number(n) || 0);
   if (v >= 1e9) return `${(n / 1e9).toFixed(1).replace('.0', '').replace('.', ',')} млрд ₸`;
   if (v >= 1e6) return `${(n / 1e6).toFixed(1).replace('.0', '').replace('.', ',')} млн ₸`;
   if (v >= 1e3) return `${Math.round(n / 1e3)} тыс ₸`;
   return money(n);
 };
-const num = (n) => (Math.round((Number(n) || 0) * 10) / 10).toString().replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-const dayMonth = (iso) => (iso ? `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}` : '');
+export const num = (n) => (Math.round((Number(n) || 0) * 10) / 10).toString().replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+export const dayMonth = (iso) => (iso ? `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}` : '');
 const monthLabel = (m) => { const [y, mm] = String(m).split('-'); return `${MONTHS[Number(mm) - 1] || mm} ${String(y).slice(2)}`; };
-const dowOf = (iso) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
+export const dowOf = (iso) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
 
 const PATHS = {
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
@@ -45,6 +45,13 @@ const PATHS = {
   users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 6',
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  file: 'M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h6M9 17h6',
+  image: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01',
+  video: 'M4 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM16 10l5-3v10l-5-3',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  upload: 'M12 16V5M7 10l5-5 5 5M5 20h14',
+  wallet: 'M4 7h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM3 11h17M16 14.5h1.5',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
 };
 export function Ico({ name, size = 16 }) {
   return <svg className="st-ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>;
@@ -63,6 +70,15 @@ export const VIEWS = [
 
 export function StudioTop({ view, setView, waiting, openTasks, query, setQuery, theme, toggleTheme, onRefresh, loading, user, onBack, onLogout, embedded, menus, onPalette }) {
   const initials = String(user?.name || user?.email || 'А').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef(null);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const close = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenu(false); };
+    const esc = (e) => { if (e.key === 'Escape') setMenu(false); };
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [menu]);
   return (
     <header className="st-top">
       {!embedded && (
@@ -83,15 +99,25 @@ export function StudioTop({ view, setView, waiting, openTasks, query, setQuery, 
       <div className="st-tools">
         <label className="st-search">
           <Ico name="search" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Фильтр по названию" aria-label="Фильтр заявок, объектов и задач по названию" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Фильтр" aria-label="Фильтр заявок, объектов и задач по названию" />
           {onPalette && <button type="button" className="st-kbd" onClick={onPalette} title="Поиск по всему кабинету" data-testid="st-open-palette">Ctrl K</button>}
         </label>
         {menus}
         <button type="button" className="st-round" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'} data-testid="st-theme"><Ico name={theme === 'dark' ? 'sun' : 'moon'} /></button>
-        <button type="button" className="st-round" onClick={onRefresh} disabled={loading} aria-label="Обновить данные" title="Обновить данные"><Ico name="refresh" /></button>
-        {!embedded && <span className="st-avatar st-avatar--me" title={user?.name || user?.email || 'Аналитик'}>{initials}</span>}
-        {!embedded && onBack && <button type="button" className="st-pill" onClick={onBack}>На сайт</button>}
-        {!embedded && onLogout && <button type="button" className="st-pill st-pill--ghost" onClick={onLogout}>Выйти</button>}
+        {embedded && <button type="button" className="st-round" onClick={onRefresh} disabled={loading} aria-label="Обновить данные" title="Обновить данные"><Ico name="refresh" /></button>}
+        {!embedded && (
+          <span className="st-menus" ref={menuRef}>
+            <button type="button" className="st-avatar st-avatar--me st-me" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label={`Меню: ${user?.name || user?.email || 'аналитик'}`} title={user?.name || user?.email || 'Аналитик'} data-testid="st-me">{initials}</button>
+            {menu && (
+              <div className="st-pop" role="menu" data-testid="st-me-pop">
+                <span className="st-over">{user?.name || user?.email || 'Аналитик'}</span>
+                <button type="button" role="menuitem" onClick={() => { setMenu(false); onRefresh(); }} disabled={loading} data-testid="st-refresh"><Ico name="refresh" /><span><b>Обновить данные</b></span></button>
+                {onBack && <button type="button" role="menuitem" onClick={() => { setMenu(false); onBack(); }}><Ico name="arrow" /><span><b>На сайт</b></span></button>}
+                {onLogout && <button type="button" role="menuitem" onClick={() => { setMenu(false); onLogout(); }}><Ico name="close" /><span><b>Выйти</b></span></button>}
+              </div>
+            )}
+          </span>
+        )}
       </div>
     </header>
   );
@@ -103,10 +129,11 @@ function Spark({ values }) {
   return <svg className="st-spark" viewBox="0 0 96 30" width="96" height="30" aria-hidden="true"><path d={p.area} className="a" /><path d={p.line} className="l" /></svg>;
 }
 
-function Tile({ label, value, sub, chips, dark, spark, delta }) {
+export function Tile({ label, value, sub, chips, dark, spark, delta, icon, onClick }) {
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <div className={`st-tile${dark ? ' st-tile--dark' : ''}`}>
-      <span className="st-tile-label">{label}</span>
+    <Tag className={`st-tile${dark ? ' st-tile--dark' : ''}${onClick ? ' st-tile--click' : ''}`} {...(onClick ? { type: 'button', onClick } : {})}>
+      <span className="st-tile-label">{icon && <Ico name={icon} size={15} />}{label}</span>
       <strong className="st-tile-value">{value}</strong>
       <div className="st-tile-foot">
         {delta != null && <span className={`st-delta${delta < 0 ? ' down' : ''}`}>{delta >= 0 ? '↑' : '↓'} {Math.abs(delta)}%</span>}
@@ -114,7 +141,7 @@ function Tile({ label, value, sub, chips, dark, spark, delta }) {
         {(chips || []).map((c) => <span key={c} className="st-chip">{c}</span>)}
         {spark && <Spark values={spark} />}
       </div>
-    </div>
+    </Tag>
   );
 }
 
@@ -195,7 +222,7 @@ function NextCard({ events, today, onOpen, go }) {
   );
 }
 
-function Dots({ done, total }) {
+export function Dots({ done, total }) {
   if (total > 12) return <span className="st-progressbar"><i style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} /></span>;
   return <span className="st-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i <= done ? 'on' : ''} />)}</span>;
 }
@@ -309,12 +336,14 @@ function Ring({ value }) {
   );
 }
 
-function ObjectDrawer({ card, onClose, onOpen }) {
+const WORK_STATE = { done: 'сделана', progress: 'идёт', plan: 'по плану', hold: 'приостановлена' };
+
+function ObjectDrawer({ card, onClose, onOpen, onOpenWork, today }) {
   const stage = card.kind === 'deal' ? STAGES[card.stage] : null;
   return (
     <div className="st-drawer-wrap" onClick={onClose} role="presentation">
       <aside className="st-drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={card.title} data-testid="st-drawer">
-        <header><div><h3>{card.title}</h3><p>{[card.kind === 'deal' ? `№ ${String(card.id).slice(-6)}` : 'График работ', card.client, card.location].filter(Boolean).join(' · ')}</p></div><button type="button" className="st-round" onClick={onClose} aria-label="Закрыть"><Ico name="close" /></button></header>
+        <header><div><h3>{card.title}</h3><p>{[card.kind === 'deal' ? `№ ${String(card.id).slice(-6)}` : card.kind === 'section' ? 'Раздел завода' : 'График работ', card.client, card.location].filter(Boolean).join(' · ')}</p></div><button type="button" className="st-round" onClick={onClose} aria-label="Закрыть"><Ico name="close" /></button></header>
         <div className="st-drawer-tiles">
           <div><span>Готовность</span><b>{card.progress}%</b></div>
           <div><span>Сумма</span><b>{card.sum > 0 ? short(card.sum) : '—'}</b></div>
@@ -336,6 +365,22 @@ function ObjectDrawer({ card, onClose, onOpen }) {
             )}
             <button type="button" className="st-pill st-pill--wide" onClick={() => onOpen(card.raw)}>Открыть карточку заявки</button>
           </>
+        ) : card.kind === 'section' ? (
+          <>
+            <span className="st-over">Работы раздела: {card.stageLabel}</span>
+            <span className="st-progressbar"><i style={{ width: `${card.progress}%` }} /></span>
+            <ul className="st-rows st-rows--works">
+              {[...card.works].sort((a, b) => a.start.localeCompare(b.start)).map((w) => {
+                const late = w.status !== 'done' && w.end < today;
+                return (
+                  <li key={w.id}>
+                    <button type="button" className="st-rows-name" onClick={() => onOpenWork(w)}><b>{w.title}</b><em>{dayMonth(w.start)}{w.end !== w.start ? ` – ${dayMonth(w.end)}` : ''}</em></button>
+                    <span className={`st-rows-due${late ? ' late' : ''}`}>{late ? 'срок прошёл' : WORK_STATE[w.status]}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         ) : (
           <>
             <span className="st-over">Работы</span>
@@ -348,22 +393,24 @@ function ObjectDrawer({ card, onClose, onOpen }) {
   );
 }
 
-export function Objects({ events, vipObjects, today, query, onOpen }) {
+const NO_SECTIONS = [];
+
+export function Objects({ events, vipObjects, today, query, onOpen, sections = NO_SECTIONS, onOpenWork }) {
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('due');
   const [picked, setPicked] = useState(null);
-  const all = useMemo(() => objectCards(events, vipObjects, today), [events, vipObjects, today]);
+  const all = useMemo(() => [...objectCards(events, vipObjects, today), ...sections], [events, vipObjects, today, sections]);
   const q = String(query || '').trim().toLowerCase();
   const found = all.filter((c) => !q || [c.title, c.client, c.location, c.id].some((v) => String(v || '').toLowerCase().includes(q)));
   const list = sortCards(found.filter((c) => (filter === 'all' ? true : filter === 'open' ? !c.closed : filter === 'closed' ? c.closed : c.kind === filter)), sort);
-  const counts = { all: found.length, open: found.filter((c) => !c.closed).length, closed: found.filter((c) => c.closed).length, vip: found.filter((c) => c.kind === 'vip').length };
+  const counts = { all: found.length, open: found.filter((c) => !c.closed).length, closed: found.filter((c) => c.closed).length, vip: found.filter((c) => c.kind === 'vip').length, section: found.filter((c) => c.kind === 'section').length };
   const sum = found.reduce((s, c) => s + c.sum, 0);
   return (
     <div className="st-view" data-testid="st-objects">
       <div className="st-title"><h1>Объекты</h1><p>{counts.open} в работе · {sum > 0 ? `${short(sum)} по заявкам` : 'суммы не указаны'}</p></div>
       <div className="st-toolbar">
         <div className="st-chips" role="group" aria-label="Фильтр объектов">
-          {[['all', 'Все'], ['open', 'В работе'], ['closed', 'Закрытые'], ['vip', 'С графиком работ']].map(([id, label]) => (
+          {[['all', 'Все'], ['open', 'В работе'], ['closed', 'Закрытые'], ['vip', 'С графиком работ'], ...(sections.length ? [['section', 'Разделы завода']] : [])].map(([id, label]) => (
             <button key={id} type="button" className={filter === id ? 'is-on' : ''} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} <b>{counts[id]}</b></button>
           ))}
         </div>
@@ -375,17 +422,17 @@ export function Objects({ events, vipObjects, today, query, onOpen }) {
         <div className="st-objects">
           {list.map((c, i) => (
             <button type="button" key={c.id} className={`st-object${i === 0 && !c.closed ? ' st-object--dark' : ''}`} onClick={() => setPicked(c)} data-testid="st-object">
-              <span className="st-object-top"><em>{c.kind === 'deal' ? `№ ${String(c.id).slice(-6)}` : 'Объект'}</em><i className="st-tag st-tag--plain">{c.kind === 'deal' ? 'Заявка' : 'График работ'}</i></span>
+              <span className="st-object-top"><em>{c.kind === 'deal' ? `№ ${String(c.id).slice(-6)}` : c.kind === 'section' ? 'Завод' : 'Объект'}</em><i className="st-tag st-tag--plain">{c.kind === 'deal' ? 'Заявка' : c.kind === 'section' ? 'Раздел' : 'График работ'}</i></span>
               <strong>{c.title}</strong>
               <span className="st-object-sub">{[c.client, c.location].filter(Boolean).join(' · ') || 'заказчик не указан'}</span>
               <span className="st-object-stage"><Ring value={c.progress} /><span><em>{c.kind === 'deal' ? `Стадия ${c.stage + 1} из ${c.steps}` : 'Работы'}</em><b>{c.stageLabel}</b><Dots done={c.stage} total={c.steps} /></span></span>
               {c.timeUsed != null && <span className="st-object-bar"><span><em>Срок израсходован</em><b>{c.timeUsed}%</b></span><span className={`st-progressbar${c.lateDays ? ' late' : ''}`}><i style={{ width: `${c.timeUsed}%` }} /></span></span>}
-              <span className="st-object-foot"><span>{c.sum > 0 ? short(c.sum) : c.kind === 'vip' && c.overdue ? `просрочено работ: ${c.overdue}` : ''}</span><span className={c.lateDays ? 'late' : ''}>{c.lateDays ? `срок прошёл ${c.lateDays} дн.` : c.due ? `до ${dayMonth(c.due)}` : c.closed ? 'закрыта' : 'без срока'}</span></span>
+              <span className="st-object-foot"><span className={c.kind !== 'deal' && c.overdue ? 'late' : ''}>{c.kind !== 'deal' && c.overdue ? `просрочено работ: ${c.overdue}` : c.sum > 0 ? short(c.sum) : ''}</span><span className={c.lateDays ? 'late' : ''}>{c.lateDays ? `срок прошёл ${c.lateDays} дн.` : c.due ? `до ${dayMonth(c.due)}` : c.closed ? (c.kind === 'section' ? 'сдан' : 'закрыта') : 'без срока'}</span></span>
             </button>
           ))}
         </div>
       )}
-      {picked && <ObjectDrawer card={picked} onClose={() => setPicked(null)} onOpen={(raw) => { setPicked(null); onOpen(raw); }} />}
+      {picked && <ObjectDrawer card={picked} today={today} onClose={() => setPicked(null)} onOpen={(raw) => { setPicked(null); onOpen(raw); }} onOpenWork={(w) => { setPicked(null); onOpenWork(w); }} />}
     </div>
   );
 }

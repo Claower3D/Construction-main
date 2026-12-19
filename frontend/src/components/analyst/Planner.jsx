@@ -7,6 +7,7 @@ import {
   DAY_FROM, DAY_TO, SNAP, KINDS, STATES, toMin, fromMin, newId, sessionError, followersOf, wouldCycle, moveSession,
   scaleDays, stepDate, plannerRows, plannerStats, sessionsFromDeals,
 } from '../../analyst/planner';
+import { withFactory } from '../../analyst/factory';
 
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
@@ -79,9 +80,10 @@ export function SessionEditor({ doc, session, deals, onSave, onDelete, onClose, 
   );
 }
 
-export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, notify, go, brigades, focusDate }) {
-  const [scale, setScale] = useState('day');
-  const [date, setDate] = useState(focusDate || today);
+export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, notify, go, brigades, focusDate, focusWeek, factory, onOpenWork }) {
+  // работы завода идут по дням — если своих сессий на сегодня нет, открываем сразу неделю
+  const [scale, setScale] = useState(() => (focusDate ? 'day' : focusWeek || (factory && !doc.sessions.some((s) => s.date <= today && (s.dateEnd || s.date) >= today)) ? 'week' : 'day'));
+  const [date, setDate] = useState(focusDate || focusWeek || today);
   const [group, setGroup] = useState('');
   const [edit, setEdit] = useState(null);
   const [drag, setDrag] = useState(null);
@@ -90,10 +92,14 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
   const dragRef = useRef(null);
 
   useEffect(() => { if (focusDate) { setDate(focusDate); setScale('day'); } }, [focusDate]);
+  useEffect(() => { if (focusWeek) { setDate(focusWeek); setScale('week'); } }, [focusWeek]);
 
-  const { days, rows } = useMemo(() => plannerRows(doc, scale, date, group), [doc, scale, date, group]);
+  // к своим людям и сессиям добавляем исполнителей и работы завода — они только для просмотра
+  const view = useMemo(() => withFactory(doc, factory, today), [doc, factory, today]);
+  const { days, rows } = useMemo(() => plannerRows(view, scale, date, group), [view, scale, date, group]);
+  const factoryCount = useMemo(() => view.sessions.filter((s) => s.ro && s.date <= days[days.length - 1] && (s.dateEnd || s.date) >= days[0]).length, [view, days]);
   const stats = useMemo(() => plannerStats(doc, days), [doc, days]);
-  const groups = useMemo(() => [...new Set(doc.people.map((p) => p.group))], [doc.people]);
+  const groups = useMemo(() => [...new Set(view.people.map((p) => p.group))], [view.people]);
   const drafts = useMemo(() => sessionsFromDeals(doc, deals, scale === 'day' ? weekDays(date) : days), [doc, deals, scale, date, days]);
   const strip = scale === 'day' ? weekDays(date) : [];
   const title = scale === 'day' ? `${DOW_FULL[dowOf(date)]}, ${dayNum(date)} ${MONTHS[Number(date.slice(5, 7)) - 1]}`
@@ -146,7 +152,8 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
     d.moved = true;
     const unit = scale === 'day' ? Math.round(((dx / d.w) * span) / SNAP) * SNAP : Math.round(dx / (d.w / days.length));
     const row = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-who]');
-    setDrag({ id: d.id, unit, w: d.w, ids: d.ids, who: row ? row.dataset.who : d.who });
+    // на строку завода сессию не перенести: исполнителей завода назначают в его графике
+    setDrag({ id: d.id, unit, w: d.w, ids: d.ids, who: row && !row.dataset.ro ? row.dataset.who : d.who });
   };
   const onUp = (e, s) => {
     const d = dragRef.current;
@@ -209,6 +216,7 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
           <p>{title} · перетащите сессию, чтобы перенести: те, кто идёт следом, сдвинутся вместе с ней</p>
         </div>
         <div className="st-toolbar-right">
+          {factory && doc.people.length === 0 && (brigades || []).length > 0 && <button type="button" className="st-pill st-pill--soft" onClick={addBrigades} data-testid="pl-add-brigades">Бригады из каталога: {brigades.length}</button>}
           {drafts.length > 0 && <button type="button" className="st-pill st-pill--soft" onClick={addDrafts} data-testid="pl-from-deals">Добавить заявки недели: {drafts.length}</button>}
           <button type="button" className="st-pill" onClick={() => setEdit(blankSession(scale === 'day' ? date : today))} data-testid="pl-new"><b aria-hidden="true">+</b> Сессия</button>
         </div>
@@ -240,9 +248,10 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
       <div className="pl-stats" data-testid="pl-stats">
         <span><b>{hoursStr(stats.hours)}</b> занято{stats.capacity ? ` из ${stats.capacity} (${stats.share}%)` : ''}</span>
         <span><b>{stats.count}</b> сессий</span><span><b>{stats.site}</b> выездов</span><span><b>{stats.review}</b> проверок</span><span><b>{stats.pencilled}</b> под вопросом</span>
+        {factory && <span data-testid="pl-factory-count"><b>{factoryCount}</b> работ завода</span>}
       </div>
 
-      {doc.people.length === 0 ? (
+      {view.people.length === 0 ? (
         <section className="st-card pl-empty">
           <h3>В команде пока никого</h3>
           <p className="st-note">Планер строится по людям и бригадам. Добавьте их — и можно расставлять сессии по часам.</p>
@@ -267,18 +276,28 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
               {rows.map((row) => (
                 <div className={`pl-row${drag && drag.who === row.who ? ' is-target' : ''}`} key={row.who || 'loose'}>
                   <div className="pl-who">
-                    <i className="st-avatar">{row.person.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '—'}</i>
-                    <span><b>{row.person.name}</b><em>{row.who ? `${hoursStr(row.hours)} занято` : 'перетащите на человека'}</em></span>
+                    <i className="st-avatar" data-dot={row.person.color ? '1' : undefined} style={row.person.color ? { '--fh-dot': row.person.color } : undefined}>{row.person.name.replace(/^(ТОО|ИП|АО)\s+/i, '').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '—'}</i>
+                    <span><b title={row.person.name}>{row.person.name}</b><em>{row.person.ro ? `завод · работ: ${row.items.length}` : row.who ? `${hoursStr(row.hours)} занято` : 'перетащите на человека'}</em></span>
                   </div>
-                  <div className="pl-track" data-who={row.who} style={{ height: row.lanes * 44 + 10 }} onDoubleClick={(e) => {
-                    if (e.target !== e.currentTarget) return;
+                  <div className="pl-track" data-who={row.who} data-ro={row.person.ro ? '1' : undefined} style={{ height: row.lanes * 44 + 10 }} onDoubleClick={(e) => {
+                    if (e.target !== e.currentTarget || row.person.ro) return;
                     const r = e.currentTarget.getBoundingClientRect(); const frac = (e.clientX - r.left) / r.width;
                     if (scale === 'day') { const a = Math.min(DAY_TO - 60, Math.max(DAY_FROM, Math.round((DAY_FROM + frac * span) / SNAP) * SNAP)); setEdit({ ...blankSession(date, row.who), start: fromMin(a), end: fromMin(a + 60) }); } else setEdit(blankSession(days[Math.min(days.length - 1, Math.max(0, Math.floor(frac * days.length)))], row.who));
                   }}>
                     {todayCol >= 0 && <i className="pl-today" style={{ left: `${(todayCol / days.length) * 100}%`, width: `${100 / days.length}%` }} />}
                     {nowFrac != null && <i className="pl-now" style={{ left: `${nowFrac * 100}%` }} />}
                     {row.items.map((it) => {
-                      const s = it.s; const moving = drag && drag.ids.includes(s.id); const p = moving ? previewOf(s.id) : null;
+                      const s = it.s;
+                      if (s.ro) {
+                        return (
+                          <button key={s.id} type="button" className={`pl-ses pl-ses--${s.state} is-ro${s.tone === 'late' ? ' is-late' : ''}${it.before ? ' cut-l' : ''}${it.after ? ' cut-r' : ''}`} style={{ left: `${it.a}%`, width: `calc(${it.b - it.a}% - 4px)`, top: it.lane * 44 + 5 }}
+                            onClick={() => onOpenWork(s.work)} title={`${s.title} · ${s.work.start} — ${s.work.end}${s.tone === 'late' ? ' · срок прошёл' : ''}${s.note ? ` · ${s.note}` : ''}`} aria-label={`Работа завода: ${s.title}. Enter — открыть`} data-testid="pl-work">
+                            <i className="pl-ses-ico">{s.state === 'done' ? <Ico name="check" size={13} /> : <KindIco kind="work" />}</i>
+                            <span><b>{s.title}</b>{scale === 'day' && <em>весь день</em>}</span>
+                          </button>
+                        );
+                      }
+                      const moving = drag && drag.ids.includes(s.id); const p = moving ? previewOf(s.id) : null;
                       const px = moving && preview ? (scale === 'day' ? (preview.minutes / span) * drag.w : (preview.days / days.length) * drag.w) : 0;
                       return (
                         <button key={s.id} type="button" data-ses={s.id} className={`pl-ses pl-ses--${s.state}${moving ? ' is-moving' : ''}${it.before ? ' cut-l' : ''}${it.after ? ' cut-r' : ''}`}
@@ -301,7 +320,7 @@ export default function Planner({ doc, apply, today, nowMin, deals, onOpenDeal, 
               </svg>
             </div>
           </div>
-          <div className="st-legend pl-legend"><span className="booked">Назначено</span><span className="pencilled">Под вопросом</span><span className="done">Сделано</span><span className="follows">Идёт следом</span><em>Двойной щелчок по пустому месту — новая сессия</em></div>
+          <div className="st-legend pl-legend"><span className="booked">Назначено</span><span className="pencilled">Под вопросом</span><span className="done">Сделано</span><span className="follows">Идёт следом</span>{factory && <span className="late">Завод: срок прошёл</span>}<em>{factory ? 'Работы завода — только просмотр. ' : ''}Двойной щелчок по пустому месту — новая сессия</em></div>
         </section>
       )}
 
