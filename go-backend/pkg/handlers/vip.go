@@ -672,17 +672,25 @@ func (h *VipHandler) UploadMedia(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
+	if res, ok := h.storeUpload(w, r); ok {
+		writeJSON(w, http.StatusCreated, res)
+	}
+}
+
+// storeUpload принимает один файл из запроса, проверяет его и кладёт в хранилище.
+// При ошибке сам пишет ответ и возвращает ok=false.
+func (h *VipHandler) storeUpload(w http.ResponseWriter, r *http.Request) (map[string]interface{}, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, VipMediaBodyLimit)
 	mr, err := r.MultipartReader()
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "Файл не передан в запросе")
-		return
+		return nil, false
 	}
 	for {
 		part, err := mr.NextPart()
 		if err != nil {
 			writeError(w, http.StatusBadRequest, "Файл не передан в запросе")
-			return
+			return nil, false
 		}
 		if part.FormName() != "file" {
 			continue
@@ -699,7 +707,7 @@ func (h *VipHandler) UploadMedia(w http.ResponseWriter, r *http.Request) {
 			kind, limit = "doc", vipMaxDoc
 		default:
 			writeError(w, http.StatusBadRequest, "Подходят фото (JPG, PNG, WEBP, HEIC), видео (MP4, MOV, WEBM) и документы (PDF, Word, Excel)")
-			return
+			return nil, false
 		}
 		head := make([]byte, 512)
 		n, _ := io.ReadFull(part, head)
@@ -712,24 +720,24 @@ func (h *VipHandler) UploadMedia(w http.ResponseWriter, r *http.Request) {
 			} else {
 				writeError(w, http.StatusBadRequest, "Файл не является видео MP4, MOV или WEBM")
 			}
-			return
+			return nil, false
 		}
 		dir := filepath.Join(h.cfg.UploadDir, "vip")
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			writeError(w, http.StatusInternalServerError, "Не удалось сохранить файл на сервере")
-			return
+			return nil, false
 		}
 		var rnd [12]byte
 		if _, err := rand.Read(rnd[:]); err != nil {
 			writeError(w, http.StatusInternalServerError, "Не удалось сохранить файл на сервере")
-			return
+			return nil, false
 		}
 		name := hex.EncodeToString(rnd[:]) + ext
 		dstPath := filepath.Join(dir, name)
 		dst, err := os.Create(dstPath)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "Не удалось сохранить файл на сервере")
-			return
+			return nil, false
 		}
 		size := int64(0)
 		_, werr := dst.Write(head)
@@ -744,11 +752,11 @@ func (h *VipHandler) UploadMedia(w http.ResponseWriter, r *http.Request) {
 		case errors.As(werr, &tooBig), size > limit:
 			_ = os.Remove(dstPath)
 			writeError(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("Файл больше допустимого: фото до %d МБ, видео до %d МБ, документ до %d МБ", vipMaxPhoto>>20, vipMaxVideo>>20, vipMaxDoc>>20))
-			return
+			return nil, false
 		case werr != nil || cerr != nil:
 			_ = os.Remove(dstPath)
 			writeError(w, http.StatusInternalServerError, "Не удалось сохранить файл: загрузка прервалась")
-			return
+			return nil, false
 		}
 		// Сохраняем фото и документы (до 25 МБ) в PostgreSQL, чтобы они были видны всем
 		// пользователям и не пропадали после перезапуска/деплоя контейнера на Railway.
@@ -761,12 +769,96 @@ func (h *VipHandler) UploadMedia(w http.ResponseWriter, r *http.Request) {
 				_ = database.SaveUploadedFile("vip/"+name, ct, raw)
 			}
 		}
-		writeJSON(w, http.StatusCreated, map[string]interface{}{
+		return map[string]interface{}{
 			"url":  "/uploads/vip/" + name,
 			"kind": kind,
 			"name": vipClean(original, 150),
 			"size": size,
-		})
+		}, true
+	}
+}
+
+// AttachToFactory — POST /api/v1/analytics/factory/files?id=<проект>&title=…: аналитик или администратор
+// прикладывает к заводу документ или фото. Файл попадает в «Документы» проекта, как при загрузке из модуля.
+func (h *VipHandler) AttachToFactory(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	if !vipIDRe.MatchString(id) {
+		writeError(w, http.StatusBadRequest, "Некорректный номер проекта")
+		return
+	}
+	if _, err := database.GetVipProject(id); err != nil {
+		writeError(w, http.StatusNotFound, "Проект не найден")
+		return
+	}
+	res, ok := h.storeUpload(w, r)
+	if !ok {
+		return
+	}
+	url, _ := res["url"].(string)
+	name, _ := res["name"].(string)
+	size, _ := res["size"].(int64)
+	if !vipDocRe.MatchString(url) {
+		writeError(w, http.StatusBadRequest, "Сюда прикладывают документы (PDF, Word, Excel) и фото (JPG, PNG, WEBP). Видео добавляют к работе в модуле «Строительство»")
+		return
+	}
+	uid, _ := currentUser(r)
+	title := vipClean(r.URL.Query().Get("title"), 200)
+	if title == "" {
+		title = strings.TrimSuffix(name, filepath.Ext(name))
+	}
+	now := time.Now().UTC()
+	var rnd [5]byte
+	_, _ = rand.Read(rnd[:])
+	entry := map[string]any{
+		"id": "d" + hex.EncodeToString(rnd[:]), "title": title, "kind": vipClean(r.URL.Query().Get("kind"), 60), "url": url, "name": name, "size": size,
+		"date": now.Add(5 * time.Hour).Format("2006-01-02"), "addedAt": now.Format(time.RFC3339), "addedBy": vipClean(database.UserNames()[uid], 120),
+	}
+	for attempt := 0; attempt < 3; attempt++ {
+		p, err := database.GetVipProject(id)
+		if err != nil {
+			writeError(w, http.StatusServiceUnavailable, "Проект временно недоступен")
+			return
+		}
+		out, err := appendFactoryDoc(p.Data, entry)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "Проект повреждён")
+			return
+		}
+		version := p.Version
+		p.Data = out
+		err = database.UpdateVipProject(p, version)
+		if errors.Is(err, database.ErrVersionConflict) {
+			continue
+		}
+		if err != nil {
+			writeError(w, http.StatusServiceUnavailable, "Файл загружен, но не записан в проект — попробуйте ещё раз")
+			return
+		}
+		database.AddAudit(uid, "", "vip_doc_add", id, "Кабинет аналитика, файл: "+name)
+		var doc vipProject
+		if err := json.Unmarshal(p.Data, &doc); err != nil {
+			writeError(w, http.StatusInternalServerError, "Проект повреждён")
+			return
+		}
+		v := buildFactory(p.ID, p.Name, p.UpdatedAt, doc)
+		v.Version = p.Version
+		writeJSON(w, http.StatusCreated, v)
+		return
+	}
+	writeError(w, http.StatusConflict, "Проект сейчас правят с другого устройства — повторите загрузку")
+}
+
+// appendFactoryDoc дописывает документ в список документов проекта, не трогая остальное
+func appendFactoryDoc(data []byte, entry map[string]any) ([]byte, error) {
+	var doc map[string]any
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return nil, err
+	}
+	docs, _ := doc["docs"].([]any)
+	doc["docs"] = append(docs, entry)
+	return json.Marshal(doc)
 }

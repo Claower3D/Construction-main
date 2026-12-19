@@ -291,6 +291,9 @@ func main() {
 	}
 	mux.HandleFunc("/api/v1/vip/projects", vipView(vipHnd.Projects))
 	mux.HandleFunc("/api/v1/vip/projects/", vipView(vipHnd.Projects))
+	// файл к заводу из кабинета аналитика (наблюдателю запись закрыта)
+	mux.HandleFunc("/api/v1/analytics/factory/files", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
+		middleware.RateLimit(60, time.Minute, vipHnd.AttachToFactory)))
 	mux.HandleFunc("/api/v1/vip/media", roleAdmin(middleware.RateLimit(120, time.Minute, vipHnd.UploadMedia)))
 
 	// ── CRM MODULE — auth required ──
@@ -371,7 +374,7 @@ func main() {
 	handler := middleware.RecoveryMiddleware(
 		middleware.LoggerMiddleware(
 			middleware.SecurityHeadersMiddleware(
-				middleware.BodyLimitMiddlewareWith(55<<20, map[string]int64{"/api/v1/vip/media": handlers.VipMediaBodyLimit})(
+				middleware.BodyLimitMiddlewareWith(55<<20, map[string]int64{"/api/v1/vip/media": handlers.VipMediaBodyLimit, "/api/v1/analytics/factory/files": handlers.VipMediaBodyLimit})(
 					middleware.CorsMiddleware(cfg.CorsOrigins)(requireDB(mux)),
 				),
 			),
