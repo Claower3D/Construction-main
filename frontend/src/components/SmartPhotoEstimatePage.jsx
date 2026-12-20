@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPlatformOrder } from '../services/orderSyncService';
-import { jsonAuthHeaders } from '../services/platformUtils';
+import { jsonAuthHeaders, authHeaders, getStoredCurrentUser } from '../services/platformUtils';
+import { fetchNormBook, saveNormBook, canSeeNormBook } from './smeta/normBook';
 import ContourMeasure from './smeta/ContourMeasure';
 import SmetaParams, { buildParams } from './smeta/SmetaParams';
 import SmetaResultView from './smeta/SmetaResultView';
@@ -133,6 +134,8 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
   const [scenarioId, setScenarioId] = useState(draft?.scenarioId || 'std');
   const [photoAnalysis, setPhotoAnalysis] = useState(() => (draft?.result && draft.photoAnalysis) || null);
   const [docBusy, setDocBusy] = useState('');
+  const [normBusy, setNormBusy] = useState(false);
+  const [isStaff] = useState(() => canSeeNormBook(getStoredCurrentUser()));
   const [calcError, setCalcError] = useState('');
   const [createdOrderInfo, setCreatedOrderInfo] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
@@ -519,6 +522,20 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
       setDocBusy('');
     }
   };
+  // книга сметчика: все расценки, нормы расхода по техкартам и большая база цен — одним файлом Excel
+  const downloadNormBook = async () => {
+    setNormBusy(true);
+    try {
+      const [XLSX, data] = await Promise.all([loadXlsx(), fetchNormBook(authHeaders())]);
+      saveNormBook(XLSX, data.book, data.baseRows);
+      showToast(`Книга сметчика сохранена: расценок ${data.book.rates.length}, позиций базы ${data.baseRows.length - 1}`);
+    } catch (err) {
+      showToast(err?.message || 'Не удалось собрать книгу — попробуйте ещё раз');
+    } finally {
+      setNormBusy(false);
+    }
+  };
+
   const printSmeta = () => {
     if (!openSmetaPrint(result, currentScenario.id, docInfo(), tr)) {
       showToast('Браузер не дал открыть окно печати — разрешите всплывающие окна для сайта');
@@ -573,7 +590,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
       </button>
       <button type="button" onClick={printSmeta} data-testid="smeta-pdf">Печать / PDF</button>
       <button type="button" onClick={cleanSmeta} data-testid="smeta-clean" title="Официальный вид для заказчика: стороны, разделы с итогами, сумма прописью, подписи">Чистовик для заказчика</button>
-      <button type="button" onClick={fullSmeta} data-testid="smeta-full" title="Полный рабочий документ: фото объекта, обмеры, расчёт объёмов, источники цен, закупка, график, замечания">Документ для сметчика</button>
+      <button type="button" onClick={fullSmeta} data-testid="smeta-full" title="Полный рабочий документ: фото объекта, обмеры, расчёт объёмов, источники цен, закупка, график, замечания">Полный расчёт с фото</button>
       <button type="button" onClick={() => {
         const sc = currentScenario;
         window.open(`https://wa.me/?text=${encodeURIComponent(
@@ -634,6 +651,18 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
 
       <div className="spe-layout">
         <div className="spe-flow">
+          {isStaff && (
+            <section className="spe-normbook" data-testid="normbook-panel">
+              <div>
+                <strong>Сметчику: нормы и цены QazGost</strong>
+                <p>Книга Excel: все расценки с источниками, нормы расхода по каждому виду работ, параметры, коэффициенты городов и большая база цен. В книге есть пустые графы для новых цен и норм.</p>
+              </div>
+              <button type="button" onClick={downloadNormBook} disabled={normBusy} data-testid="normbook-xlsx">
+                {normBusy ? 'Собираем книгу…' : 'Выгрузить нормы и цены (Excel)'}
+              </button>
+            </section>
+          )}
+
           {/* ШАГ 1: ВИД РАБОТ */}
           <section className="spe-step" aria-labelledby="spe-step-1">
             <div className="spe-step-head">

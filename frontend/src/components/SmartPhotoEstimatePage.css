@@ -500,3 +500,12 @@
   .spe-key-actions > button:not(.spe-key-remove) { flex: 1 1 100%; }
   .spe-key-remove { margin-left: 0; }
 }
+
+/* Книга сметчика — видна только сотрудникам */
+.spe-normbook { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem 1.4rem; margin-bottom: 1rem; padding: 1rem 1.2rem; border-radius: 16px; border: 1px solid rgba(236, 180, 76, 0.35); background: rgba(236, 180, 76, 0.07); }
+.spe-normbook > div { flex: 1 1 320px; min-width: 0; }
+.spe-normbook strong { display: block; font-size: 1rem; color: var(--qg-text, #fff); }
+.spe-normbook p { margin: 0.3rem 0 0; font-size: 0.86rem; line-height: 1.45; color: var(--qg-text-2, #cbc5e3); }
+.spe-normbook button { flex: 0 0 auto; padding: 0.8rem 1.1rem; border: 0; border-radius: 11px; background: var(--qg-gold, #ecb44c); color: var(--qg-on-gold, #1a1205); font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+.spe-normbook button:hover { background: var(--qg-gold-hover, #f5c56a); }
+.spe-normbook button:disabled { opacity: 0.6; cursor: progress; }
