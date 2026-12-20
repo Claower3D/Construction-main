@@ -33,13 +33,29 @@ type NormLine struct {
 	Condition string   `json:"condition,omitempty"` // при каком значении параметра появляется
 }
 
+type NormStage struct {
+	Name string  `json:"name"`
+	Wait float64 `json:"wait,omitempty"` // технологический перерыв после этапа, дней
+	Why  string  `json:"why,omitempty"`
+}
+
 type NormMap struct {
-	ID     string       `json:"id"`
-	Title  string       `json:"title"`
-	Group  string       `json:"group"`
-	Base   string       `json:"base"`
-	Params []SmetaParam `json:"params"`
-	Lines  []NormLine   `json:"lines"`
+	ID          string       `json:"id"`
+	Title       string       `json:"title"`
+	Group       string       `json:"group"`
+	Base        string       `json:"base"`
+	Params      []SmetaParam `json:"params"`
+	Stages      []NormStage  `json:"stages"`
+	Scenarios   [3]string    `json:"scenarios"`   // состав «эконом / стандарт / премиум»
+	Assumptions []string     `json:"assumptions"` // допущения расчёта на эталоне
+	Lines       []NormLine   `json:"lines"`
+}
+
+type NormComplex struct {
+	ID     string   `json:"id"`
+	Title  string   `json:"title"`
+	Parts  []string `json:"parts"`  // названия видов работ
+	Preset []string `json:"preset"` // «Полы: Покрытие = 1» — параметры, которые комплекс задаёт сам
 }
 
 type NormBook struct {
@@ -48,6 +64,8 @@ type NormBook struct {
 	Ref       SmetaGeo           `json:"ref"`
 	Rates     []NormRate         `json:"rates"`
 	Maps      []NormMap          `json:"maps"`
+	Complexes []NormComplex      `json:"complexes"`
+	Method    string             `json:"method"`
 	Regions   map[string]float64 `json:"regions"`
 	BaseItems int                `json:"baseItems"` // позиций в большой базе цен
 }
@@ -81,7 +99,10 @@ func SmetaNormBook(db *PriceDBService) NormBook {
 		if tm == nil {
 			continue
 		}
-		nm := NormMap{ID: tm.ID, Title: tm.Title, Group: tm.Group, Base: tm.BaseLabel, Params: tm.Params}
+		nm := NormMap{ID: tm.ID, Title: tm.Title, Group: tm.Group, Base: tm.BaseLabel, Params: tm.Params, Scenarios: tm.Scenario, Stages: []NormStage{}, Assumptions: []string{}}
+		for _, st := range tm.Stages {
+			nm.Stages = append(nm.Stages, NormStage{Name: st.Name, Wait: st.Wait, Why: st.Why})
+		}
 		if nm.Params == nil {
 			nm.Params = []SmetaParam{}
 		}
@@ -94,6 +115,17 @@ func SmetaNormBook(db *PriceDBService) NormBook {
 			res, err := CalcSmeta(SmetaRequest{Category: id, Geometry: NormRefGeo, Params: params, City: book.BaseCity, Mode: "fast"}, db)
 			if err != nil {
 				return
+			}
+			if cond == "" {
+				nm.Assumptions = append(nm.Assumptions, res.Assumptions...)
+				if book.Method == "" {
+					book.Method = res.Method
+				}
+				for i := range res.Scenarios { // состав с учётом параметров по умолчанию
+					if i < 3 && res.Scenarios[i].Note != "" {
+						nm.Scenarios[i] = res.Scenarios[i].Note
+					}
+				}
 			}
 			for _, tier := range []int{1, 0, 2} { // сначала «Стандарт» — он задаёт порядок строк
 				if tier >= len(res.Scenarios) {
@@ -137,6 +169,41 @@ func SmetaNormBook(db *PriceDBService) NormBook {
 			return sa < sb
 		})
 		book.Maps = append(book.Maps, nm)
+	}
+	for _, id := range smetaComplexOrder {
+		c := smetaComplexes[id]
+		nc := NormComplex{ID: id, Title: c.Title, Parts: []string{}, Preset: []string{}}
+		for _, p := range c.Parts {
+			title := p.Category
+			tm := smetaTechMaps[p.Category]
+			if tm != nil {
+				title = tm.Title
+			}
+			nc.Parts = append(nc.Parts, title)
+			keys := make([]string, 0, len(p.Params))
+			for k := range p.Params {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				label, val := k, f(p.Params[k])
+				if tm != nil {
+					for _, sp := range tm.Params {
+						if sp.Key != k {
+							continue
+						}
+						label = sp.Label
+						for _, o := range sp.Options {
+							if o.Value == p.Params[k] {
+								val = o.Label
+							}
+						}
+					}
+				}
+				nc.Preset = append(nc.Preset, fmt.Sprintf("%s — %s: %s", title, label, val))
+			}
+		}
+		book.Complexes = append(book.Complexes, nc)
 	}
 	return book
 }

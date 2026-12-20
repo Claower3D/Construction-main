@@ -22,6 +22,19 @@ func TestSmetaNormBook(t *testing.T) {
 	if tiered == 0 {
 		t.Fatal("позиции уровней «эконом/стандарт/премиум» должны быть подписаны")
 	}
+	if len(book.Complexes) != len(smetaComplexOrder) || book.Method == "" {
+		t.Fatalf("в книге должны быть все комплексы и методика: %d", len(book.Complexes))
+	}
+	for _, c := range book.Complexes {
+		if c.Title == "" || len(c.Parts) == 0 {
+			t.Fatalf("пустой комплекс: %+v", c)
+		}
+	}
+	for _, m := range book.Maps {
+		if len(m.Stages) == 0 {
+			t.Fatalf("%s: нет этапов", m.ID)
+		}
+	}
 	var floors *NormMap
 	empty := 0
 	for i := range book.Maps {
