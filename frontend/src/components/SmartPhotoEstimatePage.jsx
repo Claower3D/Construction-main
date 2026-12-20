@@ -526,9 +526,11 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
   const downloadNormBook = async () => {
     setNormBusy(true);
     try {
-      const [XLSX, data] = await Promise.all([loadXlsx(), fetchNormBook(authHeaders())]);
-      saveNormBook(XLSX, data.book, data.baseRows);
-      showToast(`Книга сметчика сохранена: расценок ${data.book.rates.length}, позиций базы ${data.baseRows.length - 1}`);
+      const [XLSX, data, catalog] = await Promise.all([loadXlsx(), fetchNormBook(authHeaders()), import('../data/marketplaceProducts')]);
+      const goods = [...catalog.MARKETPLACE_FEATURED, ...catalog.MARKETPLACE_PRODUCTS];
+      saveNormBook(XLSX, data.book, data.baseRows, { goods, offers: data.offers, equipment: data.equipment });
+      showToast(`Книга сметчика сохранена: расценок ${data.book.rates.length}, товаров маркетплейса ${goods.length + data.offers.length}, позиций базы ${data.baseRows.length - 1}`
+        + (data.marketOk ? '' : '. Предложения поставщиков не загрузились — попробуйте ещё раз'));
     } catch (err) {
       showToast(err?.message || 'Не удалось собрать книгу — попробуйте ещё раз');
     } finally {
@@ -655,7 +657,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
             <section className="spe-normbook" data-testid="normbook-panel">
               <div>
                 <strong>Сметчику: нормы и цены QazGost</strong>
-                <p>Книга Excel: все расценки с источниками, нормы расхода по каждому виду работ, параметры, коэффициенты городов и большая база цен. В книге есть пустые графы для новых цен и норм.</p>
+                <p>Книга Excel: все расценки с источниками, нормы расхода по каждому виду работ, все товары и техника маркетплейса, коэффициенты городов и большая база цен. В книге есть пустые графы для новых цен и норм.</p>
               </div>
               <button type="button" onClick={downloadNormBook} disabled={normBusy} data-testid="normbook-xlsx">
                 {normBusy ? 'Собираем книгу…' : 'Выгрузить нормы и цены (Excel)'}
