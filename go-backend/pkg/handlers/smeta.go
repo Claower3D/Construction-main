@@ -9,7 +9,11 @@ import (
 	"reflect"
 	"strings"
 
+	"bufio"
+	"encoding/csv"
 	"qazgost-ai/backend/pkg/services"
+	"strconv"
+	"sync"
 )
 
 // SmetaHandler — расчёт сметы по технологическим картам и реальным ценам.
@@ -105,4 +109,54 @@ func decodeErrorText(err error) string {
 		return "Некорректный запрос: пустое тело"
 	}
 	return "Некорректный запрос"
+}
+
+var (
+	normBookOnce sync.Once
+	normBookData services.NormBook
+)
+
+// NormBook — GET /api/v1/estimate/normbook: книга сметчика — все расценки и нормы расхода по техкартам.
+func (h *SmetaHandler) NormBook(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	normBookOnce.Do(func() { normBookData = services.SmetaNormBook(h.priceDB) }) // справочники меняются только с выкладкой
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	writeJSON(w, http.StatusOK, normBookData)
+}
+
+// PriceBaseCSV — GET /api/v1/estimate/pricebase.csv[?type=work|material|equipment]:
+// вся большая база цен одним файлом для Excel (UTF-8 с BOM, разделитель «;»).
+func (h *SmetaHandler) PriceBaseCSV(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	only := r.URL.Query().Get("type")
+	if only != "" && only != "work" && only != "material" && only != "equipment" {
+		writeError(w, http.StatusBadRequest, "type: work, material или equipment")
+		return
+	}
+	kinds := map[string]string{"work": "работа", "material": "материал", "equipment": "техника"}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="qazgost_price_base.csv"`)
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	bw := bufio.NewWriterSize(w, 64<<10)
+	bw.WriteString("\xEF\xBB\xBF")
+	cw := csv.NewWriter(bw)
+	cw.Comma = ';'
+	cw.UseCRLF = true
+	cw.Write([]string{"Код", "Наименование", "Ед.", "Цена, ₸ (Алматы)", "Вид", "Раздел", "Источник", "Отметка проверки", "Новая цена", "Комментарий сметчика"})
+	qa := map[string]string{"corrected": "цена исправлена", "suspect": "вне коридора — проверить"}
+	h.priceDB.ExportEach(func(it services.PriceItem) {
+		if only != "" && it.Type != only {
+			return
+		}
+		cw.Write([]string{csvSafe(it.Code), csvSafe(it.Name), csvSafe(it.Unit), strings.Replace(strconv.FormatFloat(it.Price, 'f', -1, 64), ".", ",", 1),
+			kinds[it.Type], csvSafe(it.Category), csvSafe(it.Source), qa[it.QA], "", ""})
+	})
+	cw.Flush()
+	bw.Flush()
 }

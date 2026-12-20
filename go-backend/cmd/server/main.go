@@ -115,6 +115,10 @@ func main() {
 
 	// Смета по технологическим картам и реальным ценам — публичный расчёт без БД
 	mux.HandleFunc("/api/v1/estimate/techmaps", smetaHnd.TechMaps)
+	// книга сметчика: нормы и цены — только сотрудникам
+	estimatorRoles := []string{"admin", "manager", "engineer", "analyst"}
+	mux.HandleFunc("/api/v1/estimate/normbook", middleware.RoleMiddleware(cfg.JwtSecret, estimatorRoles, smetaHnd.NormBook))
+	mux.HandleFunc("/api/v1/estimate/pricebase.csv", middleware.RoleMiddleware(cfg.JwtSecret, estimatorRoles, smetaHnd.PriceBaseCSV))
 	mux.HandleFunc("/api/v1/estimate/calc", middleware.RateLimit(envInt("ESTIMATE_RATE_LIMIT", 60), time.Minute, smetaHnd.Calc))
 
 	// Equipment marketplace — public GET (token optional: owner=me, phones), writes require auth
