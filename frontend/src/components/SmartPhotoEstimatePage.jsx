@@ -5,7 +5,7 @@ import ContourMeasure from './smeta/ContourMeasure';
 import SmetaParams, { buildParams } from './smeta/SmetaParams';
 import SmetaResultView from './smeta/SmetaResultView';
 import { loadTechmaps, calcSmeta, detectCategory, smetaToCSV, downloadText, shrinkPhoto, fmt } from './smeta/smetaApi';
-import { saveSmetaXlsx, openSmetaPrint, openSmetaClean, reservePercent } from './smeta/smetaDocs';
+import { saveSmetaXlsx, openSmetaPrint, openSmetaClean, openSmetaFull, reservePercent } from './smeta/smetaDocs';
 import { loadXlsx } from '../services/adminExcelIO';
 import { translate, getLang, langLocale } from '../i18n';
 import './SmartPhotoEstimatePage.css';
@@ -531,6 +531,14 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
     }
   };
 
+  // документ для сметчика: фото уменьшаем (снимки с телефона по 5–10 МБ) и вшиваем в документ
+  const fullSmeta = () => {
+    const shots = Promise.all(photos.map(async (p) => ({ name: p.name, src: await shrinkPhoto(p.base64, 1600, 0.82) })));
+    if (!openSmetaFull(result, currentScenario.id, { ...docInfo(), dossier: { analysis: photoAnalysis } }, tr, shots)) {
+      showToast('Браузер не дал открыть окно документа — разрешите всплывающие окна для сайта');
+    }
+  };
+
   const resultActions = result && currentScenario ? (
     <div className="sm-actions">
       {createdOrderInfo ? (
@@ -565,6 +573,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
       </button>
       <button type="button" onClick={printSmeta} data-testid="smeta-pdf">Печать / PDF</button>
       <button type="button" onClick={cleanSmeta} data-testid="smeta-clean" title="Официальный вид для заказчика: стороны, разделы с итогами, сумма прописью, подписи">Чистовик для заказчика</button>
+      <button type="button" onClick={fullSmeta} data-testid="smeta-full" title="Полный рабочий документ: фото объекта, обмеры, расчёт объёмов, источники цен, закупка, график, замечания">Документ для сметчика</button>
       <button type="button" onClick={() => {
         const sc = currentScenario;
         window.open(`https://wa.me/?text=${encodeURIComponent(

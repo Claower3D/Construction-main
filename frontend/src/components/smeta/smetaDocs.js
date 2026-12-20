@@ -144,6 +144,7 @@ export function smetaPrintHtml(result, scenarioId, info = {}, tr = same, date = 
   const sc = pickScenario(result, scenarioId);
   const meta = docMeta(result, scenarioId, info, tr, date);
   const multi = (result.parts || []).length > 1;
+  const d = info.dossier || null; // полный документ для сметчика: фото, обмеры, варианты, замечания
 
   let body = '';
   let lastGroup = null;
@@ -151,7 +152,8 @@ export function smetaPrintHtml(result, scenarioId, info = {}, tr = same, date = 
     const part = tr(partName(info, it.category));
     const group = multi && part !== tr(it.stage) ? `${part} · ${tr(it.stage)}` : tr(it.stage);
     if (group !== lastGroup) { body += `<tr class="grp"><td colspan="6">${esc(group)}</td></tr>`; lastGroup = group; }
-    body += `<tr><td class="n">${i + 1}</td><td><b>${esc(tr(it.name))}</b><small>${esc(tr(it.why))}</small><small class="src">${esc(sourceText(it, tr))}</small></td>`
+    const mark = d ? `<small class="kind">${esc(tr(KIND_NAME[it.kind] || it.kind || ''))}${it.verified ? '' : ` · <span class="warn">${esc(tr('цена не подтверждена — проверить'))}</span>`}</small>` : '';
+    body += `<tr><td class="n">${i + 1}</td><td><b>${esc(tr(it.name))}</b>${mark}<small>${esc(tr(it.why))}</small><small class="src">${esc(sourceText(it, tr))}${d && it.url ? ` · <span class="url">${esc(it.url)}</span>` : ''}</small></td>`
       + `<td class="r">${esc(qty(it.qty))}</td><td>${esc(tr(it.unit))}</td><td class="r">${esc(money(it.price))}</td><td class="r">${esc(money(it.total))}</td></tr>`;
   });
 
@@ -175,9 +177,18 @@ export function smetaPrintHtml(result, scenarioId, info = {}, tr = same, date = 
   if (result.assumptions?.length) extra += `<h2>${esc(tr('Допущения расчёта'))}</h2><ul>${result.assumptions.map((a) => `<li>${esc(tr(a))}</li>`).join('')}</ul>`;
   if (result.sources?.length) extra += `<h2>${esc(tr('Источники цен'))}</h2><ul>${result.sources.map((s) => `<li>${esc(tr(s.source))} — ${esc(tr('Строк в смете').toLowerCase())}: ${esc(String(s.count))}${(s.urls || [])[0] ? ` · <span class="url">${esc(s.urls[0])}</span>` : ''}</li>`).join('')}</ul>`;
 
+  const top = d ? dossierTop(result, sc, d, tr) : '';
+  const tail = d ? dossierTail(result, tr) : '';
+  const bar = d
+    ? `<span>${esc(tr('Фото, подписи и замечания добавляются прямо здесь'))}</span><button type="button" onclick="document.getElementById('ph-add').click()">${esc(tr('Добавить фото'))}</button><button type="button" onclick="window.print()">${esc(tr('Печать / PDF'))}</button><button type="button" class="ghost" id="doc-save" data-name="${esc(docFileName(result, scenarioId, 'html', tr, date).replace(/\.html$/, `_${tr('для_сметчика')}.html`))}">${esc(tr('Скачать файлом'))}</button>`
+    : `<button type="button" onclick="window.print()">${esc(tr('Печать / сохранить в PDF'))}</button>`;
+  const foot = d
+    ? `${esc(tr('Рабочий документ для сметчика: объёмы и цены проверяются на объекте'))}. ${esc(tr('Цены — рыночные, с источником у каждой строки'))}.`
+    : `${esc(tr('Это предварительный расчёт: итоговая смета — после выезда инженера и замеров'))}. ${esc(tr('Цены — рыночные, с источником у каждой строки'))}.`;
+
   return `<!DOCTYPE html>
 <html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(docFileName(result, scenarioId, 'pdf', tr, date).replace(/\.pdf$/, ''))}</title>
+<title>${esc(docFileName(result, scenarioId, 'pdf', tr, date).replace(/\.pdf$/, ''))}${d ? ` — ${esc(tr('для сметчика'))}` : ''}</title>
 <style>
   @page { size: A4; margin: 14mm 12mm; }
   * { box-sizing: border-box; }
@@ -215,19 +226,127 @@ export function smetaPrintHtml(result, scenarioId, info = {}, tr = same, date = 
   .bar { position: sticky; top: 0; display: flex; gap: 10px; justify-content: center; padding: 10px; margin: -20px -20px 16px; background: #2b1f5c; }
   .bar button { padding: 10px 18px; border: 0; border-radius: 10px; background: #f2b84b; color: #1c1203; font: 700 14px/1 inherit; cursor: pointer; }
   .bar button.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
-  @media print { body { padding: 0; } .bar { display: none; } }
+  .bar { flex-wrap: wrap; align-items: center; z-index: 3; }
+  .bar span { color: #dcd6f5; font-size: 13px; }
+  small.kind { color: #2b1f5c; font-weight: 600; }
+  .warn { color: #b3261e; }
+  .cmp .on td { background: #fbf3df; font-weight: 700; }
+  .ph { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+  .ph figure { position: relative; margin: 0; padding: 6px; border: 1px solid #e3e0ee; border-radius: 8px; break-inside: avoid; }
+  .ph img { display: block; width: 100%; height: 62mm; object-fit: contain; background: #f6f5fa; border-radius: 4px; }
+  .ph figcaption { margin-top: 5px; font-size: 11px; }
+  .ph .x { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(21,18,31,.72); color: #fff; font-size: 13px; cursor: pointer; }
+  .ph-empty { padding: 14px; border: 1.5px dashed #b9b3d3; border-radius: 8px; color: #5d5876; text-align: center; }
+  .f { display: inline-block; min-width: 110px; padding: 0 3px; border-bottom: 1px dashed #8a84a3; outline: none; }
+  .f:empty::before, .memo:empty::before { content: attr(data-ph); color: #9a96ab; font-style: italic; }
+  .f:focus, .memo:focus { background: #fff8e6; }
+  .memo { min-height: 26mm; padding: 8px 10px; border: 1px solid #b9b3d3; border-radius: 8px; outline: none; white-space: pre-wrap; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; break-inside: avoid; }
+  .sign b { display: block; margin-bottom: 4px; }
+  .sign .line { height: 24px; border-bottom: 1px solid #15121f; }
+  .sign small { margin-top: 2px; }
+  @media print { body { padding: 0; } .bar, .ph .x { display: none; } .ph-empty { display: none; } .f { border-bottom: 0; } .f:empty::before { content: ''; } .f:empty { min-width: 150px; border-bottom: 1px solid #15121f; } .memo:empty::before { content: ''; } .memo:empty { min-height: 40mm; } }
 </style></head>
 <body>
-<div class="bar"><button type="button" onclick="window.print()">${esc(tr('Печать / сохранить в PDF'))}</button><button type="button" class="ghost" onclick="window.close()">${esc(tr('Закрыть'))}</button></div>
+<div class="bar">${bar}<button type="button" class="ghost" onclick="window.close()">${esc(tr('Закрыть'))}</button></div>
 <div class="page">
-<header><div class="brand">QazGost AI<span>${esc(tr('сметы по нормам РК'))} · qazgost.kz</span></div><h1>${esc(meta.title)}<span>${esc(meta.date)}</span></h1></header>
+<header><div class="brand">QazGost AI<span>${esc(tr('сметы по нормам РК'))} · qazgost.kz</span></div><h1>${esc(meta.title)}<span>${d ? `${esc(tr('документ для сметчика'))} · ` : ''}${esc(meta.date)}</span></h1></header>
 <table class="meta">${meta.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
+${top}${d ? `<h2>${esc(tr('Расчёт по позициям'))}</h2>` : ''}
 <table class="t"><thead><tr><th class="n">№</th><th>${esc(tr('Позиция и как посчитан объём'))}</th><th class="r">${esc(tr('Кол-во'))}</th><th>${esc(tr('Ед.'))}</th><th class="r">${esc(tr('Цена, ₸'))}</th><th class="r">${esc(tr('Сумма, ₸'))}</th></tr></thead><tbody>${body}</tbody></table>
 <table class="totals">${totalsHtml}</table>
 ${extra}
-<footer>${esc(tr('Это предварительный расчёт: итоговая смета — после выезда инженера и замеров'))}. ${esc(tr('Цены — рыночные, с источником у каждой строки'))}. QazGost AI · qazgost.kz · WhatsApp +7 771 698 3869</footer>
+${tail}
+<footer>${foot} QazGost AI · qazgost.kz · WhatsApp +7 771 698 3869</footer>
 </div>
+${d ? DOSSIER_SCRIPT.replace('__PHOTO__', esc(tr('Фото'))).replace('__HINT__', esc(tr('что на снимке'))) : ''}
 </body></html>`;
+}
+
+const photoFigure = (p, i, tr) => `<figure><img src="${esc(p.src)}" alt="${esc(p.name || '')}"><figcaption><b>${esc(tr('Фото'))} ${i + 1}</b> <span class="f" contenteditable="true" data-ph="${esc(tr('что на снимке'))}">${esc(p.name || '')}</span></figcaption><button type="button" class="x" title="${esc(tr('Убрать фото'))}">✕</button></figure>`;
+
+/** Фото для документа: только картинки, вшитые в документ (data:image/…), не больше 20. */
+export function dossierPhotos(photos) {
+  return (Array.isArray(photos) ? photos : [])
+    .map((p) => ({ name: String(p?.name || ''), src: String(p?.src || p?.base64 || '') }))
+    .filter((p) => /^data:image\/(jpeg|png|webp|gif);base64,/.test(p.src))
+    .slice(0, 20);
+}
+
+// верх документа для сметчика: обмеры, варианты сметы, фото объекта и что на них увидел ИИ
+function dossierTop(result, sc, d, tr) {
+  const g = result.geometry || {};
+  const sizes = [[tr('Площадь'), g.area, tr('м²')], [tr('Периметр'), g.perimeter, tr('м')], [tr('Высота'), g.height, tr('м')],
+    [tr('Стены за вычетом проёмов'), g.wallArea, tr('м²')], [tr('Двери'), g.doors, tr('шт')], [tr('Окна'), g.windows, tr('шт')]]
+    .filter(([, v]) => Number(v) > 0);
+  let html = `<h2>${esc(tr('Обмеры объекта'))}</h2><table class="t"><thead><tr><th>${esc(tr('Показатель'))}</th><th class="r">${esc(tr('По расчёту'))}</th><th>${esc(tr('Ед.'))}</th><th>${esc(tr('Факт на объекте'))}</th></tr></thead><tbody>`
+    + sizes.map(([k, v, u]) => `<tr><td>${esc(k)}</td><td class="r">${esc(qty(v))}</td><td>${esc(u)}</td><td><span class="f" contenteditable="true" data-ph="${esc(tr('замер'))}"></span></td></tr>`).join('')
+    + '</tbody></table>';
+
+  const all = result.scenarios || [];
+  if (all.length > 1) {
+    html += `<h2>${esc(tr('Варианты сметы'))}</h2><table class="t cmp"><thead><tr><th>${esc(tr('Вариант'))}</th><th class="r">${esc(tr('Работы, ₸'))}</th><th class="r">${esc(tr('Материалы, ₸'))}</th><th class="r">${esc(tr('Техника, ₸'))}</th><th class="r">${esc(tr('Резерв, ₸'))}</th><th class="r">${esc(tr('Бюджет, ₸'))}</th></tr></thead><tbody>`
+      + all.map((x) => `<tr${x.id === sc.id ? ' class="on"' : ''}><td>${esc(tr(SCN_NAME[x.id] || x.name))}${x.id === sc.id ? ` — ${esc(tr('в этом документе'))}` : ''}</td><td class="r">${esc(money(x.works))}</td><td class="r">${esc(money(x.materials))}</td><td class="r">${esc(money(x.equipment))}</td><td class="r">${esc(money(x.reserve))}</td><td class="r">${esc(money(x.total))}</td></tr>`).join('')
+      + '</tbody></table>';
+    if (sc.unverified > 0) html += `<p class="note"><span class="warn">${esc(tr('Позиции без подтверждённой цены'))}: ${esc(money(sc.unverified))} ₸</span> — ${esc(tr('в таблице расчёта они отмечены'))}.</p>`;
+  }
+
+  const photos = dossierPhotos(d.photos);
+  html += `<h2>${esc(tr('Фото объекта'))}</h2><div class="ph" id="ph-grid">${photos.map((p, i) => photoFigure(p, i, tr)).join('')}</div>`
+    + `<div class="ph-empty" id="ph-empty"${photos.length ? ' style="display:none"' : ''}>${esc(tr('Фото не приложены. Нажмите «Добавить фото» вверху — снимки встанут сюда.'))}</div>`
+    + '<input type="file" id="ph-add" accept="image/*" multiple hidden>';
+
+  const pa = d.analysis;
+  if (pa?.status === 'ok') {
+    const rows = [[tr('Что на фото'), pa.detected], [tr('Состояние'), pa.condition], [tr('Площадь по фото'), pa.area > 0 ? `≈ ${qty(pa.area)} ${tr('м²')}` : ''],
+      [tr('Дефекты'), (pa.defects || []).join('; ')], [tr('На что обратить внимание'), (pa.insights || []).join('; ')]].filter(([, v]) => v);
+    if (rows.length) html += `<h2>${esc(tr('Разбор фото (ИИ)'))}</h2><table class="meta">${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(tr(v))}</td></tr>`).join('')}</table><p class="note">${esc(tr('Разбор автоматический — сверьте с объектом.'))}</p>`;
+  }
+  return html;
+}
+
+// низ документа: как считали, замечания сметчика и подписи
+function dossierTail(result, tr) {
+  const field = (hint) => `<span class="f" contenteditable="true" data-ph="${esc(hint)}"></span>`;
+  return `${result.method ? `<h2>${esc(tr('Как считали'))}</h2><p>${esc(tr(result.method))}</p>` : ''}`
+    + `<h2>${esc(tr('Замечания сметчика'))}</h2><div class="memo" contenteditable="true" data-ph="${esc(tr('Что уточнить на объекте, какие позиции и цены поправить'))}"></div>`
+    + `<div class="sign"><div><b>${esc(tr('Смету составил'))}</b>${field(tr('должность, ФИО'))}<div class="line"></div><small>${esc(tr('подпись, дата'))}</small></div>`
+    + `<div><b>${esc(tr('Проверил'))}</b>${field(tr('должность, ФИО'))}<div class="line"></div><small>${esc(tr('подпись, дата'))}</small></div></div>`;
+}
+
+// в самом документе: добавить/убрать фото (уменьшаются до 1600 px) и скачать документ одним файлом
+const DOSSIER_SCRIPT = `<script>(function(){var grid=document.getElementById('ph-grid'),empty=document.getElementById('ph-empty'),inp=document.getElementById('ph-add'),save=document.getElementById('doc-save');if(!grid||!inp)return;
+function renum(){var f=grid.querySelectorAll('figure');for(var i=0;i<f.length;i++){f[i].querySelector('b').textContent='__PHOTO__ '+(i+1)}if(empty)empty.style.display=f.length?'none':''}
+function add(src,name){var fig=document.createElement('figure'),img=document.createElement('img'),cap=document.createElement('figcaption'),b=document.createElement('b'),sp=document.createElement('span'),x=document.createElement('button');
+img.src=src;img.alt=name;sp.className='f';sp.contentEditable='true';sp.setAttribute('data-ph','__HINT__');sp.textContent=name;x.type='button';x.className='x';x.textContent='\\u2715';
+cap.appendChild(b);cap.appendChild(document.createTextNode(' '));cap.appendChild(sp);fig.appendChild(img);fig.appendChild(cap);fig.appendChild(x);grid.appendChild(fig);renum()}
+function shrink(url,done){var im=new Image();im.onload=function(){try{var k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);var o=c.toDataURL('image/jpeg',.82);done(o.length<url.length?o:url)}catch(e){done(url)}};im.onerror=function(){};im.src=url}
+inp.addEventListener('change',function(){Array.prototype.slice.call(inp.files||[]).forEach(function(file){if(!/^image\\//.test(file.type))return;var r=new FileReader();r.onload=function(){shrink(String(r.result),function(u){add(u,file.name)})};r.readAsDataURL(file)});inp.value=''});
+grid.addEventListener('click',function(e){var t=e.target;if(t&&t.className==='x'){t.parentNode.parentNode.removeChild(t.parentNode);renum()}});
+if(save)save.addEventListener('click',function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>'+document.documentElement.outerHTML],{type:'text/html'}));a.download=save.getAttribute('data-name')||'smeta.html';document.body.appendChild(a);a.click();a.parentNode.removeChild(a)});
+})();<\/script>`;
+
+/** Полный документ для сметчика: смета с расчётом объёмов и источниками цен + обмеры, варианты, фото, замечания, подписи. */
+export function smetaFullHtml(result, scenarioId, info = {}, tr = same, date = new Date()) {
+  return smetaPrintHtml(result, scenarioId, { ...info, dossier: { photos: [], analysis: null, ...(info.dossier || {}) } }, tr, date);
+}
+
+/**
+ * Открыть документ для сметчика. Окно открывается сразу (иначе браузер его заблокирует),
+ * фото дожидаемся и вшиваем в документ. false — браузер запретил всплывающее окно.
+ */
+export function openSmetaFull(result, scenarioId, info, tr = same, photos = []) {
+  const win = window.open('', '_blank');
+  if (!win) return false;
+  win.document.write(`<p style="font:16px Arial,sans-serif;padding:24px">${esc(tr('Собираем документ…'))}</p>`);
+  Promise.resolve(photos).catch(() => []).then((list) => {
+    const html = smetaFullHtml(result, scenarioId, { ...info, dossier: { ...(info?.dossier || {}), photos: list } }, tr);
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  });
+  return true;
 }
 
 /** Сумма прописью на русском: 1 254 300 → «Один миллион двести пятьдесят четыре тысячи триста». */

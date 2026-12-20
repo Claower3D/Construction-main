@@ -1,7 +1,7 @@
 // Проверка документов сметы (Excel и страница для печати). Запуск: npm run test:docs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { smetaSheets, smetaPrintHtml, docTotals, docFileName, docNumber, reservePercent, pickScenario, amountWords, cleanSections, smetaCleanHtml } from './smetaDocs.js';
+import { smetaSheets, smetaPrintHtml, docTotals, docFileName, docNumber, reservePercent, pickScenario, amountWords, cleanSections, smetaCleanHtml, smetaFullHtml, dossierPhotos } from './smetaDocs.js';
 
 const item = (over) => ({ stage: 'Подготовка', category: 'floors', key: 'w.x', name: 'Грунтование пола', unit: 'м²', qty: 20.5, price: 400, total: 8200,
   kind: 'work', source: 'Прайс бригады', url: 'https://example.kz/price', verified: true, why: 'площадь пола 20,5 м²', ...over });
@@ -128,4 +128,29 @@ test('чистовик: разделы с итогами, сумма пропи�
   assert.ok(html.includes('data-k="smeta.261126-0905.days" data-ph="число">4<')); // срок из графика
   // английская версия — без русской суммы прописью
   assert.ok(!smetaCleanHtml(result, 'std', { ...info, lang: 'en', locale: 'en-US' }, undefined, when).includes('тенге 00 тиын'));
+});
+
+test('документ для сметчика: фото, обмеры, варианты, разбор фото, замечания и подписи', () => {
+  const px = 'data:image/png;base64,iVBORw0KGgo=';
+  assert.deepEqual(dossierPhotos([{ name: 'a.png', base64: px }, { name: 'x', src: 'https://evil.example/x.png' }, { name: 's', src: 'data:image/svg+xml;base64,AA==' }, null]), [{ name: 'a.png', src: px }]);
+  const dossier = { photos: [{ name: 'Комната <1>.png', src: px }, { name: 'bad', src: 'javascript:alert(1)' }],
+    analysis: { status: 'ok', detected: 'Жилая комната', condition: 'Черновая отделка', area: 21, defects: ['трещина в стяжке'], insights: [] } };
+  const html = smetaFullHtml(result, 'std', { ...info, dossier }, undefined, when);
+  assert.match(html, /документ для сметчика/);
+  assert.equal((html.match(/<figure>/g) || []).length, 1); // чужие и небезопасные ссылки в документ не попадают
+  assert.ok(html.includes(`<img src="${px}" alt="Комната &lt;1&gt;.png">`) && !html.includes('javascript:alert'));
+  assert.ok(html.includes('Обмеры объекта') && html.includes('Факт на объекте') && html.includes('Стены за вычетом проёмов'));
+  assert.ok(html.includes('Варианты сметы') && html.includes('Стандарт — в этом документе'));
+  assert.ok(html.includes('Позиции без подтверждённой цены'));
+  assert.ok(html.includes('цена не подтверждена — проверить') && html.includes('https://example.kz/price'));
+  assert.ok(html.includes('Разбор фото (ИИ)') && html.includes('трещина в стяжке') && html.includes('≈ 21'));
+  assert.ok(html.includes('Замечания сметчика') && html.includes('Смету составил') && html.includes('Проверил'));
+  assert.ok(html.includes('Ведомость закупки материалов') && html.includes('График работ') && html.includes('Как считали'));
+  assert.ok(html.includes('id="ph-add"') && html.includes('id="doc-save"') && !html.includes('__PHOTO__'));
+  assert.ok(!html.includes('предварительный расчёт'));
+  // без фото — подсказка, как добавить; обычная печать не меняется
+  const bare = smetaFullHtml(result, 'std', info, undefined, when);
+  assert.ok(bare.includes('Фото не приложены') && !bare.includes('<figure>') && !bare.includes('Разбор фото (ИИ)'));
+  const plain = smetaPrintHtml(result, 'std', info, undefined, when);
+  assert.ok(!plain.includes('ph-grid') && !plain.includes('Замечания сметчика') && plain.includes('предварительный расчёт'));
 });
