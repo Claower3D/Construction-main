@@ -5,7 +5,7 @@ import ContourMeasure from './smeta/ContourMeasure';
 import SmetaParams, { buildParams } from './smeta/SmetaParams';
 import SmetaResultView from './smeta/SmetaResultView';
 import { loadTechmaps, calcSmeta, detectCategory, smetaToCSV, downloadText, shrinkPhoto, fmt } from './smeta/smetaApi';
-import { saveSmetaXlsx, openSmetaPrint, reservePercent } from './smeta/smetaDocs';
+import { saveSmetaXlsx, openSmetaPrint, openSmetaClean, reservePercent } from './smeta/smetaDocs';
 import { loadXlsx } from '../services/adminExcelIO';
 import { translate, getLang, langLocale } from '../i18n';
 import './SmartPhotoEstimatePage.css';
@@ -525,6 +525,12 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
     }
   };
 
+  const cleanSmeta = () => {
+    if (!openSmetaClean(result, currentScenario.id, docInfo(), tr)) {
+      showToast('Браузер не дал открыть окно документа — разрешите всплывающие окна для сайта');
+    }
+  };
+
   const resultActions = result && currentScenario ? (
     <div className="sm-actions">
       {createdOrderInfo ? (
@@ -558,6 +564,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
         {docBusy === 'xlsx' ? 'Собираем файл…' : 'Скачать Excel'}
       </button>
       <button type="button" onClick={printSmeta} data-testid="smeta-pdf">Печать / PDF</button>
+      <button type="button" onClick={cleanSmeta} data-testid="smeta-clean" title="Официальный вид для заказчика: стороны, разделы с итогами, сумма прописью, подписи">Чистовик для заказчика</button>
       <button type="button" onClick={() => {
         const sc = currentScenario;
         window.open(`https://wa.me/?text=${encodeURIComponent(

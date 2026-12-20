@@ -1,7 +1,7 @@
 // Проверка документов сметы (Excel и страница для печати). Запуск: npm run test:docs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { smetaSheets, smetaPrintHtml, docTotals, docFileName, docNumber, reservePercent, pickScenario } from './smetaDocs.js';
+import { smetaSheets, smetaPrintHtml, docTotals, docFileName, docNumber, reservePercent, pickScenario, amountWords, cleanSections, smetaCleanHtml } from './smetaDocs.js';
 
 const item = (over) => ({ stage: 'Подготовка', category: 'floors', key: 'w.x', name: 'Грунтование пола', unit: 'м²', qty: 20.5, price: 400, total: 8200,
   kind: 'work', source: 'Прайс бригады', url: 'https://example.kz/price', verified: true, why: 'площадь пола 20,5 м²', ...over });
@@ -97,4 +97,35 @@ test('имя файла и номер документа', () => {
   assert.equal(docNumber(when), '261126-0905');
   const odd = { ...result, title: 'Дом: "под ключ" / 2 этажа?' };
   assert.equal(docFileName(odd, 'prem', 'pdf', undefined, when), 'Смета_QazGost_Дом_под_ключ_2_этажа_Премиум_2026-11-26.pdf');
+});
+
+test('сумма прописью', () => {
+  assert.equal(amountWords(0), 'Ноль');
+  assert.equal(amountWords(1), 'Один');
+  assert.equal(amountWords(21), 'Двадцать один');
+  assert.equal(amountWords(1000), 'Одна тысяча');
+  assert.equal(amountWords(2012), 'Две тысячи двенадцать');
+  assert.equal(amountWords(137709), 'Сто тридцать семь тысяч семьсот девять');
+  assert.equal(amountWords(1254300), 'Один миллион двести пятьдесят четыре тысячи триста');
+  assert.equal(amountWords(5000000), 'Пять миллионов');
+  assert.equal(amountWords(2000011000), 'Два миллиарда одиннадцать тысяч');
+});
+
+test('чистовик: разделы с итогами, сумма прописью, поля сторон, без служебных пометок', () => {
+  const secs = cleanSections(result, 'std', info);
+  assert.deepEqual(secs.map((x) => [x.title, x.items.length, x.total]), [['Подготовка', 1, 8200], ['Покрытие', 2, 120500]]);
+  const html = smetaCleanHtml(result, 'std', info, undefined, when);
+  const sc = pickScenario(result, 'std');
+  assert.match(html, /СМЕТА № 261126-0905/);
+  assert.match(html, /Раздел 1\. Подготовка/);
+  assert.match(html, /Итого по разделу 2<\/td><td class="r">120[\s\u00a0]500/);
+  assert.ok(html.includes(`${amountWords(sc.total)} тенге 00 тиын`));
+  assert.ok(html.includes('ТОО «Ромашка»'));
+  assert.ok(html.includes('data-k="org.name"') && html.includes('data-k="smeta.261126-0905.client"'));
+  assert.ok(html.includes('Аренда &lt;шлифмашины&gt; &amp; &quot;диска&quot;')); // текст экранирован
+  assert.ok(html.includes('Комната &lt;b&gt;12&lt;/b&gt; м'));
+  assert.ok(!html.includes('предварительный расчёт') && !html.includes('Прайс бригады') && !html.includes('example.kz')); // служебного в чистовике нет
+  assert.ok(html.includes('data-k="smeta.261126-0905.days" data-ph="число">4<')); // срок из графика
+  // английская версия — без русской суммы прописью
+  assert.ok(!smetaCleanHtml(result, 'std', { ...info, lang: 'en', locale: 'en-US' }, undefined, when).includes('тенге 00 тиын'));
 });
