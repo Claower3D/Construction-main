@@ -22,7 +22,11 @@ const (
 	planMaxWalls     = 4000
 	planMaxPerUser   = 100
 	planMaxNameRunes = 120
+	planMaxStairs    = 50
+	planMaxVoids     = 200
 )
+
+var planStairTypes = map[string]bool{"straight": true, "l": true, "u": true, "spiral": true}
 
 type planWall struct {
 	ID string  `json:"id"`
@@ -43,11 +47,37 @@ type planOpening struct {
 	Sill   float64 `json:"sill"`
 }
 
+// planStair is a staircase from this floor up to the next one; its steps are derived from the floor height on the client.
+type planStair struct {
+	ID    string  `json:"id"`
+	Type  string  `json:"type"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+	Angle float64 `json:"angle"`
+	Width float64 `json:"width"`
+	Tread float64 `json:"tread"`
+	Turn  string  `json:"turn"`
+	Gap   float64 `json:"gap"`
+}
+
+// planVoid is a rectangular hole in the slab above the floor (shaft, double height, hatch).
+type planVoid struct {
+	ID string  `json:"id"`
+	X0 float64 `json:"x0"`
+	Y0 float64 `json:"y0"`
+	X1 float64 `json:"x1"`
+	Y1 float64 `json:"y1"`
+}
+
 type planFloor struct {
 	ID       string        `json:"id"`
 	Name     string        `json:"name"`
+	Kind     string        `json:"kind"`
+	Height   *float64      `json:"height"`
 	Walls    []planWall    `json:"walls"`
 	Openings []planOpening `json:"openings"`
+	Stairs   []planStair   `json:"stairs"`
+	Voids    []planVoid    `json:"voids"`
 }
 
 // planProject mirrors the client format. Decoding into it drops everything unknown,
@@ -78,9 +108,45 @@ func (p *planProject) validate() string {
 	if len(p.Floors) == 0 || len(p.Floors) > planMaxFloors {
 		return "В модели должно быть от 1 до 60 этажей"
 	}
+	under := true // подвальные этажи — только снизу подряд
 	for i := range p.Floors {
 		f := &p.Floors[i]
 		f.Name = truncate(strings.TrimSpace(f.Name), 40)
+		if f.Kind != "basement" {
+			f.Kind = "floor"
+			under = false
+		} else if !under {
+			return "Подвал может быть только под надземными этажами"
+		}
+		if f.Height != nil && !inRange(*f.Height, 2, 12) {
+			return "Проверьте высоту этажа"
+		}
+		if len(f.Stairs) > planMaxStairs || len(f.Voids) > planMaxVoids {
+			return "Слишком много лестниц или проёмов в перекрытии на этаже"
+		}
+		for _, s := range f.Stairs {
+			maxW := 3.0
+			if s.Type == "spiral" {
+				maxW = 1.5
+			}
+			if s.ID == "" || len(s.ID) > 40 || !planStairTypes[s.Type] || (s.Turn != "left" && s.Turn != "right") ||
+				!inRange(s.X, -5000, 5000) || !inRange(s.Y, -5000, 5000) || !inRange(s.Angle, -3600, 3600) ||
+				!inRange(s.Width, 0.6, maxW) || !inRange(s.Tread, 0.2, 0.45) || !inRange(s.Gap, 0, 1) {
+				return "Повреждены данные лестниц"
+			}
+		}
+		for _, v := range f.Voids {
+			if v.ID == "" || len(v.ID) > 40 || !inRange(v.X0, -5000, 5000) || !inRange(v.Y0, -5000, 5000) ||
+				!inRange(v.X1, -5000, 5000) || !inRange(v.Y1, -5000, 5000) || v.X1-v.X0 < 0.1 || v.Y1-v.Y0 < 0.1 {
+				return "Повреждены данные проёмов в перекрытии"
+			}
+		}
+		if f.Stairs == nil {
+			f.Stairs = []planStair{}
+		}
+		if f.Voids == nil {
+			f.Voids = []planVoid{}
+		}
 		f.ID = truncate(f.ID, 40)
 		if len(f.Walls) > planMaxWalls || len(f.Openings) > planMaxWalls {
 			return "Слишком много стен или проёмов на этаже"
