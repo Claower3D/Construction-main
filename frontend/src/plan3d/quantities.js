@@ -1,7 +1,8 @@
-// Ведомость объёмов по модели: стены, проёмы, перекрытия, помещения.
+// Ведомость объёмов по модели: стены, проёмы, перекрытия, помещения, лестницы, подвал и котлован.
 
-import { wallJoins, wallLength } from './model.js';
-import { buildRooms } from './rooms.js';
+import { floorHeight, floorLevels, wallJoins, wallLength } from './model.js';
+import { buildRooms, polygonArea } from './rooms.js';
+import { pointInPolygon, stairLayout, slabHoles, STAIR_TYPES } from './stairs.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -12,6 +13,29 @@ export function effectiveLength(wall, joins) {
   if (j?.a?.kind === 'tee') len -= j.a.t / 2;
   if (j?.b?.kind === 'tee') len -= j.b.t / 2;
   return Math.max(0, len);
+}
+
+const STAIR_NAME = Object.fromEntries(STAIR_TYPES.map((t) => [t.id, t.label]));
+
+/** Лестницы этажа: ступени, подступёнок, длина маршей, площадь в плане, бетон, ограждение. */
+export function stairQuantities(floor, height) {
+  return (floor.stairs || []).map((s, i) => {
+    const lay = stairLayout(s, height);
+    return {
+      n: i + 1, id: s.id, type: s.type, typeName: STAIR_NAME[s.type] || s.type, width: s.width,
+      risers: lay.risers, riser: lay.riser, treads: lay.treads, tread: lay.tread, rule: lay.rule,
+      flights: lay.flights, flightLengths: lay.flightLengths, walkLength: lay.walkLength,
+      planArea: r2(lay.planArea), concrete: lay.concrete === null ? null : r2(lay.concrete), railing: r2(lay.railing),
+    };
+  });
+}
+
+/** Площадь вырезов в перекрытии над этажом, которые попадают в его плиту. */
+export function holesArea(floor, height) {
+  const { outlines } = buildRooms(floor.walls);
+  return slabHoles(floor, height)
+    .filter((h) => outlines.some((o) => h.every((p) => pointInPolygon(p, o))))
+    .reduce((sum, h) => sum + Math.abs(polygonArea(h)), 0);
 }
 
 export function floorQuantities(floor, wallHeight) {
@@ -59,26 +83,60 @@ export function floorQuantities(floor, wallHeight) {
 }
 
 export function projectQuantities(project) {
-  const wallHeight = Math.max(0.5, project.floorHeight - project.slab);
-  const floors = project.floors.map((f) => ({ id: f.id, name: f.name, ...floorQuantities(f, wallHeight) }));
-  // плита под каждым этажом (нижнюю можно отключить) и покрытие над последним
+  const levels = floorLevels(project);
+  const floors = project.floors.map((f, i) => {
+    const lv = levels[i];
+    return {
+      id: f.id, name: f.name, kind: f.kind || 'floor', base: lv.base, height: r2(lv.height), wallHeight: r2(lv.wallHeight),
+      ...floorQuantities(f, lv.wallHeight),
+      stairs: stairQuantities(f, lv.height),
+      holesArea: r2(holesArea(f, lv.height)),
+    };
+  });
+  // плита под каждым этажом (нижнюю можно отключить) и покрытие над последним; вырезы под лестницы и шахты вычитаются
   const slabs = [];
   floors.forEach((f, i) => {
-    if (i === 0) { if (project.groundSlab) slabs.push({ name: 'Плита пола 1 этажа', area: f.slabArea }); } else slabs.push({ name: `Перекрытие над ${i} этажом`, area: floors[i - 1].slabArea });
+    if (i === 0) {
+      if (project.groundSlab) slabs.push({ name: f.kind === 'basement' ? `Плита пола: ${f.name}` : 'Плита пола 1 этажа', area: f.slabArea, holes: 0 });
+    } else {
+      const below = floors[i - 1];
+      slabs.push({ name: below.kind === 'basement' && f.kind !== 'basement' ? `Перекрытие над подвалом (${below.name})` : `Перекрытие над этажом «${below.name}»`, area: r2(Math.max(0, below.slabArea - below.holesArea)), holes: below.holesArea });
+      // подвал меньше дома: остальная часть пола первого этажа лежит на грунте
+      if (project.groundSlab && below.kind === 'basement' && f.kind !== 'basement' && f.slabArea - below.slabArea > 0.5) {
+        slabs.push({ name: `Плита пола по грунту вне подвала: ${f.name}`, area: r2(f.slabArea - below.slabArea), holes: 0 });
+      }
+    }
   });
-  if (floors.length) slabs.push({ name: 'Покрытие', area: floors[floors.length - 1].slabArea });
+  if (floors.length) {
+    const top = floors[floors.length - 1];
+    slabs.push({ name: 'Покрытие', area: r2(Math.max(0, top.slabArea - top.holesArea)), holes: top.holesArea });
+  }
   const slabArea = slabs.reduce((s, x) => s + x.area, 0);
   const sum = (k) => r2(floors.reduce((s, f) => s + f[k], 0));
+  const stairs = floors.flatMap((f) => f.stairs.map((s) => ({ ...s, floor: f.name })));
+  const basements = floors.filter((f) => f.kind === 'basement');
+  const depth = basements.reduce((s, f) => s + f.height, 0);
+  // котлован под подвал: по наружному контуру нижнего этажа на глубину подвала и плиты пола, без откосов и рабочей зоны
+  const lowest = floors[0];
+  const pit = basements.length && lowest ? r2(lowest.slabArea * (depth + (project.groundSlab ? project.slab : 0))) : 0;
+  const wallHeights = [...new Set(floors.map((f) => f.wallHeight))];
   return {
-    wallHeight: r2(wallHeight),
-    height: r2(project.floors.length * project.floorHeight),
+    wallHeight: wallHeights.length === 1 ? wallHeights[0] : r2(Math.max(...wallHeights)),
+    wallHeights,
+    height: r2(floors.filter((f) => f.kind !== 'basement').reduce((s, f) => s + f.height, 0)),
+    depth: r2(depth),
     floors,
     slabs: slabs.map((s) => ({ ...s, volume: r2(s.area * project.slab) })),
+    stairs,
     totals: {
       wallLength: sum('wallLength'), wallArea: sum('wallArea'), wallVolume: sum('wallVolume'),
+      basementWallVolume: r2(basements.reduce((s, f) => s + f.wallVolume, 0)),
       doors: floors.reduce((s, f) => s + f.doors, 0), windows: floors.reduce((s, f) => s + f.windows, 0),
       roomsNetArea: sum('roomsNetArea'), rooms: floors.reduce((s, f) => s + f.rooms.length, 0),
-      slabArea: r2(slabArea), slabVolume: r2(slabArea * project.slab),
+      slabArea: r2(slabArea), slabVolume: r2(slabArea * project.slab), slabHolesArea: r2(slabs.reduce((s, x) => s + x.holes, 0)),
+      stairs: stairs.length, stairTreads: stairs.reduce((s, x) => s + x.treads, 0),
+      stairConcrete: r2(stairs.reduce((s, x) => s + (x.concrete || 0), 0)), stairRailing: r2(stairs.reduce((s, x) => s + x.railing, 0)),
+      basements: basements.length, pitVolume: pit,
       unclosedFloors: floors.filter((f) => !f.closed).length,
     },
   };
@@ -94,7 +152,7 @@ export function projectQuantities(project) {
 export function estimateGeo(project, floorIndex = 0) {
   const floor = project.floors[Math.min(Math.max(0, floorIndex), project.floors.length - 1)];
   if (!floor) return null;
-  const height = Math.max(0.5, project.floorHeight - project.slab);
+  const height = Math.max(0.5, floorHeight(project, floor) - project.slab);
   const { rooms, outerLength } = buildRooms(floor.walls);
   if (!rooms.length) return null;
   const area = rooms.reduce((s, r) => s + r.netArea, 0);

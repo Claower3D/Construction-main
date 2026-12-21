@@ -273,7 +273,7 @@ test('выгрузка DXF читается обратно: те же стены
   assert.ok(!svg.includes('NaN'));
 
   const sheets = quantitySheets(project, projectQuantities(project));
-  assert.deepEqual(Object.keys(sheets), ['Сводка', 'Стены', 'Помещения', 'Перекрытия']);
+  assert.deepEqual(Object.keys(sheets), ['Сводка', 'Этажи', 'Стены', 'Помещения', 'Перекрытия', 'Лестницы']);
   assert.equal(sheets['Помещения'].length, 4);
 });
 
@@ -523,4 +523,162 @@ test('размеры этажа для оценки стоимости: стен
   // без замкнутого помещения передавать нечего
   const open = sanitizeProject({ ...project, floors: [{ ...project.floors[0], walls: project.floors[0].walls.slice(0, 2), openings: [] }] });
   assert.equal(estimateGeo(open, 0), null);
+});
+
+// ── лестницы, подвалы, проёмы в перекрытии ─────────────────────────────────────
+test('лестницы: подступёнок 150–200 мм, ступени до верхнего этажа', async () => {
+  const { stairLayout, risersFor, stairHit } = await import('./stairs.js');
+  for (const h of [2.4, 2.8, 3, 3.3, 4.2, 6]) {
+    const n = risersFor(h);
+    assert.ok(h / n >= 0.15 - 1e-9 && h / n <= 0.2 + 1e-9, `высота ${h}: подступёнок ${h / n}`);
+  }
+  const base = { x: 0, y: 0, angle: 90, width: 1, tread: 0.28 };
+  for (const type of ['straight', 'l', 'u', 'spiral']) {
+    const lay = stairLayout({ ...base, type }, 3);
+    assert.equal(lay.risers, 18, type); // 3 м / 0,17 → 18 подступёнков по 167 мм
+    near(lay.riser, 3 / 18, 0.001);
+    // верх последней ступени или площадки — на один подступёнок ниже пола следующего этажа
+    near(Math.max(...lay.parts.map((p) => p.top)), 3 - 3 / 18, 0.002);
+    assert.ok(lay.parts.every((p) => p.bottom >= 0 && p.top > p.bottom), type);
+    assert.ok(lay.footprint.length >= 1 && lay.planArea > 0.5, type);
+  }
+  const straight = stairLayout({ ...base, type: 'straight' }, 3);
+  assert.equal(straight.treads, 17);
+  near(straight.flightLengths[0], 17 * 0.28, 0.001);
+  // идёт вверх по плану: последняя точка линии хода выше первой
+  near(straight.walk[1].x, 0, 0.001);
+  near(straight.walk[1].y, 17 * 0.28, 0.001);
+  near(straight.planArea, 17 * 0.28 * 1, 0.001);
+  assert.ok(straight.concrete > 1 && straight.concrete < 2, `бетон ${straight.concrete}`);
+
+  const l = stairLayout({ ...base, type: 'l', turn: 'right' }, 3);
+  assert.deepEqual(l.flights, [8, 8]);
+  assert.equal(l.parts.filter((p) => p.kind === 'landing').length, 1);
+  // поворот направо при подъёме вверх по плану — второй марш уходит вправо (x растёт)
+  assert.ok(l.walk[l.walk.length - 1].x > 1, JSON.stringify(l.walk));
+  const lLeft = stairLayout({ ...base, type: 'l', turn: 'left' }, 3);
+  assert.ok(lLeft.walk[lLeft.walk.length - 1].x < -1);
+
+  const u = stairLayout({ ...base, type: 'u', turn: 'right' }, 3);
+  // второй марш возвращается рядом: конец линии хода ниже площадки и правее начала
+  const end = u.walk[u.walk.length - 1];
+  near(end.x, 1.1, 0.001);
+  assert.ok(end.y < 8 * 0.28);
+  assert.ok(u.footprint[0].every((p) => p.x >= -0.5 - 1e-9 && p.x <= 1.6 + 1e-9));
+
+  const sp = stairLayout({ ...base, type: 'spiral' }, 3);
+  assert.equal(sp.concrete, null);
+  assert.ok(sp.column && sp.turns > 0.5, `витков ${sp.turns}`);
+
+  assert.ok(stairHit({ ...base, type: 'straight' }, 3, { x: 0.2, y: 2 }));
+  assert.ok(!stairHit({ ...base, type: 'straight' }, 3, { x: 0.8, y: 2 }));
+});
+
+test('подвал, своя высота этажа, отметки и чистка данных', async () => {
+  const { floorLevels, groundFloorIndex } = await import('./model.js');
+  const house = sampleHouseProject();
+  const p = sanitizeProject({
+    ...house,
+    floors: [
+      { ...house.floors[0], id: 'b1', name: 'Подвал', kind: 'basement', height: 2.6, stairs: [{ type: 'u', x: 5, y: 1, angle: 90, width: 0.9 }] },
+      { ...house.floors[0], id: 'f1', name: '1 этаж', stairs: [{ type: 'straight', x: 5, y: 1, angle: 90, width: 1, tread: 0.3 }], voids: [{ x0: 8, y0: 6, x1: 7, y1: 5 }] },
+      { ...house.floors[0], id: 'f2', name: '2 этаж', kind: 'basement', height: 99 },
+    ],
+  });
+  assert.deepEqual(p.floors.map((f) => f.kind), ['basement', 'floor', 'floor']); // подвал над надземным этажом не бывает
+  assert.equal(p.floors[0].height, 2.6);
+  assert.equal(p.floors[2].height, 12);
+  assert.deepEqual(p.floors[1].voids[0], { id: p.floors[1].voids[0].id, x0: 7, y0: 5, x1: 8, y1: 6 });
+  assert.equal(groundFloorIndex(p), 1);
+  const lv = floorLevels(p);
+  near(lv[0].base, -2.6); near(lv[1].base, 0); near(lv[2].base, 3); near(lv[2].top, 15);
+
+  const bad = sanitizeProject({ floors: [{ stairs: [{ type: 'ракета', x: 'a', width: 99, tread: 0, angle: -90 }, null], voids: [{ x0: 0, y0: 0, x1: 0.05, y1: 1 }] }] });
+  const s = bad.floors[0].stairs[0];
+  assert.equal(s.type, 'straight');
+  assert.equal(s.width, 3);
+  assert.equal(s.tread, 0.2);
+  assert.equal(s.angle, 270);
+  assert.equal(bad.floors[0].voids.length, 0); // проём уже 10 см — не проём
+
+  const q = projectQuantities(p);
+  assert.equal(q.totals.basements, 1);
+  near(q.depth, 2.6);
+  near(q.height, 3 + 12);
+  assert.equal(q.totals.stairs, 2);
+  // перекрытие над подвалом и над 1 этажом — с вырезами; плита пола подвала — целая
+  const [groundSlab, overBasement, over1] = q.slabs;
+  assert.ok(groundSlab.name.includes('Подвал'));
+  assert.ok(overBasement.name.includes('над подвалом'));
+  near(overBasement.holes, q.floors[0].stairs[0].planArea, 0.01);
+  near(over1.holes, q.floors[1].stairs[0].planArea + 1, 0.01);
+  near(overBasement.area, 80 - overBasement.holes, 0.01);
+  // котлован: контур 80 м² × (2,6 м подвала + 0,2 м плиты)
+  near(q.totals.pitVolume, 80 * 2.8, 0.05);
+  assert.ok(q.totals.stairConcrete > 0);
+  // в оценку стоимости уходит высота этого этажа
+  near(estimateGeo(p, 0).height, 2.6 - 0.2);
+  near(estimateGeo(p, 2).height, 12 - 0.2);
+});
+
+test('3D: подвал под землёй, вырезы в плитах, лестницы', async () => {
+  const { buildBuilding, disposeBuilding } = await import('./geometry3d.js');
+  const house = sampleHouseProject();
+  const p = sanitizeProject({
+    ...house,
+    floors: [
+      { ...house.floors[0], id: 'b1', name: 'Подвал', kind: 'basement', height: 2.7, stairs: [{ type: 'straight', x: 3, y: 1, angle: 90 }] },
+      { ...house.floors[0], id: 'f1', name: '1 этаж', stairs: [{ type: 'spiral', x: 7, y: 5, angle: 0, width: 0.8 }] },
+    ],
+  });
+  const root = buildBuilding(p);
+  const names = root.children.map((c) => c.name);
+  assert.ok(names.includes('ground') && names.includes('roof'));
+  near(root.children.find((c) => c.name === 'Подвал').position.y, -2.7);
+  near(root.children.find((c) => c.name === '1 этаж').position.y, 0);
+  near(root.userData.depth, 2.7);
+  assert.ok(root.userData.minY < -2.7);
+  const stairsMesh = root.children.find((c) => c.name === 'Подвал').children.find((c) => c.isMesh && c.userData.kind === 'stair');
+  assert.ok(stairsMesh && stairsMesh.geometry.attributes.position.count > 100);
+  // плита над подвалом с вырезом: треугольников больше, чем у целой плиты того же контура
+  const slabOver = root.children.find((c) => c.name === '1 этаж').children.find((c) => c.isMesh && c.userData.kind === 'slab');
+  const solid = buildBuilding(sanitizeProject({ ...p, floors: p.floors.map((f) => ({ ...f, stairs: [] })) }));
+  const slabSolid = solid.children.find((c) => c.name === '1 этаж').children.find((c) => c.isMesh && c.userData.kind === 'slab');
+  assert.ok(slabOver.geometry.attributes.position.count > slabSolid.geometry.attributes.position.count);
+  disposeBuilding(root);
+  disposeBuilding(solid);
+});
+
+test('план: лестницы и проёмы на чертеже и в DXF', async () => {
+  const { planPrimitives, toDxf, toSvgSheet } = await import('./exporters.js');
+  const p = sanitizeProject({ ...sampleHouseProject(), floors: [{ ...sampleHouseProject().floors[0], stairs: [{ type: 'l', x: 2, y: 1, angle: 90, turn: 'right' }], voids: [{ x0: 7, y0: 5, x1: 8, y1: 6 }] }] });
+  const prim = planPrimitives(p.floors[0], 3);
+  assert.equal(prim.stairs.length, 1);
+  assert.equal(prim.stairs[0].polys.length, 17); // 16 ступеней + площадка
+  assert.equal(prim.stairs[0].arrow.length, 2);
+  assert.equal(prim.voids.length, 1);
+  const dxf = toDxf(p.floors[0], 3);
+  assert.ok(dxf.includes('QG_STAIRS') && dxf.includes('QG_VOIDS'));
+  const parsed = parseDxf(dxf);
+  assert.ok(parsed.segments.filter((s) => s.layer === 'QG_STAIRS').length > 60);
+  // распознавание стен по выгрузке не путает лестницу со стенами
+  assert.deepEqual(guessWallLayers(parsed.layers).names.sort(), ['QG_WALLS', 'QG_WINDOWS']);
+  const { svg } = toSvgSheet(p, 0);
+  assert.ok(svg.includes('polyline') && !svg.includes('NaN'));
+});
+
+test('подвал меньше дома: плита по грунту под остальной частью первого этажа', () => {
+  const house = sampleHouseProject();
+  const rect = (x0, y0, x1, y1) => [
+    { id: 'b1', ax: x0, ay: y0, bx: x1, by: y0, t: 0.2 }, { id: 'b2', ax: x1, ay: y0, bx: x1, by: y1, t: 0.2 },
+    { id: 'b3', ax: x1, ay: y1, bx: x0, by: y1, t: 0.2 }, { id: 'b4', ax: x0, ay: y1, bx: x0, by: y0, t: 0.2 },
+  ];
+  const p = sanitizeProject({ ...house, groundSlab: true, floors: [{ id: 'b', name: 'Подвал', kind: 'basement', walls: rect(1, 1, 5, 5), openings: [] }, ...house.floors] });
+  const q = projectQuantities(p);
+  const ground = q.slabs.find((s) => s.name.startsWith('Плита пола по грунту'));
+  assert.ok(ground, q.slabs.map((s) => s.name).join(', '));
+  const over = q.slabs.find((s) => s.name.startsWith('Перекрытие над подвалом'));
+  assert.ok(Math.abs(ground.area + over.area - q.floors[1].slabArea) < 0.05);
+  const noSlab = projectQuantities(sanitizeProject({ ...p, groundSlab: false }));
+  assert.ok(!noSlab.slabs.some((s) => s.name.startsWith('Плита пола по грунту')));
 });

@@ -6,9 +6,10 @@ import { buildBuilding, disposeBuilding } from '../../plan3d/geometry3d.js';
 
 /** Какие части модели видны: слои и число показанных этажей (срез сверху, чтобы заглянуть внутрь). */
 export function applyVisibility(root, layers, levels) {
-  const total = root.children.filter((c) => c.name !== 'anchors' && c.name !== 'roof').length;
+  const total = root.children.filter((c) => c.name !== 'anchors' && c.name !== 'roof' && c.name !== 'ground').length;
   for (const group of root.children) {
     if (group.name === 'anchors') { group.visible = Boolean(layers.anchors); continue; }
+    if (group.name === 'ground') { group.visible = Boolean(layers.ground); continue; }
     const level = group.userData.level;
     group.visible = group.name === 'roof' ? levels >= total : level < levels;
     for (const obj of group.children) obj.visible = Boolean(layers[obj.userData.kind]);
@@ -117,7 +118,10 @@ export default function Model3DView({ project, layers, levels, fitKey }) {
       const { size, center } = root.userData;
       const span = Math.max(10, Math.ceil(Math.max(size.x, size.z) * 2.2 / 10) * 10);
       const grid = new THREE.GridHelper(span, span, 0x6f63b8, 0x3c3270);
-      grid.position.set(Math.round(center.x), project.groundSlab ? -project.slab - 0.01 : -0.01, Math.round(center.z));
+      // с подвалом сетка — под самым низом здания, и камеру можно опустить ниже уровня земли
+      const bottom = root.userData.depth > 0 ? root.userData.minY - 0.01 : (project.groundSlab ? -project.slab - 0.01 : -0.01);
+      grid.position.set(Math.round(center.x), bottom, Math.round(center.z));
+      t.controls.maxPolarAngle = root.userData.depth > 0 ? Math.PI * 0.85 : Math.PI / 2 - 0.02;
       t.grid = grid;
       t.scene.add(grid);
       applyVisibility(root, layers, levels);

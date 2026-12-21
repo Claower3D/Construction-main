@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef } from 'react';
-import { MousePointer2, PenLine, DoorOpen, AppWindow, Ruler, Undo2, Redo2, Trash2, Maximize, ZoomIn, ZoomOut, Eye, EyeOff, Check, X } from 'lucide-react';
-import { planPrimitives } from '../../plan3d/exporters.js';
+import { MousePointer2, PenLine, DoorOpen, AppWindow, Ruler, Undo2, Redo2, Trash2, Maximize, ZoomIn, ZoomOut, Eye, EyeOff, Check, X, Footprints, BoxSelect, RotateCw } from 'lucide-react';
+import { planPrimitives, stairPrimitives } from '../../plan3d/exporters.js';
+import { pointInPolygon, stairHit, voidPoly, STAIR_DEFAULTS } from '../../plan3d/stairs.js';
 import { OPENING_PRESETS, wallLength } from '../../plan3d/model.js';
 import { uid } from '../../plan3d/walls.js';
 
@@ -14,7 +15,17 @@ const TOOLS = [
   { id: 'wall', label: 'Стена', icon: PenLine, hint: 'Нажмите в начале стены, затем в конце. Следующая стена продолжит цепочку; двойное нажатие — закончить.' },
   { id: 'door', label: 'Дверь', icon: DoorOpen, hint: 'Нажмите на стену в том месте, где дверь.' },
   { id: 'window', label: 'Окно', icon: AppWindow, hint: 'Нажмите на стену в том месте, где окно.' },
+  { id: 'stair', label: 'Лестница', icon: Footprints, hint: 'Нажмите, где начинается подъём (у винтовой — центр), затем в сторону подъёма. Лестница ведёт на этаж выше и вырезает проём в перекрытии.' },
+  { id: 'void', label: 'Проём в плите', icon: BoxSelect, hint: 'Проём в перекрытии над этажом (шахта, второй свет): нажмите в одном углу, затем в противоположном.' },
 ];
+
+/** Угол подъёма от точки старта к указателю: кратно 15°, рядом с осями — ровно по осям. */
+function directionAngle(a, b) {
+  const deg = ((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI + 360) % 360;
+  const ortho = Math.round(deg / 90) * 90;
+  if (Math.abs(deg - ortho) <= 8) return ortho % 360;
+  return (Math.round(deg / 15) * 15) % 360;
+}
 const SCALE_TOOL = { id: 'scale', label: 'Масштаб', icon: Ruler, hint: 'Отметьте на подложке две точки с известным расстоянием между ними, например концы размерной линии.' };
 
 function distToSegment(px, py, ax, ay, bx, by) {
@@ -27,7 +38,7 @@ function distToSegment(px, py, ax, ay, bx, by) {
 
 const PlanEditor = forwardRef(function PlanEditor({
   floor, onChange, tool, onToolChange, selection, onSelect, underlay, onUnderlayChange, onCalibrate,
-  wallThickness, onUndo, onRedo, canUndo, canRedo, onDelete, anchors,
+  wallThickness, onUndo, onRedo, canUndo, canRedo, onDelete, anchors, floorHeight = 3, stairDefaults = STAIR_DEFAULTS,
 }, ref) {
   const boxRef = useRef(null);
   const [size, setSize] = useState({ w: 600, h: 420 });
@@ -39,10 +50,13 @@ const PlanEditor = forwardRef(function PlanEditor({
   const [cursor, setCursor] = useState(null); // точка под указателем с привязкой
   const [scalePts, setScalePts] = useState([]);
   const [scaleValue, setScaleValue] = useState('');
+  const [startPt, setStartPt] = useState(null); // первая точка лестницы или проёма в плите
   const gesture = useRef({ pointers: new Map(), mode: null });
   const shown = draft || floor;
 
-  const prim = useMemo(() => planPrimitives(shown), [shown]);
+  const prim = useMemo(() => planPrimitives(shown, floorHeight), [shown, floorHeight]);
+  const stairs = shown.stairs || [];
+  const voids = shown.voids || [];
   const hasUnderlay = Boolean(underlay?.src);
   const tools = hasUnderlay ? [...TOOLS, SCALE_TOOL] : TOOLS;
   const activeTool = tools.find((t) => t.id === tool) || TOOLS[0];
@@ -79,7 +93,7 @@ const PlanEditor = forwardRef(function PlanEditor({
   useImperativeHandle(ref, () => ({ fit }), [fit]);
 
   // сброс незаконченных действий при смене инструмента
-  useEffect(() => { setChain(null); setScalePts([]); setScaleValue(''); setCursor(null); }, [tool]);
+  useEffect(() => { setChain(null); setScalePts([]); setScaleValue(''); setCursor(null); setStartPt(null); }, [tool]);
 
   const toWorld = useCallback((sx, sy) => ({ x: view.cx + (sx - size.w / 2) / view.zoom, y: view.cy - (sy - size.h / 2) / view.zoom }), [view, size]);
   const SX = (x) => (x - view.cx) * view.zoom + size.w / 2;
@@ -117,6 +131,8 @@ const PlanEditor = forwardRef(function PlanEditor({
     }
     return best;
   };
+  const pickStair = (p) => [...(floor.stairs || [])].reverse().find((s) => stairHit(s, floorHeight, p)) || null;
+  const pickVoid = (p) => [...(floor.voids || [])].reverse().find((v) => pointInPolygon(p, voidPoly(v))) || null;
   const pickHandle = (p) => {
     if (selection?.kind !== 'wall') return null;
     const w = floor.walls.find((x) => x.id === selection.id);
@@ -189,7 +205,37 @@ const PlanEditor = forwardRef(function PlanEditor({
     onSelect({ kind: 'opening', id: opening.id });
   };
 
+  const toGrid = (p) => ({ x: r3(snapGrid(p.x)), y: r3(snapGrid(p.y)) });
+  const newStair = (a, b) => {
+    const far = b && Math.hypot(b.x - a.x, b.y - a.y) >= 0.1;
+    return {
+      id: uid('s'), type: stairDefaults.type, x: a.x, y: a.y, angle: far ? directionAngle(a, b) : STAIR_DEFAULTS.angle,
+      width: stairDefaults.type === 'spiral' ? Math.min(1.5, stairDefaults.width) : stairDefaults.width,
+      tread: stairDefaults.tread || STAIR_DEFAULTS.tread, turn: stairDefaults.turn, gap: STAIR_DEFAULTS.gap,
+    };
+  };
+  const newVoid = (a, b) => ({ id: uid('v'), x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
+
   const click = (p) => {
+    if (tool === 'stair') {
+      const q = toGrid(p);
+      if (!startPt) { setStartPt(q); return; }
+      const st = newStair(startPt, q);
+      onChange({ ...floor, stairs: [...(floor.stairs || []), st] });
+      onSelect({ kind: 'stair', id: st.id });
+      setStartPt(null);
+      return;
+    }
+    if (tool === 'void') {
+      const q = toGrid(p);
+      if (!startPt) { setStartPt(q); return; }
+      const v = newVoid(startPt, q);
+      setStartPt(null);
+      if (v.x1 - v.x0 < 0.1 || v.y1 - v.y0 < 0.1) return;
+      onChange({ ...floor, voids: [...(floor.voids || []), v] });
+      onSelect({ kind: 'void', id: v.id });
+      return;
+    }
     if (tool === 'wall') {
       const q = snapPoint(p, chain);
       if (!chain) { setChain(q); return; }
@@ -209,6 +255,10 @@ const PlanEditor = forwardRef(function PlanEditor({
     }
     const op = pickOpening(p);
     if (op) { onSelect({ kind: 'opening', id: op.opening.id }); return; }
+    const st = pickStair(p);
+    if (st) { onSelect({ kind: 'stair', id: st.id }); return; }
+    const vd = pickVoid(p);
+    if (vd) { onSelect({ kind: 'void', id: vd.id }); return; }
     const hit = pickWall(p);
     onSelect(hit ? { kind: 'wall', id: hit.wall.id } : null);
   };
@@ -236,6 +286,9 @@ const PlanEditor = forwardRef(function PlanEditor({
       if (handle) { g.mode = 'handle'; g.handle = handle; return; }
       const op = selection?.kind === 'opening' ? pickOpening(world) : null;
       if (op && op.opening.id === selection.id) { g.mode = 'opening'; g.openingId = op.opening.id; return; }
+      // выбранную лестницу или проём в плите можно тащить
+      const item = selection?.kind === 'stair' ? pickStair(world) : selection?.kind === 'void' ? pickVoid(world) : null;
+      if (item && item.id === selection.id) { g.mode = 'item'; g.item = { kind: selection.kind, id: item.id, from: world }; return; }
     }
     g.mode = 'tap';
   };
@@ -258,6 +311,7 @@ const PlanEditor = forwardRef(function PlanEditor({
       // просто движение мыши: показываем, куда встанет точка
       if (tool === 'wall') setCursor(snapPoint(world, chain));
       else if (tool === 'scale' && scalePts.length === 1) setCursor({ x: world.x, y: world.y, kind: 'free' });
+      else if (tool === 'stair' || tool === 'void') setCursor({ ...toGrid(world), kind: 'free' });
       return;
     }
     const dx = pt.sx - g.start.sx;
@@ -292,6 +346,14 @@ const PlanEditor = forwardRef(function PlanEditor({
       const s = ((world.x - w.ax) * (w.bx - w.ax) + (world.y - w.ay) * (w.by - w.ay)) / len;
       const at = r3(Math.min(Math.max(snapGrid(s), o.w / 2), Math.max(o.w / 2, len - o.w / 2)));
       setDraft({ ...floor, openings: floor.openings.map((x) => (x.id === o.id ? { ...x, at } : x)) });
+    } else if (g.mode === 'item') {
+      const ddx = r3(snapGrid(world.x - g.item.from.x));
+      const ddy = r3(snapGrid(world.y - g.item.from.y));
+      if (g.item.kind === 'stair') {
+        setDraft({ ...floor, stairs: floor.stairs.map((s) => (s.id === g.item.id ? { ...s, x: r3(s.x + ddx), y: r3(s.y + ddy) } : s)) });
+      } else {
+        setDraft({ ...floor, voids: floor.voids.map((v) => (v.id === g.item.id ? { ...v, x0: r3(v.x0 + ddx), x1: r3(v.x1 + ddx), y0: r3(v.y0 + ddy), y1: r3(v.y1 + ddy) } : v)) });
+      }
     }
   };
 
@@ -304,7 +366,7 @@ const PlanEditor = forwardRef(function PlanEditor({
     if (g.mode === 'ignore') { if (!g.pointers.size) g.mode = null; return; }
     const pt = localPoint(e);
     if (g.mode === 'tap' && !g.moved) click(toWorld(pt.sx, pt.sy));
-    else if ((g.mode === 'handle' || g.mode === 'opening') && draftRef.current) onChange(draftRef.current);
+    else if ((g.mode === 'handle' || g.mode === 'opening' || g.mode === 'item') && draftRef.current) onChange(draftRef.current);
     setDraft(null);
     if (g.mode === 'handle') setCursor(null);
     g.mode = null;
@@ -338,12 +400,15 @@ const PlanEditor = forwardRef(function PlanEditor({
   }, []);
 
   const zoomBy = (k) => setView((v) => ({ ...v, zoom: Math.max(2, Math.min(600, v.zoom * k)) }));
+  const rotateStair = (id) => onChange({ ...floor, stairs: floor.stairs.map((s) => (s.id === id ? { ...s, angle: (s.angle + 90) % 360 } : s)) });
 
   const onKeyDown = (e) => {
     if (e.target instanceof HTMLInputElement) return;
     const mod = e.ctrlKey || e.metaKey;
     if (e.key === 'Escape') {
-      if (chain || scalePts.length) { setChain(null); setScalePts([]); setCursor(null); } else if (tool !== 'select') onToolChange('select'); else onSelect(null);
+      if (chain || scalePts.length || startPt) { setChain(null); setScalePts([]); setCursor(null); setStartPt(null); } else if (tool !== 'select') onToolChange('select'); else onSelect(null);
+    } else if ((e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') && !mod && selection?.kind === 'stair') {
+      rotateStair(selection.id);
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && selection) { e.preventDefault(); onDelete(); }
     else if (mod && (e.key === 'z' || e.key === 'я') && !e.shiftKey) { e.preventDefault(); onUndo(); }
     else if (mod && (e.key === 'y' || e.key === 'н' || ((e.key === 'z' || e.key === 'Z' || e.key === 'Я') && e.shiftKey))) { e.preventDefault(); onRedo(); }
@@ -382,6 +447,11 @@ const PlanEditor = forwardRef(function PlanEditor({
   const selWall = selection?.kind === 'wall' ? shown.walls.find((w) => w.id === selection.id) : null;
   const selOpening = selection?.kind === 'opening' ? shown.openings.find((o) => o.id === selection.id) : null;
   const selOpeningWall = selOpening ? shown.walls.find((w) => w.id === selOpening.wallId) : null;
+  const selStair = selection?.kind === 'stair' ? stairs.find((s) => s.id === selection.id) : null;
+  const selVoid = selection?.kind === 'void' ? voids.find((v) => v.id === selection.id) : null;
+  // предпросмотр: лестница от точки старта в сторону указателя, прямоугольник проёма до указателя
+  const previewStair = tool === 'stair' && startPt ? stairPrimitives(newStair(startPt, cursor), floorHeight) : null;
+  const previewVoid = tool === 'void' && startPt && cursor ? voidPoly(newVoid(startPt, cursor)) : null;
   const pts = (list) => list.map((p) => `${SX(p.x).toFixed(1)},${SY(p.y).toFixed(1)}`).join(' ');
   const rubber = tool === 'wall' && chain && cursor ? { a: chain, b: cursor, len: Math.hypot(cursor.x - chain.x, cursor.y - chain.y) } : null;
   const scaleLine = scalePts.length === 2 ? scalePts : scalePts.length === 1 && cursor ? [scalePts[0], cursor] : null;
@@ -392,6 +462,10 @@ const PlanEditor = forwardRef(function PlanEditor({
   if (tool === 'scale' && scalePts.length === 2) hint = 'Введите настоящее расстояние между отмеченными точками.';
   if (tool === 'select' && selWall) hint = `Стена ${fmtM(wallLength(selWall))}, толщина ${Math.round(selWall.t * 1000)} мм. Потяните за конец, чтобы изменить.`;
   if (tool === 'select' && selOpening) hint = 'Проём можно двигать вдоль стены. Размеры — в панели свойств.';
+  if (tool === 'stair' && startPt) hint = 'Теперь нажмите в сторону подъёма. Esc — отменить.';
+  if (tool === 'void' && startPt) hint = 'Теперь нажмите в противоположном углу проёма.';
+  if (tool === 'select' && selStair) hint = 'Лестницу можно перетащить. R — повернуть на 90°. Тип, ширина и поворот — в панели свойств.';
+  if (tool === 'select' && selVoid) hint = 'Проём в плите можно перетащить. Размеры — в панели свойств.';
 
   return (
     <div className="p3-editor">
@@ -407,6 +481,7 @@ const PlanEditor = forwardRef(function PlanEditor({
           <button type="button" className="p3-icon-btn" onClick={onUndo} disabled={!canUndo} aria-label="Отменить" title="Отменить (Ctrl+Z)"><Undo2 size={18} aria-hidden="true" /></button>
           <button type="button" className="p3-icon-btn" onClick={onRedo} disabled={!canRedo} aria-label="Вернуть" title="Вернуть (Ctrl+Y)"><Redo2 size={18} aria-hidden="true" /></button>
           <button type="button" className="p3-icon-btn" onClick={onDelete} disabled={!selection} aria-label="Удалить выбранное" title="Удалить выбранное (Delete)"><Trash2 size={18} aria-hidden="true" /></button>
+          {selStair && <button type="button" className="p3-icon-btn" onClick={() => rotateStair(selStair.id)} aria-label="Повернуть лестницу на 90°" title="Повернуть лестницу на 90° (R)"><RotateCw size={18} aria-hidden="true" /></button>}
           {hasUnderlay && (
             <button type="button" className="p3-icon-btn" onClick={() => onUnderlayChange({ ...underlay, visible: !underlay.visible })} aria-pressed={underlay.visible} aria-label="Показать подложку" title="Подложка: показать или скрыть">
               {underlay.visible ? <Eye size={18} aria-hidden="true" /> : <EyeOff size={18} aria-hidden="true" />}
@@ -422,6 +497,8 @@ const PlanEditor = forwardRef(function PlanEditor({
         data-underlay={hasUnderlay && underlay.visible ? '1' : undefined}
         data-walls={shown.walls.length}
         data-openings={shown.openings.length}
+        data-stairs={stairs.length}
+        data-voids={voids.length}
         data-zoom={view.zoom.toFixed(3)} data-cx={view.cx.toFixed(3)} data-cy={view.cy.toFixed(3)}
         tabIndex={0}
         role="application"
@@ -466,6 +543,28 @@ const PlanEditor = forwardRef(function PlanEditor({
               );
             })}
           </g>
+          <g className="p3-voids">
+            {prim.voids.map((v) => (
+              <g key={v.id} data-selected={selVoid?.id === v.id || undefined}>
+                <polygon points={pts(v.poly)} />
+                {v.cross.map(([a, b], k) => <line key={k} x1={SX(a.x)} y1={SY(a.y)} x2={SX(b.x)} y2={SY(b.y)} />)}
+              </g>
+            ))}
+          </g>
+          <g className="p3-stairs">
+            {[...prim.stairs, ...(previewStair ? [{ ...previewStair, id: 'preview', preview: true }] : [])].map((st) => (
+              <g key={st.id} data-selected={selStair?.id === st.id || undefined} data-preview={st.preview || undefined}>
+                {st.polys.map((poly, k) => <polygon key={k} points={pts(poly)} />)}
+                {st.column && <circle cx={SX(st.column.x)} cy={SY(st.column.y)} r={st.column.r * view.zoom} />}
+                <polyline className="p3-stair-walk" points={pts(st.walk)} />
+                {st.arrow.map(([a, b], k) => <line key={k} className="p3-stair-walk" x1={SX(a.x)} y1={SY(a.y)} x2={SX(b.x)} y2={SY(b.y)} />)}
+                <circle className="p3-stair-start" cx={SX(st.start.x)} cy={SY(st.start.y)} r={4} />
+                {view.zoom > 18 && <text className="p3-stair-label" x={SX(st.start.x) + 8} y={SY(st.start.y) + 16}>{st.label}</text>}
+              </g>
+            ))}
+          </g>
+          {previewVoid && <polygon className="p3-void-preview" points={pts(previewVoid)} />}
+          {startPt && <circle className="p3-chain-start" cx={SX(startPt.x)} cy={SY(startPt.y)} r={6} />}
           {prim.rooms.map((r, i) => (Math.sqrt(r.area) * view.zoom > 70 ? (
             <text key={i} className="p3-room-label" x={SX(r.center.x)} y={SY(r.center.y)} textAnchor="middle" dominantBaseline="middle">
               {r.netArea.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} м²

@@ -61,7 +61,9 @@ export function QuantitiesPanel({ q, onExport, busy, onToEstimate, floorName }) 
       {q.floors.map((f) => (
         <div key={f.id} className="p3-qty-floor">
           <h3 className="p3-h4">{f.name}</h3>
-          <p className="p3-muted">Дверей: {f.doors} · окон: {f.windows} · помещений: {f.rooms.length}</p>
+          <p className="p3-muted">
+            {f.kind === 'basement' ? 'Подвал, ' : ''}отметка пола {f.base > 0 ? '+' : ''}{fmt(f.base, 3)} м, высота этажа {fmt(f.height)} м · дверей: {f.doors} · окон: {f.windows} · помещений: {f.rooms.length}
+          </p>
           {f.walls.length > 0 ? (
             <table className="p3-table">
               <caption className="p3-sr">Стены этажа по толщине</caption>
@@ -102,18 +104,42 @@ export function QuantitiesPanel({ q, onExport, busy, onToEstimate, floorName }) 
         <h3 className="p3-h4">Перекрытия</h3>
         <table className="p3-table">
           <caption className="p3-sr">Плиты перекрытия</caption>
-          <thead><tr><th scope="col">Плита</th><th scope="col">Площадь, м²</th><th scope="col">Объём, м³</th></tr></thead>
+          <thead><tr><th scope="col">Плита</th><th scope="col">Площадь, м²</th><th scope="col">Вырезы, м²</th><th scope="col">Объём, м³</th></tr></thead>
           <tbody>
             {q.slabs.map((s) => (
-              <tr key={s.name}><th scope="row" data-label="Плита">{s.name}</th><td data-label="Площадь, м²">{fmt(s.area)}</td><td data-label="Объём, м³">{fmt(s.volume)}</td></tr>
+              <tr key={s.name}><th scope="row" data-label="Плита">{s.name}</th><td data-label="Площадь, м²">{fmt(s.area)}</td><td data-label="Вырезы, м²">{s.holes ? fmt(s.holes) : '—'}</td><td data-label="Объём, м³">{fmt(s.volume)}</td></tr>
             ))}
           </tbody>
         </table>
       </div>
 
+      {q.stairs.length > 0 && (
+        <div className="p3-qty-floor" data-testid="p3-qty-stairs">
+          <h3 className="p3-h4">Лестницы</h3>
+          <table className="p3-table">
+            <caption className="p3-sr">Лестницы по этажам</caption>
+            <thead><tr><th scope="col">Лестница</th><th scope="col">Ступеней</th><th scope="col">Подступёнок, мм</th><th scope="col">Ширина, м</th><th scope="col">Ограждение, м</th><th scope="col">Бетон, м³</th></tr></thead>
+            <tbody>
+              {q.stairs.map((s) => (
+                <tr key={s.id}>
+                  <th scope="row" data-label="Лестница">{s.typeName}, {s.floor}</th>
+                  <td data-label="Ступеней">{s.treads}</td>
+                  <td data-label="Подступёнок, мм">{s.risers} × {Math.round(s.riser * 1000)}</td>
+                  <td data-label="Ширина, м">{fmt(s.width)}</td>
+                  <td data-label="Ограждение, м">{fmt(s.railing)}</td>
+                  <td data-label="Бетон, м³">{s.concrete === null ? 'металл/дерево' : fmt(s.concrete)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {t.basements > 0 && <p className="p3-muted">Котлован под подвал по контуру, без откосов: {fmt(t.pitVolume)} м³.</p>}
+
       <p className="p3-note">
         Объёмы посчитаны по осям стен. Площадь «в свету» точна для помещений с прямыми углами, для остальных — приближённая.
-        Перемычки, армирование, фундамент и кровля в модель не входят.
+        Бетон лестниц — для монолитных маршей и площадок. Перемычки, армирование, фундамент и кровля в модель не входят.
       </p>
     </section>
   );

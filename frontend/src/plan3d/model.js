@@ -1,8 +1,11 @@
-// Проект «План → 3D»: этажи со стенами и проёмами. Все размеры в метрах, ось Y на плане направлена вверх (как в DXF).
+// Проект «План → 3D»: этажи (в том числе подвальные) со стенами, проёмами, лестницами и проёмами в перекрытии.
+// Все размеры в метрах, ось Y на плане направлена вверх (как в DXF). Этажи идут снизу вверх:
+// сначала подвальные, потом надземные; отметка 0 — пол первого надземного этажа.
 
 import { uid } from './walls.js';
+import { STAIR_DEFAULTS, STAIR_TYPES } from './stairs.js';
 
-export const LIMITS = { floors: 60, walls: 4000, openings: 4000, name: 120 };
+export const LIMITS = { floors: 60, walls: 4000, openings: 4000, name: 120, stairs: 50, voids: 200 };
 
 export const OPENING_PRESETS = {
   door: { w: 0.9, h: 2.1, sill: 0 },
@@ -16,8 +19,35 @@ const num = (v, d, min, max) => {
 };
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
-export function newFloor(name) {
-  return { id: uid('f'), name, walls: [], openings: [] };
+export function newFloor(name, kind = 'floor') {
+  return { id: uid('f'), name, kind: kind === 'basement' ? 'basement' : 'floor', height: null, walls: [], openings: [], stairs: [], voids: [] };
+}
+
+/** Высота этажа от пола до пола: своя у этажа или общая по зданию. */
+export const floorHeight = (project, floor) => (floor && floor.height > 0 ? floor.height : project.floorHeight);
+
+/** Первый надземный этаж: от него ведутся отметки и по нему выносятся точки привязки. */
+export function groundFloorIndex(project) {
+  const i = project.floors.findIndex((f) => f.kind !== 'basement');
+  return i < 0 ? 0 : i;
+}
+
+/** Высота стен этажа: от пола до низа перекрытия над ним. */
+export const floorWallHeight = (project, floor) => Math.max(0.5, floorHeight(project, floor) - project.slab);
+
+/**
+ * Отметки этажей снизу вверх. base — отметка пола, top — отметка пола этажа выше.
+ * Отметка 0 — пол первого надземного этажа; подвальные этажи ниже нуля.
+ */
+export function floorLevels(project) {
+  const heights = project.floors.map((f) => floorHeight(project, f));
+  const depth = project.floors.reduce((sum, f, i) => sum + (f.kind === 'basement' ? heights[i] : 0), 0);
+  let base = -depth;
+  return project.floors.map((f, i) => {
+    const level = { base: r3(base), height: heights[i], top: r3(base + heights[i]), wallHeight: Math.max(0.5, heights[i] - project.slab), basement: f.kind === 'basement' };
+    base += heights[i];
+    return level;
+  });
 }
 
 export function newProject(name = 'Новый объект') {
@@ -67,17 +97,46 @@ export function sanitizeProject(raw) {
         sill: r3(num(o?.sill, OPENING_PRESETS[type].sill, 0, 4)),
       };
     }).filter(Boolean);
+    floor.kind = f?.kind === 'basement' ? 'basement' : 'floor';
+    floor.height = Number.isFinite(Number(f?.height)) && Number(f?.height) > 0 ? r3(num(f.height, p.floorHeight, 2, 12)) : null;
+    const types = new Set(STAIR_TYPES.map((t) => t.id));
+    floor.stairs = (Array.isArray(f?.stairs) ? f.stairs : []).slice(0, LIMITS.stairs).map((st) => {
+      const type = types.has(st?.type) ? st.type : STAIR_DEFAULTS.type;
+      return {
+        id: typeof st?.id === 'string' && st.id ? st.id.slice(0, 40) : uid('s'),
+        type,
+        x: r3(num(st?.x, 0, -5000, 5000)), y: r3(num(st?.y, 0, -5000, 5000)),
+        angle: r3((((num(st?.angle, STAIR_DEFAULTS.angle, -3600, 3600)) % 360) + 360) % 360),
+        width: r3(num(st?.width, STAIR_DEFAULTS.width, 0.6, type === 'spiral' ? 1.5 : 3)),
+        tread: r3(num(st?.tread, STAIR_DEFAULTS.tread, 0.2, 0.45)),
+        turn: st?.turn === 'left' ? 'left' : 'right',
+        gap: r3(num(st?.gap, STAIR_DEFAULTS.gap, 0, 1)),
+      };
+    });
+    floor.voids = (Array.isArray(f?.voids) ? f.voids : []).slice(0, LIMITS.voids).map((v) => {
+      const xs = [num(v?.x0, 0, -5000, 5000), num(v?.x1, 0, -5000, 5000)].sort((a, b) => a - b);
+      const ys = [num(v?.y0, 0, -5000, 5000), num(v?.y1, 0, -5000, 5000)].sort((a, b) => a - b);
+      return { id: typeof v?.id === 'string' && v.id ? v.id.slice(0, 40) : uid('v'), x0: r3(xs[0]), y0: r3(ys[0]), x1: r3(xs[1]), y1: r3(ys[1]) };
+    }).filter((v) => v.x1 - v.x0 >= 0.1 && v.y1 - v.y0 >= 0.1);
     return floor;
   });
   if (!p.floors.length) p.floors = [newFloor('1 этаж')];
+  // подвальные этажи — только снизу подряд: подвал над надземным этажом становится обычным этажом
+  let under = true;
+  for (const f of p.floors) {
+    if (f.kind !== 'basement') under = false;
+    else if (!under) f.kind = 'floor';
+  }
   return p;
 }
 
-export function cloneFloor(floor, name) {
+export function cloneFloor(floor, name, kind = 'floor') {
   const map = new Map();
   const walls = floor.walls.map((w) => { const id = uid('w'); map.set(w.id, id); return { ...w, id }; });
   const openings = floor.openings.map((o) => ({ ...o, id: uid('o'), wallId: map.get(o.wallId) }));
-  return { id: uid('f'), name, walls, openings };
+  const stairs = (floor.stairs || []).map((s) => ({ ...s, id: uid('s') }));
+  const voids = (floor.voids || []).map((v) => ({ ...v, id: uid('v') }));
+  return { id: uid('f'), name, kind, height: floor.height ?? null, walls, openings, stairs, voids };
 }
 
 export function planBounds(floors) {

@@ -1,13 +1,46 @@
 // Выгрузка: чертёж плана (SVG, DXF) и ведомость объёмов. Без зависимостей от three.js — работает и в Node.
 
-import { wallFaces, wallJoins, wallLength } from './model.js';
+import { floorHeight, floorLevels, wallFaces, wallJoins, wallLength } from './model.js';
 import { buildRooms } from './rooms.js';
+import { stairLayout, voidPoly } from './stairs.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const ru = (v, digits = 2) => v.toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-/** Всё, что нужно начертить на плане этажа, в метрах и в координатах плана (Y вверх). */
-export function planPrimitives(floor) {
+/** Лестница на плане: контуры ступеней и площадок, линия хода со стрелкой вверх, подпись. */
+export function stairPrimitives(stair, height) {
+  const lay = stairLayout(stair, height);
+  const walk = lay.walk;
+  const tip = walk[walk.length - 1];
+  const prev = walk[walk.length - 2] || walk[0];
+  const len = Math.hypot(tip.x - prev.x, tip.y - prev.y) || 1;
+  const dx = (tip.x - prev.x) / len;
+  const dy = (tip.y - prev.y) / len;
+  const wing = (k) => ({ x: r3(tip.x - 0.28 * (dx * Math.cos(k) - dy * Math.sin(k))), y: r3(tip.y - 0.28 * (dx * Math.sin(k) + dy * Math.cos(k))) });
+  return {
+    id: stair.id,
+    polys: lay.parts.map((p) => p.poly),
+    footprint: lay.footprint,
+    walk,
+    arrow: [[tip, wing(0.45)], [tip, wing(-0.45)]],
+    start: walk[0],
+    column: lay.column,
+    label: `${lay.treads} ст.`,
+    layout: lay,
+  };
+}
+
+/** Проём в перекрытии на плане: прямоугольник с крестом. */
+export function voidPrimitives(v) {
+  const poly = voidPoly(v);
+  return { id: v.id, poly, cross: [[poly[0], poly[2]], [poly[1], poly[3]]] };
+}
+
+/**
+ * Всё, что нужно начертить на плане этажа, в метрах и в координатах плана (Y вверх).
+ * height — высота этажа от пола до пола: по ней раскладываются ступени.
+ */
+export function planPrimitives(floor, height = 3) {
   const joins = wallJoins(floor.walls);
   const byWall = new Map();
   for (const o of floor.openings) {
@@ -60,24 +93,26 @@ export function planPrimitives(floor) {
     piece(f.left[1], f.right[1], f.capB);
   }
   const { rooms } = buildRooms(floor.walls);
+  const stairs = (floor.stairs || []).map((s) => stairPrimitives(s, height));
+  const voids = (floor.voids || []).map(voidPrimitives);
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  for (const poly of polys) {
+  for (const poly of [...polys, ...stairs.flatMap((s) => s.footprint), ...voids.map((v) => v.poly)]) {
     for (const p of poly) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); }
   }
   const bounds = Number.isFinite(minX) ? { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY } : null;
-  return { polys, faceLines, windows, doors, axes, rooms, bounds };
+  return { polys, faceLines, windows, doors, axes, rooms, stairs, voids, bounds };
 }
 
 // ── DXF (R12, миллиметры): открывается в AutoCAD, nanoCAD, Компас ───────────────
-export function toDxf(floor) {
-  const prim = planPrimitives(floor);
+export function toDxf(floor, height = 3) {
+  const prim = planPrimitives(floor, height);
   const mm = (v) => String(Math.round(v * 1000 * 10) / 10);
   const out = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '0', 'ENDSEC',
-    '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', '5'];
-  const layers = [['QG_WALLS', 7], ['QG_WINDOWS', 4], ['QG_DOORS', 3], ['QG_AXES', 1], ['QG_ROOMS', 2]];
+    '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', '7'];
+  const layers = [['QG_WALLS', 7], ['QG_WINDOWS', 4], ['QG_DOORS', 3], ['QG_AXES', 1], ['QG_ROOMS', 2], ['QG_STAIRS', 6], ['QG_VOIDS', 5]];
   for (const [name, color] of layers) out.push('0', 'LAYER', '2', name, '70', '0', '62', String(color), '6', 'CONTINUOUS');
   out.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES');
   const line = (layer, a, b) => out.push('0', 'LINE', '8', layer, '10', mm(a.x), '20', mm(a.y), '30', '0', '11', mm(b.x), '21', mm(b.y), '31', '0');
@@ -89,6 +124,14 @@ export function toDxf(floor) {
     out.push('0', 'ARC', '8', 'QG_DOORS', '10', mm(d.arc.cx), '20', mm(d.arc.cy), '30', '0', '40', mm(d.arc.r), '50', deg(d.arc.from), '51', deg(d.arc.to));
   });
   prim.axes.forEach(([x1, y1, x2, y2]) => line('QG_AXES', { x: x1, y: y1 }, { x: x2, y: y2 }));
+  const ring = (layer, poly) => poly.forEach((p, i) => line(layer, p, poly[(i + 1) % poly.length]));
+  prim.stairs.forEach((st) => {
+    st.polys.forEach((poly) => ring('QG_STAIRS', poly));
+    st.walk.slice(1).forEach((p, i) => line('QG_STAIRS', st.walk[i], p));
+    st.arrow.forEach(([a, b]) => line('QG_STAIRS', a, b));
+    if (st.column) out.push('0', 'CIRCLE', '8', 'QG_STAIRS', '10', mm(st.column.x), '20', mm(st.column.y), '30', '0', '40', mm(st.column.r));
+  });
+  prim.voids.forEach((v) => { ring('QG_VOIDS', v.poly); v.cross.forEach(([a, b]) => line('QG_VOIDS', a, b)); });
   prim.rooms.forEach((r, i) => {
     out.push('0', 'TEXT', '8', 'QG_ROOMS', '10', mm(r.center.x - 0.6), '20', mm(r.center.y), '30', '0', '40', '250', '1', `${i + 1}: S=${r.netArea.toFixed(2)} m2`);
   });
@@ -102,7 +145,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 export function toSvgSheet(project, floorIndex, { date = new Date() } = {}) {
   const floor = project.floors[floorIndex];
-  const prim = planPrimitives(floor);
+  const prim = planPrimitives(floor, floorHeight(project, floor));
   const W = 420;
   const H = 297;
   const area = { x: 20, y: 12, w: W - 40, h: H - 12 - 62 }; // поле чертежа над штампом
@@ -139,6 +182,20 @@ export function toSvgSheet(project, floorIndex, { date = new Date() } = {}) {
     s.push(`<line x1="${X(p.x)}" y1="${Y(p.y)}" x2="${X(q.x)}" y2="${Y(q.y)}"/>`);
     // картинка на листе та же, что на плане (дуга против часовой), но ось Y у SVG направлена вниз — отсюда sweep = 0
     s.push(`<path d="M ${X(end.x)} ${Y(end.y)} A ${rr} ${rr} 0 0 0 ${X(q.x)} ${Y(q.y)}" stroke-width="0.13"/>`);
+  });
+  s.push('</g>');
+  // лестницы: ступени, линия хода со стрелкой вверх; проёмы в перекрытии — прямоугольник с крестом
+  s.push('<g stroke="#000" stroke-width="0.18" fill="none">');
+  prim.stairs.forEach((st) => {
+    st.polys.forEach((poly) => s.push(`<polygon points="${pts(poly)}"/>`));
+    s.push(`<polyline points="${pts(st.walk)}" stroke-width="0.13"/>`);
+    st.arrow.forEach(([p, q]) => s.push(`<line x1="${X(p.x)}" y1="${Y(p.y)}" x2="${X(q.x)}" y2="${Y(q.y)}" stroke-width="0.13"/>`));
+    s.push(`<circle cx="${X(st.start.x)}" cy="${Y(st.start.y)}" r="0.9" fill="#000"/>`);
+    if (st.column) s.push(`<circle cx="${X(st.column.x)}" cy="${Y(st.column.y)}" r="${(st.column.r * k).toFixed(2)}"/>`);
+  });
+  prim.voids.forEach((v) => {
+    s.push(`<polygon points="${pts(v.poly)}" stroke-dasharray="2 1"/>`);
+    v.cross.forEach(([p, q]) => s.push(`<line x1="${X(p.x)}" y1="${Y(p.y)}" x2="${X(q.x)}" y2="${Y(q.y)}" stroke-width="0.13"/>`));
   });
   s.push('</g>');
   // помещения
@@ -186,12 +243,15 @@ export function toSvgSheet(project, floorIndex, { date = new Date() } = {}) {
 
 // ── Ведомость объёмов: строки для XLSX и CSV ─────────────────────────────────
 export function quantitySheets(project, q) {
+  const levels = floorLevels(project);
   const summary = [
     ['Объект', project.name],
     ['Этажей', project.floors.length],
-    ['Высота этажа, м', project.floorHeight],
+    ['Из них подвальных', q.totals.basements],
+    ['Высота этажа по умолчанию, м', project.floorHeight],
     ['Толщина перекрытия, м', project.slab],
-    ['Высота стен в свету, м', q.wallHeight],
+    ['Высота над землёй, м', q.height],
+    ['Глубина подвала от отметки 0, м', q.depth],
     [],
     ['Показатель', 'Значение', 'Ед.'],
     ['Длина стен по осям', q.totals.wallLength, 'м'],
@@ -201,15 +261,26 @@ export function quantitySheets(project, q) {
     ['Оконных проёмов', q.totals.windows, 'шт'],
     ['Помещений', q.totals.rooms, 'шт'],
     ['Площадь помещений в свету', q.totals.roomsNetArea, 'м²'],
-    ['Площадь перекрытий', q.totals.slabArea, 'м²'],
+    ['Площадь перекрытий за вычетом вырезов', q.totals.slabArea, 'м²'],
     ['Объём перекрытий', q.totals.slabVolume, 'м³'],
+    ['Вырезы в перекрытиях (лестницы, шахты)', q.totals.slabHolesArea, 'м²'],
+    ['Лестниц', q.totals.stairs, 'шт'],
+    ['Ступеней всего', q.totals.stairTreads, 'шт'],
+    ['Бетон монолитных лестниц', q.totals.stairConcrete, 'м³'],
+    ['Ограждение лестниц, по одной стороне', q.totals.stairRailing, 'м'],
+    ['Объём стен подвала', q.totals.basementWallVolume, 'м³'],
+    ['Котлован под подвал, по контуру без откосов', q.totals.pitVolume, 'м³'],
   ];
+  const floorsSheet = [['Этаж', 'Тип', 'Отметка пола, м', 'Высота этажа, м', 'Высота стен, м']];
+  q.floors.forEach((f, i) => floorsSheet.push([f.name, f.kind === 'basement' ? 'подвальный' : 'надземный', levels[i].base, f.height, f.wallHeight]));
+  const stairsSheet = [['Этаж', '№', 'Тип', 'Ширина марша, м', 'Подступёнков', 'Подступёнок, м', 'Ступеней', 'Проступь, м', '2h + b, м', 'Длина маршей, м', 'Площадь в плане, м²', 'Бетон, м³', 'Ограждение, м']];
+  q.stairs.forEach((s) => stairsSheet.push([s.floor, s.n, s.typeName, s.width, s.risers, s.riser, s.treads, s.tread, s.rule, s.flightLengths.join(' + '), s.planArea, s.concrete ?? '—', s.railing]));
   const walls = [['Этаж', 'Толщина, м', 'Длина, м', 'Площадь брутто, м²', 'Проёмы, м²', 'Площадь нетто, м²', 'Объём, м³']];
   const rooms = [['Этаж', '№', 'Площадь по осям, м²', 'Площадь в свету, м²', 'Периметр по осям, м']];
   for (const f of q.floors) {
     for (const g of f.walls) walls.push([f.name, g.t, g.length, g.gross, g.openings, g.net, g.volume]);
     for (const r of f.rooms) rooms.push([f.name, r.n, r.area, r.netArea, r.perimeter]);
   }
-  const slabs = [['Плита', 'Площадь, м²', 'Объём, м³'], ...q.slabs.map((x) => [x.name, x.area, x.volume])];
-  return { 'Сводка': summary, 'Стены': walls, 'Помещения': rooms, 'Перекрытия': slabs };
+  const slabs = [['Плита', 'Площадь, м²', 'Вырезы, м²', 'Объём, м³'], ...q.slabs.map((x) => [x.name, x.area, x.holes || 0, x.volume])];
+  return { 'Сводка': summary, 'Этажи': floorsSheet, 'Стены': walls, 'Помещения': rooms, 'Перекрытия': slabs, 'Лестницы': stairsSheet };
 }

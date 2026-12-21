@@ -102,7 +102,7 @@
 .p3 .p3-input--num { max-width: 140px; font-variant-numeric: tabular-nums; }
 .p3 .p3-input[aria-invalid='true'] { border-color: var(--p3-rose); }
 .p3 .p3-field { display: flex; flex-direction: column; gap: 6px; }
-.p3 .p3-field > label, .p3 .p3-fieldset > legend { color: var(--p3-text-2); font-size: 0.8125rem; font-weight: 700; }
+.p3 .p3-field > label, .p3 .p3-field > .p3-label, .p3 .p3-fieldset > legend { color: var(--p3-text-2); font-size: 0.8125rem; font-weight: 700; }
 .p3 .p3-fieldset { display: flex; flex-direction: column; gap: 8px; }
 .p3 .p3-fieldset > legend { margin-bottom: 8px; }
 .p3 .p3-field--row { flex-direction: row; align-items: center; gap: 12px; }
@@ -427,3 +427,23 @@
 @media (prefers-reduced-motion: reduce) {
   .p3 * { transition: none !important; }
 }
+
+/* Лестницы и проёмы в перекрытии на плане */
+.p3-stairs polygon { fill: rgba(236, 180, 76, 0.16); stroke: #ecb44c; stroke-width: 1.2; }
+.p3-stairs circle { fill: none; stroke: #ecb44c; stroke-width: 1.2; }
+.p3-stairs .p3-stair-walk { fill: none; stroke: #f5d28f; stroke-width: 1.4; }
+.p3-stairs .p3-stair-start { fill: #f5d28f; stroke: none; }
+.p3-stairs .p3-stair-label { fill: #f5d28f; font-size: 12px; font-weight: 700; }
+.p3-stairs [data-selected] polygon { fill: rgba(236, 180, 76, 0.34); stroke: #fff; stroke-width: 2; }
+.p3-stairs [data-preview] { opacity: 0.6; }
+.p3-stairs [data-preview] polygon { stroke-dasharray: 4 3; }
+.p3-voids polygon { fill: rgba(173, 156, 255, 0.08); stroke: #ad9cff; stroke-width: 1.4; stroke-dasharray: 6 4; }
+.p3-voids line { stroke: #ad9cff; stroke-width: 1; }
+.p3-voids [data-selected] polygon { stroke: #fff; stroke-width: 2.2; fill: rgba(173, 156, 255, 0.2); }
+.p3-void-preview { fill: rgba(173, 156, 255, 0.1); stroke: #ad9cff; stroke-width: 1.4; stroke-dasharray: 4 3; }
+.p3-floor-level { margin: 0; font-size: 0.85rem; color: var(--p3-text-2, #bfb8d6); }
+.p3-stair-facts { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 4px 0 8px; font-size: 0.85rem; }
+.p3-stair-facts dt { color: var(--p3-text-2, #bfb8d6); }
+.p3-stair-facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.p3-stair-facts [data-warn] { color: #f59e0b; }
+.p3-dir { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
