@@ -115,6 +115,8 @@ func main() {
 
 	// Смета по технологическим картам и реальным ценам — публичный расчёт без БД
 	mux.HandleFunc("/api/v1/estimate/techmaps", smetaHnd.TechMaps)
+	// редизайн комнаты по фото: бесплатный тариф Cloudflare — строгий предел на адрес и общий дневной запас
+	mux.HandleFunc("/api/v1/interior/redesign", middleware.RateLimit(envInt("INTERIOR_RATE_LIMIT", 6), time.Minute, handlers.InteriorRedesign))
 	// книга сметчика: нормы и цены — только сотрудникам
 	estimatorRoles := []string{"admin", "manager", "engineer", "analyst"}
 	mux.HandleFunc("/api/v1/estimate/normbook", middleware.RoleMiddleware(cfg.JwtSecret, estimatorRoles, smetaHnd.NormBook))
@@ -378,7 +380,7 @@ func main() {
 	handler := middleware.RecoveryMiddleware(
 		middleware.LoggerMiddleware(
 			middleware.SecurityHeadersMiddleware(
-				middleware.BodyLimitMiddlewareWith(55<<20, map[string]int64{"/api/v1/vip/media": handlers.VipMediaBodyLimit, "/api/v1/analytics/factory/files": handlers.VipMediaBodyLimit})(
+				middleware.BodyLimitMiddlewareWith(55<<20, map[string]int64{"/api/v1/vip/media": handlers.VipMediaBodyLimit, "/api/v1/analytics/factory/files": handlers.VipMediaBodyLimit, "/api/v1/interior/redesign": handlers.InteriorBodyLimit})(
 					middleware.CorsMiddleware(cfg.CorsOrigins)(requireDB(mux)),
 				),
 			),
@@ -417,7 +419,7 @@ func main() {
 
 // dbFreePrefixes: endpoints that work without PostgreSQL (price catalog, AI, health)
 var dbFreePrefixes = []string{
-	"/health", "/api/csrf-token", "/api/v1/prices", "/api/v1/marketplace/", "/api/v1/estimate/", "/api/v1/ai/", "/api/v1/engineering/",
+	"/health", "/api/csrf-token", "/api/v1/prices", "/api/v1/marketplace/", "/api/v1/estimate/", "/api/v1/interior/", "/api/v1/ai/", "/api/v1/engineering/",
 	"/api/v1/lidar/", "/api/v1/defect-scan", "/api/v1/analyze", "/api/v1/speech/", "/api/v1/analytics/visit", "/uploads/",
 }
 
