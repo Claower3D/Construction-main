@@ -577,6 +577,74 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
         {/* ────────────────────────────────────────────────────────── */}
         {/* WORKSPACE: INNER TOOL OR FULL CARD DASHBOARD               */}
         {/* ────────────────────────────────────────────────────────── */}
+        <div className="qg-dash-shell">
+        {/* Роли — боковая панель с иконками и подписями */}
+        {visibleRoles.length > 1 && (
+          <nav className="qg-role-rail" aria-label="Роль в кабинете">
+            <ul>
+              {visibleRoles.map((r) => {
+                const isActive = selectedRole === r.id;
+                const toolCount = (ROLE_CARDS[r.id] || []).length;
+                return (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      aria-current={isActive ? 'true' : undefined}
+                      onClick={() => handleSelectRole(r.id)}
+                      className={`qg-rail-item${isActive ? ' is-active' : ''}`}
+                      style={{ '--role-color': r.color }}
+                      title={`${r.desc} · ${toolCount} модулей`}
+                      data-testid={`role-rail-${r.id}`}
+                    >
+                      <span className="qg-rail-icon" aria-hidden="true">
+                        {r.iconImg ? <img src={r.iconImg} alt="" draggable="false" /> : <span>{r.icon}</span>}
+                        {r.badge && <span className="qg-rail-badge">{r.badge}</span>}
+                      </span>
+                      <span className="qg-rail-label">{r.shortLabel}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
+        {/* Вторая панель — модули выбранной роли списком */}
+        <nav className="qg-tool-panel" aria-label={`Инструменты: ${activeRoleObj.shortLabel.toLowerCase()}`}>
+          <p className="qg-tool-panel-role" style={{ '--role-color': activeRoleObj.color }}>
+            <span>{activeRoleObj.shortLabel}</span>
+            <span className="qg-tool-panel-count">{activeCards.length} модулей</span>
+          </p>
+          <button type="button" className="qg-btn qg-btn--primary qg-btn--sm qg-tool-panel-cta" onClick={handlePrimaryRoleAction}>
+            {selectedRole === 'executor' ? 'Открыть ленту заказов' : selectedRole === 'engineer' ? 'Открыть панель инженера' : selectedRole === 'manager' ? 'Открыть CRM' : 'Начать оценку по фото'}
+          </button>
+          <button type="button" className={`qg-tool-link${!isInnerToolActive ? ' is-active' : ''}`} aria-current={!isInnerToolActive ? 'page' : undefined} onClick={handleBackToCardMenu}>
+            <span className="qg-tool-link-icon" aria-hidden="true">⌂</span>
+            <span className="qg-tool-link-title">Обзор</span>
+          </button>
+          <ul>
+            {activeCards.map((card) => {
+              const on = selectedItemId === card.id;
+              return (
+                <li key={card.id}>
+                  <button
+                    type="button"
+                    className={`qg-tool-link${on ? ' is-active' : ''}`}
+                    aria-current={on ? 'page' : undefined}
+                    onClick={() => handleSelectItem(card)}
+                    title={card.desc}
+                    style={{ '--role-color': activeRoleObj.color }}
+                    data-testid={`tool-panel-${card.id}`}
+                  >
+                    <span className="qg-tool-link-icon" aria-hidden="true">
+                      {card.iconImg ? <img src={card.iconImg} alt="" draggable="false" /> : card.icon}
+                    </span>
+                    <span className="qg-tool-link-title">{card.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
         <div className={`qg-dash-workspace${isInnerToolActive ? ' is-tool' : ''}`}>
 
           {/* 1. INNER TOOL VIEW */}
@@ -670,69 +738,8 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                 <p>Выберите роль и инструмент. Фото объекта превращается в смету, акт о дефектах или заказ для бригады.</p>
               </div>
 
-              {visibleRoles.length > 1 && (
-                <div className="qg-role-switch" role="tablist" aria-label="Роль в кабинете">
-                  {visibleRoles.map(r => {
-                    const isActive = selectedRole === r.id;
-                    const toolCount = (ROLE_CARDS[r.id] || []).length;
-                    const handleTilt = (e) => {
-                      const el = e.currentTarget;
-                      const rect = el.getBoundingClientRect();
-                      if (!rect.width || !rect.height) return;
-                      const px = (e.clientX - rect.left) / rect.width;
-                      const py = (e.clientY - rect.top) / rect.height;
-                      el.style.setProperty('--rx', `${((0.5 - py) * 11).toFixed(2)}deg`);
-                      el.style.setProperty('--ry', `${((px - 0.5) * 13).toFixed(2)}deg`);
-                      el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
-                      el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-                    };
-                    const resetTilt = (e) => {
-                      const el = e.currentTarget;
-                      el.style.setProperty('--rx', '0deg');
-                      el.style.setProperty('--ry', '0deg');
-                    };
-                    return (
-                      <button
-                        key={r.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => handleSelectRole(r.id)}
-                        onMouseMove={handleTilt}
-                        onMouseLeave={resetTilt}
-                        className={`qg-role-tab${isActive ? ' is-active' : ''}`}
-                        style={{ '--role-color': r.color, '--role-glow': r.glow }}
-                      >
-                        <div className="qg-role-card-top">
-                          <div className="qg-role-stage" aria-hidden="true">
-                            <span className="qg-role-pedestal" />
-                            {r.iconImg ? (
-                              <img src={r.iconImg} alt="" className="qg-role-icon3d" draggable="false" />
-                            ) : (
-                              <span className="qg-role-emoji">{r.icon}</span>
-                            )}
-                          </div>
-                          {r.badge ? (
-                            <span className="qg-role-tab-badge">{r.badge}</span>
-                          ) : isActive ? (
-                            <span className="qg-role-active-pill">✓ Активна</span>
-                          ) : null}
-                        </div>
-                        <span className="qg-role-tab-title">
-                          {r.title.replace(/^Я\s+/, '').replace(r.badge ? /\s*\((VIP|CRM)\)/ : /$^/, '')}
-                        </span>
-                        <span className="qg-role-tab-desc">{r.desc}</span>
-                        <div className="qg-role-tab-foot">
-                          <span className="qg-role-tool-count">{toolCount} модулей</span>
-                          <span className="qg-role-go">{isActive ? 'Открыта' : 'Выбрать →'}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <section aria-labelledby="qg-tools-title">
+              <p className="qg-cockpit-hint">Выберите модуль на панели слева</p>
+              <section aria-labelledby="qg-tools-title" className="qg-tools-section">
                 <div className="qg-tools-head">
                   <h2 id="qg-tools-title">Инструменты: {activeRoleObj.shortLabel.toLowerCase()}</h2>
                   <button type="button" className="qg-btn qg-btn--primary qg-btn--sm" onClick={handlePrimaryRoleAction}>
@@ -794,6 +801,7 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
             </div>
           )}
 
+        </div>
         </div>
       </main>
     </div>
