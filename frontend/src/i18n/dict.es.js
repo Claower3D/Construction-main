@@ -83,6 +83,7 @@ export const T = {"сметы и дефектоскопия по нормам Р
 "Калькулятор смет":"Calculadora de presupuestos",
 "Мастер":"Maestro de obra",
 "Заказчик":"Cliente",
+"Закрыть панель модулей":"Cerrar el panel de módulos",
 "Скрыть панели":"Ocultar paneles",
 "Показать панели":"Mostrar paneles",
 "Выберите модуль на панели слева":"Elija un módulo en el panel izquierdo",

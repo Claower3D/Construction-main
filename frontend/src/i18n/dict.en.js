@@ -6728,6 +6728,7 @@ export const EN = {"Администратор QAZGOST AI":"QAZGOST AI Administr
 "стены за вычетом проёмов":"walls minus openings",
 "коэффициент":"coefficient",
 "Заказчик":"Customer",
+"Закрыть панель модулей":"Close the modules panel",
 "Скрыть панели":"Hide panels",
 "Показать панели":"Show panels",
 "Выберите модуль на панели слева":"Choose a module in the left panel",

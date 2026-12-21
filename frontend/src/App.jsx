@@ -40,6 +40,7 @@ const LegalPage = lazy(() => import('./components/LegalPage'));
 const RegisterPage = lazy(() => import('./components/RegisterPage'));
 const LoginPage = lazy(() => import('./components/LoginPage'));
 import { canAskSibling, askSibling, ssoAfterLogin, ssoAfterLogout } from './utils/sso';
+import { LandingSidePanels } from './components/DashSidePanels';
 const ChangePasswordPage = lazy(() => import('./components/ChangePasswordPage'));
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 
@@ -454,6 +455,9 @@ export default function App() {
         onOpenCalc={navigateToCalc}
         onOpenLidar={navigateToLidar}
       />
+
+      {/* Боковые панели модулей на главной (на ПК): админ — все роли, остальные — своя роль, гость — заказчик */}
+      {currentView === 'landing' && <LandingSidePanels currentUser={currentUser} />}
 
         <main id="main-content" className={currentView === 'landing' ? undefined : 'qg-app-page'} style={{ position: 'relative', zIndex: 1 }}>
           <Suspense fallback={<PageLoader />}>

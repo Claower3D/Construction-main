@@ -1,0 +1,258 @@
+/* Боковые панели кабинета и главной (DashSidePanels): роли (только админ) и модули роли */
+
+/* Отступ контента: пока панели не мешают — контент по центру, иначе сдвигается ровно настолько, насколько нужно */
+:root { --qg-side-w: 0px; }
+/* Контент шириной W стоит по центру; если панели его закрывают — левый отступ ровно до края панелей.
+   min(отступ до панелей, 2·панели + W − ширина окна) даёт плавный переход: на широком экране — 0, контент по центру. */
+@media (min-width: 900px) {
+  .qg-dash-shell .qg-dash-workspace {
+    padding-left: max(var(--qg-gutter, 24px), min(calc(var(--qg-side-w) + 36px), calc(2 * var(--qg-side-w) + 72px + 1240px - 100vw)));
+    transition: padding-left .35s ease;
+  }
+  .qg-dash-shell .qg-dash-workspace.is-tool {
+    padding-left: max(0px, min(calc(var(--qg-side-w) + 24px), calc(2 * var(--qg-side-w) + 48px + 1240px - 100vw)));
+  }
+  .app-root[data-view="landing"] > main {
+    padding-left: max(0px, min(calc(var(--qg-side-w) + 24px), calc(2 * var(--qg-side-w) + 48px + 1220px - 100vw)));
+    transition: padding-left .35s ease;
+  }
+}
+
+.qg-side { --qg-side-top: 64px; }
+.qg-panels-handle { display: none; }
+
+@media (min-width: 900px) {
+  .qg-side {
+    position: fixed;
+    left: 0;
+    top: var(--qg-side-top);
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    align-items: stretch;
+    pointer-events: none;
+  }
+  .qg-side > * { pointer-events: auto; }
+
+  .qg-panels-handle {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    left: 0;
+    top: calc(var(--qg-side-top) + (100vh - var(--qg-side-top)) / 2);
+    transform: translateY(-50%);
+    z-index: 42;
+    width: 16px;
+    height: 64px;
+    padding: 0;
+    border: 1px solid var(--qg-line-strong);
+    border-left: 0;
+    border-radius: 0 10px 10px 0;
+    background: rgba(32, 28, 55, 0.95);
+    color: var(--qg-text-2);
+    font-size: 1.125rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    transition: width .15s ease, color .15s ease, background-color .15s ease;
+  }
+  .qg-panels-handle:hover { width: 22px; color: var(--qg-text); background: var(--qg-surface-2); }
+  .qg-panels-handle:focus-visible { outline: 2px solid var(--qg-cyan); outline-offset: 2px; }
+}
+
+/* ── Панель ролей ── */
+.qg-role-rail {
+  flex: 0 0 96px;
+  width: 96px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 12px 6px 24px;
+  position: relative;
+  z-index: 2;
+}
+.qg-role-rail::-webkit-scrollbar { display: none; }
+.qg-role-rail ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.qg-rail-item {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 2px 9px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--qg-text-2);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.qg-rail-item:hover { background: var(--qg-surface-2); color: var(--qg-text); }
+.qg-rail-item:focus-visible { outline: 2px solid var(--qg-cyan); outline-offset: 2px; }
+.qg-rail-item.is-active { background: color-mix(in srgb, var(--role-color, var(--qg-cyan)) 18%, transparent); color: var(--qg-text); }
+.qg-rail-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--role-color, var(--qg-cyan));
+}
+.qg-rail-icon { position: relative; width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.5rem; }
+.qg-rail-icon img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
+.qg-rail-item:not(.is-active) .qg-rail-icon img { opacity: .88; }
+.qg-rail-badge {
+  position: absolute;
+  top: -4px;
+  right: -12px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: var(--qg-night);
+  border: 1px solid rgba(236, 180, 76, 0.55);
+  color: var(--qg-gold);
+  font-size: .5625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.qg-rail-label {
+  max-width: 100%;
+  font-size: .6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  text-align: center;
+  overflow-wrap: normal;
+}
+
+/* ── Панель модулей ── */
+.qg-tool-panel {
+  flex: 0 0 256px;
+  width: 256px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 14px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  z-index: 1;
+}
+.qg-tool-panel-head { display: flex; align-items: center; gap: 6px; margin: 0 0 6px 4px; }
+.qg-tool-panel-role { flex: 1; min-width: 0; margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 1rem; font-weight: 700; color: var(--qg-text); }
+.qg-tool-panel-count { font-size: .75rem; font-weight: 500; color: var(--qg-text-3); white-space: nowrap; }
+.qg-tool-panel-close {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--qg-text-3);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.qg-tool-panel-close:hover { background: var(--qg-surface-2); color: var(--qg-text); }
+.qg-tool-panel-close:focus-visible { outline: 2px solid var(--qg-cyan); outline-offset: 1px; }
+.qg-tool-panel-cta { width: 100%; justify-content: center; margin-bottom: 8px; }
+.qg-tool-panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.qg-tool-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--qg-text-2);
+  font: inherit;
+  font-size: .875rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.qg-tool-link:hover { background: var(--qg-surface-2); color: var(--qg-text); }
+.qg-tool-link:focus-visible { outline: 2px solid var(--qg-cyan); outline-offset: 1px; }
+.qg-tool-link.is-active { background: color-mix(in srgb, var(--role-color, var(--qg-cyan)) 20%, transparent); color: var(--qg-text); font-weight: 600; }
+.qg-tool-link-icon { flex: 0 0 26px; width: 26px; height: 26px; display: grid; place-items: center; font-size: 1.05rem; color: var(--qg-text-3); }
+.qg-tool-link-icon img { width: 26px; height: 26px; object-fit: contain; }
+.qg-tool-link-title { min-width: 0; line-height: 1.25; }
+
+/* ── ПК: «плавающие» карточки, пружинка ── */
+@media (min-width: 900px) {
+  .qg-role-rail {
+    margin: 14px 0;
+    border: 1px solid var(--qg-line);
+    border-left: 0;
+    border-radius: 0 16px 16px 0;
+    background: rgba(14, 12, 30, 0.94);
+    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    backdrop-filter: saturate(140%) blur(14px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  .qg-tool-panel {
+    align-self: center;
+    height: 80%;
+    margin-left: -1px;
+    border: 1px solid var(--qg-line-strong);
+    border-left: 0;
+    border-radius: 0 14px 14px 0;
+    background: rgba(32, 28, 55, 0.94);
+    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    backdrop-filter: saturate(140%) blur(14px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  }
+  .qg-role-rail.is-closed, .qg-tool-panel.is-closed { display: none; }
+
+  .qg-role-rail, .qg-tool-panel { transform-origin: top center; }
+  .qg-role-rail.is-opening { animation: qgSpringOpen .62s cubic-bezier(.2, .9, .3, 1) both; }
+  .qg-tool-panel.is-opening { animation: qgSpringOpen .62s cubic-bezier(.2, .9, .3, 1) .07s both; }
+  .qg-tool-panel.is-closing { animation: qgSpringClose .42s cubic-bezier(.5, 0, .75, .35) both; }
+  .qg-role-rail.is-closing { animation: qgSpringClose .42s cubic-bezier(.5, 0, .75, .35) .06s both; }
+}
+@keyframes qgSpringOpen {
+  0%   { transform: scaleY(0.04); opacity: 0; }
+  12%  { opacity: 1; }
+  55%  { transform: scaleY(1.07); }
+  72%  { transform: scaleY(0.96); }
+  86%  { transform: scaleY(1.02); }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes qgSpringClose {
+  0%   { transform: scaleY(1); opacity: 1; }
+  25%  { transform: scaleY(1.05); }
+  85%  { opacity: 1; }
+  100% { transform: scaleY(0.02); opacity: 0; }
+}
+
+/* ── Телефон: на главной панелей нет; в кабинете роли — полоса под шапкой, модули — в меню ── */
+@media (max-width: 899px) {
+  .qg-side--landing { display: none; }
+  .qg-side--dash .qg-tool-panel { display: none; }
+  .qg-side--dash .qg-role-rail {
+    display: block;
+    width: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 6px var(--qg-gutter, 16px);
+    background: rgba(11, 10, 28, 0.72);
+    border-bottom: 1px solid var(--qg-line);
+  }
+  .qg-side--dash .qg-role-rail ul { flex-direction: row; gap: 2px; }
+  .qg-side--dash .qg-rail-item { width: 76px; padding: 6px 2px; gap: 4px; }
+  .qg-side--dash .qg-rail-item.is-active::before { left: 14px; right: 14px; top: auto; bottom: -6px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
+  .qg-side--dash .qg-rail-icon, .qg-side--dash .qg-rail-icon img { width: 30px; height: 30px; }
+  .qg-side--dash .qg-rail-label { font-size: .6875rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qg-role-rail, .qg-tool-panel, .qg-rail-item, .qg-tool-link { animation: none !important; transition: none !important; }
+  .qg-dash-shell .qg-dash-workspace, .app-root[data-view="landing"] > main { transition: none !important; }
+}
