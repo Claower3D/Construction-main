@@ -45,6 +45,7 @@ type smetaPhotoHint struct {
 	Status     string                `json:"status"` // ok | unavailable
 	Reason     string                `json:"reason,omitempty"`
 	Message    string                `json:"message,omitempty"`
+	Detail     string                `json:"detail,omitempty"` // что ответил сервис ИИ: код, время, текст ошибки — для разбора отказов
 	Photos     int                   `json:"photos,omitempty"`
 	Detected   string                `json:"detected,omitempty"`
 	Suggested  *smetaPhotoSuggestion `json:"suggested,omitempty"`
@@ -68,7 +69,7 @@ func smetaPhotoUnavailable(reason string) smetaPhotoHint {
 	return smetaPhotoHint{Status: "unavailable", Reason: reason, Message: smetaPhotoReasons[reason]}
 }
 
-var smetaPhotoHTTP = &http.Client{Timeout: 45 * time.Second}
+var smetaPhotoHTTP = &http.Client{Timeout: 80 * time.Second}
 
 // SmetaPhotoHint — POST /api/v1/estimate/photo-hint
 func (h *AiHandler) SmetaPhotoHint(w http.ResponseWriter, r *http.Request) {
@@ -175,9 +176,11 @@ area_m2 — грубая оценка площади пола или обраб�
 	aiAnswerBudget(apiKey, payload, 900)
 	body, _ := json.Marshal(payload)
 
-	raw, reason := callSmetaPhotoAI(r.Context(), apiKey, body)
+	raw, reason, detail := callSmetaPhotoAI(r.Context(), apiKey, body)
 	if reason != "" {
-		writeJSON(w, http.StatusOK, smetaPhotoUnavailable(reason))
+		out := smetaPhotoUnavailable(reason)
+		out.Detail = detail
+		writeJSON(w, http.StatusOK, out)
 		return
 	}
 	if msg, no := notObjectReply(raw); no {
@@ -232,24 +235,34 @@ area_m2 — грубая оценка площади пола или обраб�
 // callSmetaPhotoAI отправляет запрос в сервис ИИ и возвращает текст ответа или причину отказа.
 // Сервисы, совместимые с OpenAI, понимают не все необязательные поля: если запрос отклонён (400),
 // повторяем его один раз в самом простом виде — только модель и сообщения.
-func callSmetaPhotoAI(ctx context.Context, apiKey string, body []byte) (string, string) {
-	raw, reason, status := callSmetaPhotoAIOnce(ctx, apiKey, body)
+func callSmetaPhotoAI(ctx context.Context, apiKey string, body []byte) (string, string, string) {
+	raw, reason, status, detail := callSmetaPhotoAIOnce(ctx, apiKey, body)
 	// 400 — сервис не понял необязательное поле; 200 с «ошибкой» — ответ пришёл пустым или оборванным
 	// (упёрся в предел длины). В обоих случаях простой запрос без пределов обычно проходит.
 	if status == http.StatusBadRequest || (status == http.StatusOK && reason == "error") {
 		var m map[string]interface{}
 		if json.Unmarshal(body, &m) == nil {
 			plain, _ := json.Marshal(map[string]interface{}{"model": m["model"], "messages": m["messages"]})
-			raw, reason, _ = callSmetaPhotoAIOnce(ctx, apiKey, plain)
+			first := detail
+			raw, reason, _, detail = callSmetaPhotoAIOnce(ctx, apiKey, plain)
+			detail = first + " → повтор: " + detail
 		}
 	}
-	return raw, reason
+	return raw, reason, detail
 }
 
-func callSmetaPhotoAIOnce(ctx context.Context, apiKey string, body []byte) (string, string, int) {
+func callSmetaPhotoAIOnce(ctx context.Context, apiKey string, body []byte) (raw, reason string, status int, detail string) {
+	started := time.Now()
+	note := func(code int, text string) string {
+		text = strings.Join(strings.Fields(text), " ")
+		if len([]rune(text)) > 300 {
+			text = string([]rune(text)[:300]) + "…"
+		}
+		return fmt.Sprintf("код %d за %.1f с: %s", code, time.Since(started).Seconds(), text)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
-		return "", "error", 0
+		return "", "error", 0, note(0, err.Error())
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+apiKey)
@@ -257,32 +270,32 @@ func callSmetaPhotoAIOnce(ctx context.Context, apiKey string, body []byte) (stri
 	if err != nil {
 		var te interface{ Timeout() bool }
 		if errors.As(err, &te) && te.Timeout() {
-			return "", "timeout", 0
+			return "", "timeout", 0, note(0, "сервис ИИ не ответил за отведённое время")
 		}
-		return "", "error", 0
+		return "", "error", 0, note(0, "нет связи с сервисом ИИ")
 	}
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return "", "key_rejected", resp.StatusCode
+		return "", "key_rejected", resp.StatusCode, note(resp.StatusCode, string(data))
 	case resp.StatusCode == http.StatusTooManyRequests:
-		return "", "quota", resp.StatusCode
+		return "", "quota", resp.StatusCode, note(resp.StatusCode, string(data))
 	case resp.StatusCode == http.StatusGatewayTimeout || resp.StatusCode == http.StatusRequestTimeout:
-		return "", "timeout", resp.StatusCode
+		return "", "timeout", resp.StatusCode, note(resp.StatusCode, string(data))
 	case resp.StatusCode != http.StatusOK:
-		return "", "error", resp.StatusCode
+		return "", "error", resp.StatusCode, note(resp.StatusCode, string(data))
 	}
 	var parsed openAIResponse
 	if err := json.Unmarshal(data, &parsed); err != nil || len(parsed.Choices) == 0 {
-		return "", "error", resp.StatusCode
+		return "", "error", resp.StatusCode, note(resp.StatusCode, "ответ без текста: "+string(data))
 	}
-	raw := parsed.Choices[0].Message.Content
+	raw = parsed.Choices[0].Message.Content
 	start, end := strings.Index(raw, "{"), strings.LastIndex(raw, "}")
 	if start < 0 || end <= start {
-		return "", "error", resp.StatusCode
+		return "", "error", resp.StatusCode, note(resp.StatusCode, "ответ пустой или оборван: "+raw)
 	}
-	return raw[start : end+1], "", resp.StatusCode
+	return raw[start : end+1], "", resp.StatusCode, ""
 }
 
 // smetaPhotoLangRule — на каком языке ИИ пишет текст ответа (id вида работ язык не меняет).

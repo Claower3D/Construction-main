@@ -65,7 +65,7 @@ func TestSmetaPhotoPlainRetry(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "srv-key")
 	t.Setenv("OPENAI_BASE_URL", srv.URL)
 	body, _ := json.Marshal(map[string]interface{}{"model": "vision-x", "response_format": map[string]string{"type": "json_object"}, "messages": []string{}})
-	raw, reason := callSmetaPhotoAI(context.Background(), "srv-key", body)
+	raw, reason, _ := callSmetaPhotoAI(context.Background(), "srv-key", body)
 	if reason != "" || raw != `{"detected_type":"комната"}` || calls != 2 {
 		t.Fatalf("raw=%q reason=%q calls=%d", raw, reason, calls)
 	}
