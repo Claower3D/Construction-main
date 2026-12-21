@@ -688,3 +688,27 @@
   .qg-tool-panel, .qg-cockpit-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .qg-tool-link { transition: none; } }
+
+/* Панели — «плавающие» карточки: роли почти во всю высоту, модули — 80% высоты по центру */
+@media (min-width: 900px) {
+  .qg-dash-shell { align-items: stretch; }
+  .qg-role-rail {
+    margin: 14px 0;
+    border: 1px solid var(--qg-line);
+    border-left: 0;
+    border-radius: 0 16px 16px 0;
+    background: rgba(14, 12, 30, 0.92);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  .qg-tool-panel {
+    align-self: center;
+    height: 80%;
+    margin-left: -1px;
+    border: 1px solid var(--qg-line-strong);
+    border-left: 0;
+    border-radius: 0 14px 14px 0;
+    background: rgba(32, 28, 55, 0.92);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+    z-index: 4;
+  }
+}
