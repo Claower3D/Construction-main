@@ -83,6 +83,8 @@ export const T = {"сметы и дефектоскопия по нормам Р
 "Калькулятор смет":"Keşif hesaplayıcı",
 "Мастер":"Usta",
 "Заказчик":"Müşteri",
+"Скрыть панель":"Paneli gizle",
+"Показать панель":"Paneli göster",
 "Закрыть панель модулей":"Modül panelini kapat",
 "Скрыть панели":"Panelleri gizle",
 "Показать панели":"Panelleri göster",

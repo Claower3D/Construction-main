@@ -55,7 +55,12 @@ export default function DashSidePanels({
     save(rail, tools);
     setSt((cur) => ({ rail: go(cur.rail, rail), tools: go(cur.tools, tools) }));
   };
-  const toggleAll = () => (anyShown ? setPanels(false, false) : setPanels(true, true));
+  // Язычок открывает и закрывает только панель ролей; если её нет (не админ) — панель модулей
+  const toggleHandle = () => {
+    if (hasRail) setPanels(!railShown, toolsShown);
+    else setPanels(false, !toolsShown);
+  };
+  const handleOpen = hasRail ? railShown : toolsShown;
   const closeTools = () => setPanels(railShown, false);
   const onAnimEnd = (key) => (e) => {
     if (e.target !== e.currentTarget) return;
@@ -91,17 +96,17 @@ export default function DashSidePanels({
   };
 
   return (
-    <div ref={rootRef} className={`qg-side qg-side--${variant}${anyShown ? ' is-open' : ''}`}>
+    <div ref={rootRef} className={`qg-side qg-side--${variant}${anyShown ? ' is-open' : ''}${handleOpen ? ' is-handle-open' : ''}${hasRail ? ' has-rail' : ''}`}>
       <button
         type="button"
-        onClick={toggleAll}
+        onClick={toggleHandle}
         className="qg-panels-handle"
-        aria-expanded={anyShown}
-        aria-label={anyShown ? 'Скрыть панели' : 'Показать панели'}
-        title={anyShown ? 'Скрыть панели' : 'Показать панели'}
+        aria-expanded={handleOpen}
+        aria-label={handleOpen ? 'Скрыть панель' : 'Показать панель'}
+        title={handleOpen ? 'Скрыть панель' : 'Показать панель'}
         data-testid="panels-toggle"
       >
-        <span aria-hidden="true">{anyShown ? '‹' : '›'}</span>
+        <span aria-hidden="true">{handleOpen ? '‹' : '›'}</span>
       </button>
 
       {hasRail && (

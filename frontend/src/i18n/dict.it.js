@@ -83,6 +83,8 @@ export const T = {"сметы и дефектоскопия по нормам Р
 "Калькулятор смет":"Calcolatore preventivi",
 "Мастер":"Artigiano",
 "Заказчик":"Cliente",
+"Скрыть панель":"Nascondi pannello",
+"Показать панель":"Mostra pannello",
 "Закрыть панель модулей":"Chiudi il pannello dei moduli",
 "Скрыть панели":"Nascondi pannelli",
 "Показать панели":"Mostra pannelli",

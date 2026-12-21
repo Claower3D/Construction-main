@@ -83,6 +83,8 @@ export const T = {"сметы и дефектоскопия по нормам Р
 "Калькулятор смет":"Kostenrechner",
 "Мастер":"Handwerker",
 "Заказчик":"Auftraggeber",
+"Скрыть панель":"Leiste ausblenden",
+"Показать панель":"Leiste einblenden",
 "Закрыть панель модулей":"Modulleiste schließen",
 "Скрыть панели":"Leisten ausblenden",
 "Показать панели":"Leisten einblenden",
