@@ -126,3 +126,7 @@
   .rd .rd-concepts { grid-template-columns: minmax(0, 1fr); }
   .rd .rd-steps li em { font-size: 0.6875rem; }
 }
+
+/* Комната заказчика в выбранном стиле (генерация по фото) */
+.rd .rd-mine { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--p3-line-2); display: grid; gap: 10px; }
+.rd .rd-mine .rd-concept a { display: block; }

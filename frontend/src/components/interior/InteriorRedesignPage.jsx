@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import '../plan3d/Plan3D.css';
 import './Redesign.css';
 import { loadTechmaps, calcSmeta, shrinkPhoto } from '../smeta/smetaApi';
+import { jsonAuthHeaders } from '../../services/platformUtils';
 import {
   ROOM_TYPES, SHOTS, STYLES, MAX_EXTRA_PHOTOS, BUDGET_PRESETS, SCENARIO_NAMES, EMPTY_PROJECT,
   scopeFor, roomGeometry, estimateParts, sumEstimates, budgetVerdict, defaultName, missing, briefText,
@@ -63,6 +64,8 @@ export default function InteriorRedesignPage({ onOpenTool }) {
   const [memoryOnly, setMemoryOnly] = useState(false);
   const [concepts, setConcepts] = useState({});
   const [concept, setConcept] = useState({ busy: false, error: '', wait: 0 });
+  const [ai, setAi] = useState({ enabled: false, left: 0 });
+  const [mine, setMine] = useState({ busy: false, error: '' });
   const [tier, setTier] = useState('std');
   const [lists, setLists] = useState({ busy: false, error: '', results: null, brigades: null, sig: '' });
   const fileRef = useRef(null);
@@ -84,7 +87,8 @@ export default function InteriorRedesignPage({ onOpenTool }) {
   const furnitureSum = furnitureTotal(furniture, tier);
   const brigades = useMemo(() => (listsFresh && lists.brigades ? matchBrigades(lists.brigades, p) : []), [listsFresh, lists.brigades, p.scope, p.city]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = summary(p, tier, estimateFresh ? p.estimate[tier] : 0, furnitureSum.mid);
-  const conceptIds = Object.keys(concepts).sort();
+  const conceptIds = Object.keys(concepts).filter((k) => k[0] === 'c').sort();
+  const mineIds = Object.keys(concepts).filter((k) => k[0] === 'r').sort(); // ваша комната в выбранном стиле
 
   // города — те же, что в «Оценке стоимости»
   useEffect(() => {
@@ -104,7 +108,7 @@ export default function InteriorRedesignPage({ onOpenTool }) {
     loadPhotos(p.id).then((map) => {
       if (!alive) return;
       const shots = {}; const pics = {};
-      Object.entries(map).forEach(([k, v]) => { if (/^c\d$/.test(k)) pics[k] = v; else shots[k] = v; });
+      Object.entries(map).forEach(([k, v]) => { if (/^[cr]\d$/.test(k)) pics[k] = v; else shots[k] = v; });
       setPhotos(shots); setConcepts(pics);
     });
     pruneOrphans([p.id, ...projects.map((x) => x.id)]);
@@ -191,6 +195,37 @@ export default function InteriorRedesignPage({ onOpenTool }) {
       setConcept({ busy: false, error: '', wait: CONCEPT_PAUSE_S });
     } catch (err) {
       setConcept({ busy: false, error: err instanceof TypeError ? 'Нет связи с сервисом картинок. Проверьте интернет или попробуйте позже.' : (err.message || 'Не удалось получить картинку.'), wait: 0 });
+    }
+  };
+
+  // подключена ли на сервере генерация по фото (ключ Cloudflare) и сколько картинок осталось сегодня
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/v1/interior/redesign').then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d) setAi({ enabled: Boolean(d.enabled), left: Number(d.left) || 0 }); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const shotForAi = photos.entry || Object.values(photos)[0] || '';
+
+  const makeMine = async () => {
+    const r = roomType(p.roomType); const st = styleOf(p.style);
+    if (!r || !st) { setMine({ busy: false, error: 'Выберите тип помещения и стиль — по ним перерисовывается комната.' }); return; }
+    if (!shotForAi) { setMine({ busy: false, error: 'Сначала добавьте фото комнаты в шаге 1 — лучше всего «Общий вид от входа».' }); return; }
+    const slot = Array.from({ length: MAX_CONCEPTS }, (_, i) => `r${i}`).find((k) => !concepts[k]);
+    if (!slot) { setMine({ busy: false, error: `Сохранено ${MAX_CONCEPTS} варианта. Уберите лишний, чтобы нарисовать новый.` }); return; }
+    setMine({ busy: true, error: '' });
+    try {
+      const image = await shrinkPhoto(shotForAi, 504, 0.88); // модель принимает опорное фото меньше 512 px
+      const res = await fetch('/api/v1/interior/redesign', { method: 'POST', headers: jsonAuthHeaders(), body: JSON.stringify({ image, room: r.en, style: st.en }) });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body || !/^data:image\//.test(body.image || '')) throw new Error((body && body.error) || `Сервис картинок ответил ошибкой ${res.status}. Попробуйте позже.`);
+      await putPhoto(`${p.id}:${slot}`, body.image);
+      setConcepts((m) => ({ ...m, [slot]: body.image }));
+      setP((x) => ({ ...x, conceptMeta: { ...(x.conceptMeta || {}), [slot]: `Ваша комната: ${styleOf(x.style).title.toLowerCase()}` } }));
+      setAi((a) => ({ ...a, left: Number(body.left) || 0 }));
+      setMine({ busy: false, error: '' });
+    } catch (err) {
+      setMine({ busy: false, error: err instanceof TypeError ? 'Нет связи с сервером. Проверьте интернет и повторите.' : (err.message || 'Не удалось получить картинку.') });
     }
   };
 
@@ -495,6 +530,33 @@ export default function InteriorRedesignPage({ onOpenTool }) {
               </button>
             </div>
             {concept.error && <p className="p3-field-error" role="alert">{concept.error}</p>}
+
+            {ai.enabled && (
+              <div className="rd-mine" data-testid="rd-mine">
+                <h4 className="p3-h4">Ваша комната в этом стиле</h4>
+                <p className="p3-muted">Берём ваше фото «Общий вид от входа» и перерисовываем отделку, мебель и свет в выбранном стиле — стены, окна и ракурс остаются. Это эскиз ИИ, а не проект: размеры и детали могут отличаться. Фото отправляется на обработку в Cloudflare Workers AI. Бесплатных картинок на сегодня: {ai.left}.</p>
+                {mineIds.length > 0 && (
+                  <div className="rd-concepts">
+                    {shotForAi && (
+                      <figure className="rd-concept"><img src={shotForAi} alt="Ваше фото комнаты" /><figcaption>Сейчас</figcaption></figure>
+                    )}
+                    {mineIds.map((k) => (
+                      <figure key={k} className="rd-concept">
+                        <a href={concepts[k]} target="_blank" rel="noreferrer"><img src={concepts[k]} alt={(p.conceptMeta && p.conceptMeta[k]) || 'Ваша комната в выбранном стиле'} /></a>
+                        <figcaption>{(p.conceptMeta && p.conceptMeta[k]) || 'Ваша комната'}</figcaption>
+                        <button type="button" className="rd-shot-del" onClick={() => removeConcept(k)} aria-label="Убрать вариант">✕</button>
+                      </figure>
+                    ))}
+                  </div>
+                )}
+                <div className="rd-actions">
+                  <button type="button" className="p3-btn p3-btn--gold" onClick={makeMine} disabled={mine.busy || ai.left <= 0 || mineIds.length >= MAX_CONCEPTS} data-testid="rd-mine-btn">
+                    {mine.busy ? 'Рисуем вашу комнату, до минуты…' : ai.left <= 0 ? 'На сегодня картинки закончились' : mineIds.length ? 'Ещё вариант моей комнаты' : 'Показать мою комнату в этом стиле'}
+                  </button>
+                </div>
+                {mine.error && <p className="p3-field-error" role="alert">{mine.error}</p>}
+              </div>
+            )}
           </section>
 
           <section className="p3-panel rd-card" data-testid="rd-step3">
