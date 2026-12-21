@@ -35,6 +35,7 @@ func TestSmetaPhotoHint(t *testing.T) {
 	ai := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { current(w, r) }))
 	defer ai.Close()
 	t.Setenv("OPENAI_BASE_URL", ai.URL)
+	t.Setenv("OPENAI_API_KEY", "sk-test-server-key") // серверный ключ идёт на настроенный адрес, а не в OpenAI
 
 	call := func(h *AiHandler, body string, hdr ...string) (*httptest.ResponseRecorder, smetaPhotoHint) {
 		w := httptest.NewRecorder()
@@ -141,5 +142,49 @@ func TestSmetaPhotoLangRule(t *testing.T) {
 		if !strings.Contains(smetaPhotoLangRule(l), "по-русски") {
 			t.Fatalf("для %q ожидался русский", l)
 		}
+	}
+}
+
+// Сервис, совместимый с OpenAI (Gemini): предел ответа с запасом на «размышления», а оборванный
+// ответ не считается окончательной ошибкой — запрос повторяется в простом виде.
+func TestSmetaPhotoHintOtherProvider(t *testing.T) {
+	var bodies []string
+	good := `{"detected_type":"Гостиная","suggested_category":"floors","confidence":0.8,"area_m2":18,"condition":"Чистовая отделка","defects":[],"insights":["Проверить основание"]}`
+	ai := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(b))
+		content := `{"detected_type":"Гости` // первый ответ оборван на полуслове
+		if len(bodies) > 1 {
+			content = good
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"choices": []map[string]interface{}{{"message": map[string]string{"role": "assistant", "content": content}}},
+		})
+	}))
+	defer ai.Close()
+	t.Setenv("OPENAI_BASE_URL", ai.URL)
+	t.Setenv("OPENAI_API_KEY", "server-gemini-key")
+	t.Setenv("OPENAI_VISION_MODEL", "gemini-3.5-flash")
+
+	h := NewAiHandler(&config.Config{OpenAIKey: "server-gemini-key"})
+	req, _ := json.Marshal(map[string]interface{}{"photos": []string{tinyPNG}, "description": "пол в гостиной", "category": "floors", "city": "Алматы"})
+	w := httptest.NewRecorder()
+	h.SmetaPhotoHint(w, httptest.NewRequest(http.MethodPost, "/api/v1/estimate/photo-hint", strings.NewReader(string(req))))
+	var out smetaPhotoHint
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	if out.Status != "ok" || out.Detected != "Гостиная" {
+		t.Fatalf("после оборванного ответа должен пройти повтор: %s", w.Body.String())
+	}
+	if len(bodies) != 2 {
+		t.Fatalf("ожидалось два запроса, было %d", len(bodies))
+	}
+	var first, second map[string]interface{}
+	_ = json.Unmarshal([]byte(bodies[0]), &first)
+	_ = json.Unmarshal([]byte(bodies[1]), &second)
+	if first["model"] != "gemini-3.5-flash" || first["max_tokens"].(float64) < 4000 || first["reasoning_effort"] != "low" {
+		t.Fatalf("первый запрос: модель, предел с запасом и короткие размышления: %v %v %v", first["model"], first["max_tokens"], first["reasoning_effort"])
+	}
+	if _, has := second["max_tokens"]; has || second["model"] != "gemini-3.5-flash" {
+		t.Fatalf("повтор должен идти без пределов: %v", second)
 	}
 }

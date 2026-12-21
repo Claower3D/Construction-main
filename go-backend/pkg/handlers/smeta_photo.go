@@ -166,13 +166,14 @@ area_m2 — грубая оценка площади пола или обраб�
 	for _, p := range photos {
 		parts = append(parts, map[string]interface{}{"type": "image_url", "image_url": map[string]string{"url": p, "detail": "auto"}})
 	}
-	body, _ := json.Marshal(map[string]interface{}{
+	payload := map[string]interface{}{
 		"model":           pickModel(r, userKey, "gpt-4o"),
-		"max_tokens":      900,
 		"temperature":     0.2,
 		"response_format": map[string]string{"type": "json_object"},
 		"messages":        []map[string]interface{}{{"role": "user", "content": parts}},
-	})
+	}
+	aiAnswerBudget(apiKey, payload, 900)
+	body, _ := json.Marshal(payload)
 
 	raw, reason := callSmetaPhotoAI(r.Context(), apiKey, body)
 	if reason != "" {
@@ -233,7 +234,9 @@ area_m2 — грубая оценка площади пола или обраб�
 // повторяем его один раз в самом простом виде — только модель и сообщения.
 func callSmetaPhotoAI(ctx context.Context, apiKey string, body []byte) (string, string) {
 	raw, reason, status := callSmetaPhotoAIOnce(ctx, apiKey, body)
-	if status == http.StatusBadRequest {
+	// 400 — сервис не понял необязательное поле; 200 с «ошибкой» — ответ пришёл пустым или оборванным
+	// (упёрся в предел длины). В обоих случаях простой запрос без пределов обычно проходит.
+	if status == http.StatusBadRequest || (status == http.StatusOK && reason == "error") {
 		var m map[string]interface{}
 		if json.Unmarshal(body, &m) == nil {
 			plain, _ := json.Marshal(map[string]interface{}{"model": m["model"], "messages": m["messages"]})

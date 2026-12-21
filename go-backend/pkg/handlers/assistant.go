@@ -369,6 +369,18 @@ func aiBaseURLFor(apiKey string) string {
 	return openAIDefaultURL
 }
 
+// aiAnswerBudget ставит в запрос предел длины ответа. У OpenAI это ровно tokens. У других сервисов
+// (Gemini и подобные) в тот же предел входят «размышления» модели, и короткий предел обрывает ответ
+// на полуслове — поэтому там предел с запасом, а размышления просим короткие.
+func aiAnswerBudget(apiKey string, body map[string]interface{}, tokens int) {
+	if aiBaseURLFor(apiKey) == openAIDefaultURL {
+		body["max_tokens"] = tokens
+		return
+	}
+	body["max_tokens"] = tokens*4 + 2500
+	body["reasoning_effort"] = "low"
+}
+
 // serverModel — модель для серверного ключа: из переменных окружения, иначе def.
 // Модели для текста — те, что по умолчанию «mini»; остальные вызовы работают с фото.
 func serverModel(def string) string {
@@ -402,13 +414,14 @@ func streamOpenAIAssistant(apiKey, model string, msgs []assistantMsg, extraCtx, 
 		}
 		chat = append(chat, map[string]string{"role": m.Role, "content": content})
 	}
-	body, _ := json.Marshal(map[string]interface{}{
+	payload := map[string]interface{}{
 		"model":       model,
 		"messages":    chat,
 		"stream":      true,
 		"temperature": 0.45,
-		"max_tokens":  900,
-	})
+	}
+	aiAnswerBudget(apiKey, payload, 900)
+	body, _ := json.Marshal(payload)
 	req, err := http.NewRequest("POST", aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
 		return err
