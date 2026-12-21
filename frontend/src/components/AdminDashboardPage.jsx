@@ -323,13 +323,29 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
     ? [roles.find((r) => r.id === 'admin'), ...visibleRoles.filter((r) => r.id !== 'admin')].filter(Boolean)
     : visibleRoles;
   // Панели слева на ПК можно скрыть, выбор запоминается
-  const [panelsHidden, setPanelsHidden] = useState(() => {
-    try { return localStorage.getItem('qg_dash_panels_hidden') === '1'; } catch { return false; }
+  // Состояние панелей: open → closing → closed → opening → open (между ними — анимация «пружинки»)
+  const [panelsState, setPanelsState] = useState(() => {
+    try { return localStorage.getItem('qg_dash_panels_hidden') === '1' ? 'closed' : 'open'; } catch { return 'open'; }
   });
-  const togglePanels = () => setPanelsHidden((v) => {
-    try { localStorage.setItem('qg_dash_panels_hidden', v ? '0' : '1'); } catch { /* приватный режим */ }
-    return !v;
-  });
+  const panelsHidden = panelsState === 'closed';
+  const panelsShown = panelsState === 'open' || panelsState === 'opening';
+  const togglePanels = () => {
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const next = panelsShown ? (reduce ? 'closed' : 'closing') : (reduce ? 'open' : 'opening');
+    try { localStorage.setItem('qg_dash_panels_hidden', panelsShown ? '1' : '0'); } catch { /* приватный режим */ }
+    setPanelsState(next);
+  };
+  // Открытие заканчивается на панели модулей (она стартует позже), закрытие — на панели ролей, если она есть
+  const onPanelAnimEnd = (e) => {
+    if (e.target !== e.currentTarget) return;
+    const isTools = e.currentTarget.classList.contains('qg-tool-panel');
+    const hasRail = !!e.currentTarget.parentElement?.querySelector('.qg-role-rail');
+    setPanelsState((st) => {
+      if (st === 'opening' && isTools) return 'open';
+      if (st === 'closing' && (!isTools || !hasRail)) return 'closed';
+      return st;
+    });
+  };
 
   const activeRoleObj = roles.find((r) => r.id === selectedRole) || visibleRoles.find(r => r.id === selectedRole) || visibleRoles[0] || roles[0];
   const activeCards = roleCardsData[selectedRole] || roleCardsData.customer;
@@ -554,17 +570,6 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
               <span aria-hidden="true">☰</span>
               <span className="btn-text-mobile">Меню</span>
             </button>
-            <button
-              type="button"
-              onClick={togglePanels}
-              className="qg-panels-toggle"
-              aria-pressed={!panelsHidden}
-              title={panelsHidden ? 'Показать панели' : 'Скрыть панели'}
-              data-testid="panels-toggle"
-            >
-              <span aria-hidden="true">{panelsHidden ? '⇥' : '⇤'}</span>
-              <span>{panelsHidden ? 'Показать панели' : 'Скрыть панели'}</span>
-            </button>
 
             {isInnerToolActive ? (
               <button onClick={handleBackToCardMenu} className="btn-back-to-cards qg-dash-back" title="Вернуться ко всем разделам (Esc)">
@@ -602,10 +607,21 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
         {/* ────────────────────────────────────────────────────────── */}
         {/* WORKSPACE: INNER TOOL OR FULL CARD DASHBOARD               */}
         {/* ────────────────────────────────────────────────────────── */}
-        <div className={`qg-dash-shell${panelsHidden ? ' is-panels-hidden' : ''}`}>
+        <div className={`qg-dash-shell is-panels-${panelsState}${panelsHidden ? ' is-panels-hidden' : ''}`}>
+        <button
+          type="button"
+          onClick={togglePanels}
+          className="qg-panels-handle"
+          aria-expanded={panelsShown}
+          aria-label={panelsShown ? 'Скрыть панели' : 'Показать панели'}
+          title={panelsShown ? 'Скрыть панели' : 'Показать панели'}
+          data-testid="panels-toggle"
+        >
+          <span aria-hidden="true">{panelsShown ? '‹' : '›'}</span>
+        </button>
         {/* Роли — боковая панель с иконками и подписями (только админ) */}
         {canSwitchRoles && railRoles.length > 1 && (
-          <nav className="qg-role-rail" aria-label="Роль в кабинете">
+          <nav className="qg-role-rail" aria-label="Роль в кабинете" onAnimationEnd={onPanelAnimEnd}>
             <ul>
               {railRoles.map((r) => {
                 const isActive = selectedRole === r.id;
@@ -634,7 +650,7 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
           </nav>
         )}
         {/* Вторая панель — модули выбранной роли списком */}
-        <nav className="qg-tool-panel" aria-label={`Инструменты: ${activeRoleObj.shortLabel.toLowerCase()}`}>
+        <nav className="qg-tool-panel" onAnimationEnd={onPanelAnimEnd} aria-label={`Инструменты: ${activeRoleObj.shortLabel.toLowerCase()}`}>
           <p className="qg-tool-panel-role" style={{ '--role-color': activeRoleObj.color }}>
             <span>{activeRoleObj.shortLabel}</span>
             <span className="qg-tool-panel-count">{activeCards.length} модулей</span>
