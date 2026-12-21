@@ -188,3 +188,48 @@ func TestSmetaPhotoHintOtherProvider(t *testing.T) {
 		t.Fatalf("повтор должен идти без пределов: %v", second)
 	}
 }
+
+// Основная модель перегружена (503) — разбор уходит на запасную и проходит.
+func TestSmetaPhotoHintFallbackModel(t *testing.T) {
+	var models []string
+	ai := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req map[string]interface{}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		model, _ := req["model"].(string)
+		models = append(models, model)
+		if model != "spare-b" {
+			http.Error(w, `[{"error":{"code":503,"message":"This model is currently experiencing high demand.","status":"UNAVAILABLE"}}]`, http.StatusServiceUnavailable)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"choices": []map[string]interface{}{{"message": map[string]string{"role": "assistant",
+			"content": `{"detected_type":"Санузел","suggested_category":"floors","confidence":0.7,"area_m2":4,"condition":"Черновая","defects":[],"insights":[]}`}}}})
+	}))
+	defer ai.Close()
+	t.Setenv("OPENAI_BASE_URL", ai.URL)
+	t.Setenv("OPENAI_API_KEY", "server-key")
+	t.Setenv("OPENAI_VISION_MODEL", "main-model")
+	t.Setenv("OPENAI_FALLBACK_MODELS", "spare-a, spare-b, spare-c")
+
+	h := NewAiHandler(&config.Config{OpenAIKey: "server-key"})
+	req, _ := json.Marshal(map[string]interface{}{"photos": []string{tinyPNG}, "description": "санузел", "category": "floors", "city": "Алматы"})
+	w := httptest.NewRecorder()
+	h.SmetaPhotoHint(w, httptest.NewRequest(http.MethodPost, "/api/v1/estimate/photo-hint", strings.NewReader(string(req))))
+	var out smetaPhotoHint
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	if out.Status != "ok" || out.Detected != "Санузел" {
+		t.Fatalf("запасная модель должна ответить: %s", w.Body.String())
+	}
+	if strings.Join(models, ",") != "main-model,spare-a,spare-b" {
+		t.Fatalf("порядок моделей: %v", models)
+	}
+
+	// все перегружены — отказ с подробностями по каждой
+	t.Setenv("OPENAI_FALLBACK_MODELS", "spare-a")
+	w = httptest.NewRecorder()
+	h.SmetaPhotoHint(w, httptest.NewRequest(http.MethodPost, "/api/v1/estimate/photo-hint", strings.NewReader(string(req))))
+	out = smetaPhotoHint{}
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	if out.Status != "unavailable" || !strings.Contains(out.Detail, "503") || !strings.Contains(out.Detail, "spare-a") {
+		t.Fatalf("отказ должен назвать код и запасную модель: %s", w.Body.String())
+	}
+}

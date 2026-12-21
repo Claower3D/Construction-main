@@ -248,6 +248,29 @@ func callSmetaPhotoAI(ctx context.Context, apiKey string, body []byte) (string, 
 			detail = first + " → повтор: " + detail
 		}
 	}
+	// основная модель перегружена или недоступна — пробуем запасные по очереди
+	if reason != "" && (status == http.StatusServiceUnavailable || status == http.StatusInternalServerError || status == http.StatusNotFound || status == 529) {
+		var m map[string]interface{}
+		if json.Unmarshal(body, &m) == nil {
+			for _, model := range aiFallbackModels(apiKey) {
+				if model == m["model"] {
+					continue
+				}
+				m["model"] = model
+				alt, _ := json.Marshal(m)
+				first := detail
+				raw, reason, status, detail = callSmetaPhotoAIOnce(ctx, apiKey, alt)
+				if status == http.StatusBadRequest || (status == http.StatusOK && reason == "error") {
+					plain, _ := json.Marshal(map[string]interface{}{"model": model, "messages": m["messages"]})
+					raw, reason, status, detail = callSmetaPhotoAIOnce(ctx, apiKey, plain)
+				}
+				if reason == "" {
+					break
+				}
+				detail = first + " → " + model + ": " + detail
+			}
+		}
+	}
 	return raw, reason, detail
 }
 

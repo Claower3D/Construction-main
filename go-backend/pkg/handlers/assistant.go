@@ -381,6 +381,26 @@ func aiAnswerBudget(apiKey string, body map[string]interface{}, tokens int) {
 	body["reasoning_effort"] = "low"
 }
 
+// aiFallbackModels — запасные модели на случай, когда основная перегружена (ответ 503 «high demand»).
+// Задаются переменной OPENAI_FALLBACK_MODELS через запятую; для Gemini есть список по умолчанию.
+// Для ключа пользователя (он идёт в OpenAI) запасных моделей нет.
+func aiFallbackModels(apiKey string) []string {
+	base := aiBaseURLFor(apiKey)
+	if base == openAIDefaultURL {
+		return nil
+	}
+	var out []string
+	for _, m := range strings.Split(os.Getenv("OPENAI_FALLBACK_MODELS"), ",") {
+		if m = strings.TrimSpace(m); m != "" {
+			out = append(out, m)
+		}
+	}
+	if len(out) == 0 && strings.Contains(base, "generativelanguage.googleapis.com") {
+		out = []string{"gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"}
+	}
+	return out
+}
+
 // serverModel — модель для серверного ключа: из переменных окружения, иначе def.
 // Модели для текста — те, что по умолчанию «mini»; остальные вызовы работают с фото.
 func serverModel(def string) string {
