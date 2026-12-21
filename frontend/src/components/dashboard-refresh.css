@@ -712,3 +712,29 @@
     z-index: 4;
   }
 }
+
+/* Кнопка «Скрыть панели» — только на ПК */
+.qg-panels-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--qg-line-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--qg-text-2);
+  font: inherit;
+  font-size: .8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.qg-panels-toggle:hover { background: var(--qg-surface-2); color: var(--qg-text); }
+.qg-panels-toggle:focus-visible { outline: 2px solid var(--qg-cyan); outline-offset: 2px; }
+@media (min-width: 900px) {
+  .qg-panels-toggle { display: inline-flex; }
+  .qg-dash-shell.is-panels-hidden .qg-role-rail,
+  .qg-dash-shell.is-panels-hidden .qg-tool-panel { display: none; }
+  .qg-dash-shell.is-panels-hidden .qg-cockpit .qg-tools-section { display: block; }
+  .qg-dash-shell.is-panels-hidden .qg-cockpit-hint { display: none; }
+}

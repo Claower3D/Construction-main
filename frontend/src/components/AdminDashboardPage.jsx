@@ -317,6 +317,20 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
     return roles.filter(r => r.id === 'customer' || r.id === 'executor');
   })();
 
+  // Переключать роли может только администратор (и наблюдатель, который видит то же, что админ, только на чтение)
+  const canSwitchRoles = effectiveUserRole === 'admin' || isObserver;
+  const railRoles = effectiveUserRole === 'admin'
+    ? [roles.find((r) => r.id === 'admin'), ...visibleRoles.filter((r) => r.id !== 'admin')].filter(Boolean)
+    : visibleRoles;
+  // Панели слева на ПК можно скрыть, выбор запоминается
+  const [panelsHidden, setPanelsHidden] = useState(() => {
+    try { return localStorage.getItem('qg_dash_panels_hidden') === '1'; } catch { return false; }
+  });
+  const togglePanels = () => setPanelsHidden((v) => {
+    try { localStorage.setItem('qg_dash_panels_hidden', v ? '0' : '1'); } catch { /* приватный режим */ }
+    return !v;
+  });
+
   const activeRoleObj = roles.find((r) => r.id === selectedRole) || visibleRoles.find(r => r.id === selectedRole) || visibleRoles[0] || roles[0];
   const activeCards = roleCardsData[selectedRole] || roleCardsData.customer;
 
@@ -455,8 +469,8 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
           </div>
 
           {/* Mobile Role Switcher Grid */}
-          <div className="mobile-role-selector-grid" style={{ gridTemplateColumns: `repeat(${Math.min(visibleRoles.length, 3)}, 1fr)` }}>
-            {visibleRoles.map(r => (
+          {canSwitchRoles && <div className="mobile-role-selector-grid" style={{ gridTemplateColumns: `repeat(${Math.min(railRoles.length, 3)}, 1fr)` }}>
+            {railRoles.map(r => (
               <button
                 key={r.id}
                 className={`mobile-role-btn ${selectedRole === r.id ? 'active' : ''}`}
@@ -477,7 +491,7 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                 {selectedRole === r.id && <span style={{ color: r.color, fontWeight: '900', fontSize: '0.8rem' }}>✓</span>}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
 
         <nav className="sidebar-nav">
@@ -540,6 +554,17 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
               <span aria-hidden="true">☰</span>
               <span className="btn-text-mobile">Меню</span>
             </button>
+            <button
+              type="button"
+              onClick={togglePanels}
+              className="qg-panels-toggle"
+              aria-pressed={!panelsHidden}
+              title={panelsHidden ? 'Показать панели' : 'Скрыть панели'}
+              data-testid="panels-toggle"
+            >
+              <span aria-hidden="true">{panelsHidden ? '⇥' : '⇤'}</span>
+              <span>{panelsHidden ? 'Показать панели' : 'Скрыть панели'}</span>
+            </button>
 
             {isInnerToolActive ? (
               <button onClick={handleBackToCardMenu} className="btn-back-to-cards qg-dash-back" title="Вернуться ко всем разделам (Esc)">
@@ -577,12 +602,12 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
         {/* ────────────────────────────────────────────────────────── */}
         {/* WORKSPACE: INNER TOOL OR FULL CARD DASHBOARD               */}
         {/* ────────────────────────────────────────────────────────── */}
-        <div className="qg-dash-shell">
-        {/* Роли — боковая панель с иконками и подписями */}
-        {visibleRoles.length > 1 && (
+        <div className={`qg-dash-shell${panelsHidden ? ' is-panels-hidden' : ''}`}>
+        {/* Роли — боковая панель с иконками и подписями (только админ) */}
+        {canSwitchRoles && railRoles.length > 1 && (
           <nav className="qg-role-rail" aria-label="Роль в кабинете">
             <ul>
-              {visibleRoles.map((r) => {
+              {railRoles.map((r) => {
                 const isActive = selectedRole === r.id;
                 const toolCount = (ROLE_CARDS[r.id] || []).length;
                 return (
