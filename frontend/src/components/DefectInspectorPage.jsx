@@ -2009,7 +2009,7 @@ export default function DefectInspectorPage({ onBack, hideHeader = false, onOpen
                       category: 'Инженерная дефектоскопия',
                       budget: report.estimatedCost,
                       clientName: report.clientName || 'Заказчик',
-                      clientPhone: report.clientPhone || '+7 (707) 000-00-00',
+                      clientPhone: report.clientPhone || '',
                       city: report.address || 'Алматы',
                       description: `Выявлен дефект: ${report.defectType}. Класс опасности: ${report.severity}. Норматив: ${report.snipCode}. Метод: ${report.fixMethod}`,
                       type: 'defect',

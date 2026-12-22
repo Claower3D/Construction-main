@@ -832,7 +832,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       amount: totalCost,
       budget: `${totalCost.toLocaleString('ru-RU')} ₸`,
       clientName: checkoutName || 'Заказчик',
-      clientPhone: checkoutPhone || '+7 (707) 123-45-67',
+      clientPhone: checkoutPhone || '',
       city: selectedCity === 'all' ? 'Алматы' : selectedCity,
       description: `Заказ стройматериалов на объект: ${checkoutAddress}. Состав: ${selectedCartItems.map(c => `${c.title} (${c.count} ${c.unit} × ${cartUnitPrice(c)} ₸${c.isOffer ? `, поставщик ${c.supplier}` : ', справочная цена'})`).join(', ')}. Транспорт: ${recommendedVehicle.name}. Оплата: ${noPrepaymentLabel(paymentMethod)}`,
       type: 'materials',

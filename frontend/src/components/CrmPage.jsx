@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { queueDeal, queueDelete, dropFromOutbox, applyOutbox, flushOutbox } from '../services/crmOutbox';
 import { createPortal } from 'react-dom';
 import DealCardModal from './DealCardModal';
 import LeadCreateModal from './LeadCreateModal';
@@ -163,6 +164,8 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
     try {
       const headers = authHeaders();
       if (!headers.Authorization) { backendAliveRef.current = false; return; } // без входа сервер сделки не отдаёт
+      const sent = await flushOutbox(); // сначала — то, что не ушло при обрыве связи
+      if (sent > 0) showToast(`✅ Связь вернулась, сохранено на сервере: ${sent}`);
       const res = await fetch('/api/v1/crm/events', { headers });
       if (!res.ok) { backendAliveRef.current = false; return; }
       backendAliveRef.current = true;
@@ -170,8 +173,9 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
       if (pendingWritesRef.current > 0) return;
       if (data && data.grouped && typeof data.grouped === 'object') {
         // Демо-сделки в боевую БД больше НЕ заливаются: пустой сервер = пустой календарь
-        setEvents(data.grouped);
-        localStorage.setItem('qazgost_crm_calendar', JSON.stringify(data.grouped));
+        const grouped = applyOutbox(data.grouped); // неотправленные правки не теряются
+        setEvents(grouped);
+        localStorage.setItem('qazgost_crm_calendar', JSON.stringify(grouped));
       }
     } catch (err) {
       backendAliveRef.current = false;
@@ -183,7 +187,9 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
     pendingWritesRef.current += 1;
     try {
       const r = await upsertCrmEvent(payload);
-      if (!r.ok) showToast(`⚠️ Не сохранено на сервере: ${r.error}`);
+      if (r.ok) dropFromOutbox(payload.id);
+      else if (r.retry) { queueDeal(payload); showToast('⚠️ Нет связи с сервером. Заявка сохранена здесь и отправится сама, когда связь вернётся'); }
+      else showToast(`⚠️ Не сохранено на сервере: ${r.error}`);
       return r.ok;
     } finally {
       pendingWritesRef.current -= 1;
@@ -454,7 +460,8 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
     pendingWritesRef.current += 1;
     fetch(`/api/v1/crm/events?id=${encodeURIComponent(strId)}`, { method: 'DELETE', headers: authHeaders() })
       .then(async (res) => { if (!res.ok) showToast(`⚠️ Сервер не удалил заявку: ${await responseError(res)}`); })
-      .catch((e) => showToast(`⚠️ Сервер недоступен, заявка удалена только локально: ${e.message}`))
+      .then(() => dropFromOutbox(strId))
+      .catch(() => { queueDelete(strId); showToast('⚠️ Нет связи с сервером. Заявка удалится у всех, когда связь вернётся'); })
       .finally(() => { pendingWritesRef.current -= 1; });
 
     // 2. Удаление из календарей (каждый календарь фильтруется отдельно, без перезаписи чужих)
@@ -521,10 +528,10 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
       role: 'engineer',
       dealType: 'engineer',
       time: time,
-      phone: leadPayload.phone || '+7 (701) 888-00-11',
+      phone: leadPayload.phone || '',
       contractor: clientTitle,
       clientName: clientTitle,
-      clientPhone: leadPayload.phone || '+7 (701) 888-00-11',
+      clientPhone: leadPayload.phone || '',
       location: leadPayload.address || leadPayload.location || 'г. Астана',
       budget: typeof leadPayload.budget === 'number' ? `${leadPayload.budget.toLocaleString('ru-RU')} ₸` : (leadPayload.budget || 'По смете'),
       service: serviceTitle,
@@ -553,7 +560,7 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
         client: clientTitle,
         type: serviceTitle,
         address: leadPayload.address || leadPayload.location || 'г. Астана',
-        phone: leadPayload.phone || '+7 (701) 888-00-11',
+        phone: leadPayload.phone || '',
         status: 'Новая',
         time: `${date}, ${time}`,
         managerName: manager,

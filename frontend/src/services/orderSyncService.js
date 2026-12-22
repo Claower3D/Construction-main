@@ -4,7 +4,7 @@ import {
   jsonAuthHeaders, getAuthToken, getStoredCurrentUser, userKeyOf,
   localDateKey, genId, shortNum, parseMoney, reportSyncError, responseError,
   PIPELINE_STATUS_LABELS,
-} from './platformUtils';
+} from './platformUtils.js';
 
 const SHARED_KEY = 'qazgost_orders_shared';
 
@@ -36,10 +36,10 @@ export async function upsertCrmEvent(eventPayload) {
       headers: jsonAuthHeaders(),
       body: JSON.stringify(eventPayload),
     });
-    if (!res.ok) return { ok: false, error: await responseError(res) };
+    if (!res.ok) return { ok: false, retry: res.status >= 500 || res.status === 401 || res.status === 429, error: await responseError(res) };
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e.message || 'Сеть недоступна' };
+    return { ok: false, retry: true, error: 'нет связи' };
   }
 }
 

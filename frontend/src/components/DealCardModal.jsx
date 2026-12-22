@@ -129,7 +129,7 @@ export default function DealCardModal({ card, onClose, onSave, onDelete, current
       category: card.category || (isEngType ? 'Инженерные сети и ПТО' : 'Общестроительные работы'),
       location: card.location || 'г. Астана',
       clientName: card.contractor || card.clientName || 'ТОО «Заказчик»',
-      clientPhone: cleanPhone || '+7 (701) 888-00-11',
+      clientPhone: cleanPhone || '',
       budget: baseSum,
       paidAmount: card.paidAmount !== undefined ? parseMoney(card.paidAmount) : (worksDone ? baseSum : Math.round(baseSum * 0.25)),
       status: normStatus,

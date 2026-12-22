@@ -16,6 +16,7 @@ import AiAssistantWidget from './components/AiAssistantWidget';
 import VoiceControlWidget from './components/VoiceControlWidget';
 import ScrollToTopButton from './components/ScrollToTopButton';
 import PageLoader from './components/PageLoader';
+import { claimDevice } from './services/deviceOwner';
 import { categoriesData } from './data/categoriesData';
 import { LEGAL_PATHS } from './data/legal';
 import { getAuthToken, jwtExpiry } from './services/platformUtils';
@@ -105,6 +106,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem('app_currentUser');
       const parsed = saved ? JSON.parse(saved) : null;
+      claimDevice(parsed);
       return parsed && typeof parsed === 'object' ? parsed : null;
     } catch {
       // Повреждённое значение больше не роняет приложение (белый экран)
@@ -289,6 +291,7 @@ export default function App() {
 
   const handleLogin = (user) => {
     ssoAfterLogin(); // вошли с паролем — вход с соседнего адреса сайта снова разрешён
+    claimDevice(user); // на общем устройстве не показываем данные прошлого пользователя
     setCurrentUser(user);
     setRole(user.role);
     navigateToDashboard(user.role);
