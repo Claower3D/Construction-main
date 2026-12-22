@@ -34,31 +34,29 @@
   }
   .qg-side > * { pointer-events: auto; }
 
-  /* Язычок — в самом верху панели ролей, у её правого края; панель закрыта — у левого края окна */
+  /* Кнопка «→|» — в самом верху панели ролей; панель закрыта — на том же месте у левого края */
   .qg-panels-handle {
     display: grid;
     place-items: center;
     position: absolute;
-    left: 0;
+    left: 12px;
     top: 14px;
     z-index: 3;
-    width: 18px;
-    height: 44px;
+    width: 44px;
+    height: 36px;
     padding: 0;
     border: 1px solid var(--qg-line-strong);
-    border-left: 0;
-    border-radius: 0 10px 10px 0;
+    border-radius: 10px;
     background: rgba(32, 28, 55, 0.96);
     color: var(--qg-text-2);
-    font-size: 1.125rem;
-    line-height: 1;
     cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-    transition: left .35s cubic-bezier(.2, .9, .3, 1.2), width .15s ease, color .15s ease, background-color .15s ease;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    transition: left .35s cubic-bezier(.2, .9, .3, 1), top .35s cubic-bezier(.2, .9, .3, 1), color .15s ease, background-color .15s ease, border-color .15s ease;
   }
-  .qg-side.has-rail.is-handle-open .qg-panels-handle { left: 95px; }
-  .qg-side:not(.has-rail).is-handle-open .qg-panels-handle { left: 255px; top: calc(10% + 14px); }
-  .qg-panels-handle:hover { width: 24px; color: var(--qg-text); background: var(--qg-surface-2); }
+  .qg-side.has-rail.is-handle-open .qg-panels-handle { left: 26px; top: 26px; box-shadow: none; background: transparent; }
+  .qg-side:not(.has-rail).is-handle-open .qg-panels-handle { display: none; }
+  .qg-side.has-rail .qg-role-rail { padding-top: 64px; }
+  .qg-panels-handle:hover { color: var(--qg-text); background: var(--qg-surface-2); border-color: var(--qg-cyan); }
   .qg-panels-handle:focus-visible { outline: 2px solid var(--qg-cyan); outline-offset: 2px; }
 }
 

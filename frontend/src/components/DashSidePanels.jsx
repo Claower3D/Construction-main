@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { ROLES, ROLE_CARDS, ROUTABLE_ROLES, toolSlug } from './dashRoles';
 import { withCityUrl } from '../utils/cityUrl';
 import './dash-panels.css';
@@ -106,7 +107,7 @@ export default function DashSidePanels({
         title={handleOpen ? 'Скрыть панель' : 'Показать панель'}
         data-testid="panels-toggle"
       >
-        <span aria-hidden="true">{handleOpen ? '‹' : '›'}</span>
+        {handleOpen ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
       </button>
 
       {hasRail && (
