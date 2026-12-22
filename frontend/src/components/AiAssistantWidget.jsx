@@ -225,7 +225,10 @@ function Inline({ text, onLink }) {
   while ((m = re.exec(text))) {
     if (m.index > last) parts.push(text.slice(last, m.index));
     if (m[1]) parts.push(<strong key={k++}>{m[1]}</strong>);
-    else parts.push(<button key={k++} type="button" className="arm-link" onClick={() => onLink(m[3])}>{m[2]}</button>);
+    else {
+      const href = m[3]; // запоминаем адрес: к моменту нажатия m уже null
+      parts.push(<button key={k++} type="button" className="arm-link" onClick={() => onLink(href)}>{m[2]}</button>);
+    }
     last = re.lastIndex;
   }
   if (last < text.length) parts.push(text.slice(last));

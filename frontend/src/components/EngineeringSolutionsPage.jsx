@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getActiveCityName } from '../utils/cityUrl';
 import './EngineeringSolutionsPage.css';
 import { createPlatformOrder } from '../services/orderSyncService';
 import { noPrepaymentLabel } from '../services/walletEngine';
@@ -8,7 +9,7 @@ export default function EngineeringSolutionsPage({ onBack, onOpenOrders, hideHea
   const [objectName, setObjectName] = useState('Жилой дом');
   const [area, setArea] = useState('250');
   const [floors, setFloors] = useState('2');
-  const [city, setCity] = useState('Алматы');
+  const [city, setCity] = useState(() => getActiveCityName());
   const [urgency, setUrgency] = useState('Обычный');
   const [hasPlans, setHasPlans] = useState(false);
 
@@ -315,7 +316,7 @@ export default function EngineeringSolutionsPage({ onBack, onOpenOrders, hideHea
       title: `Инжиниринг: ${objectName} (${cart.length} разделов)`,
       category: 'Инженерные решения',
       amount: totalPrice,
-      budget: `${totalPrice.toLocaleString()} ₸`,
+      budget: `${totalPrice.toLocaleString('ru-RU')} ₸`,
       description: `Объект: ${objectName}, Площадь: ${area}м², Этажность: ${floors}, Город: ${city}, Срочность: ${urgency}. Состав пакета: ${cart.map(c => c.title).join(', ')}. Срок разработки: ~${totalDays} дн.`,
       type: 'engineering',
       status: 'new',
@@ -535,7 +536,7 @@ export default function EngineeringSolutionsPage({ onBack, onOpenOrders, hideHea
                         <span className="es-citem-days">⏱ ~{item.days} дней</span>
                       </div>
                       <div className="es-citem-right">
-                        <span className="es-citem-price">{item.price.toLocaleString()} ₸</span>
+                        <span className="es-citem-price">{item.price.toLocaleString('ru-RU')} ₸</span>
                         <button className="es-citem-remove" onClick={() => toggleCart(item)}>✕</button>
                       </div>
                     </div>
@@ -545,7 +546,7 @@ export default function EngineeringSolutionsPage({ onBack, onOpenOrders, hideHea
                 <div className="es-cart-total-box">
                   <div className="es-total-row">
                     <span>Итого ориентировочно:</span>
-                    <strong className="es-total-sum">{totalPrice.toLocaleString()} ₸</strong>
+                    <strong className="es-total-sum">{totalPrice.toLocaleString('ru-RU')} ₸</strong>
                   </div>
                   <div className="es-total-row sub">
                     <span>Макс. срок разработки:</span>
@@ -648,7 +649,7 @@ export default function EngineeringSolutionsPage({ onBack, onOpenOrders, hideHea
             <div className="es-app-number">Номер вашей заявки: <strong>{createdAppId}</strong></div>
 
             <p className="es-success-text">
-              Ваш инженерный пакет по объекту <strong>«{objectName}»</strong> на сумму <strong>{totalPrice.toLocaleString()} ₸</strong> передан назначенному Главному Инженеру Проекта (ГИП).
+              Ваш инженерный пакет по объекту <strong>«{objectName}»</strong> на сумму <strong>{totalPrice.toLocaleString('ru-RU')} ₸</strong> передан назначенному Главному Инженеру Проекта (ГИП).
             </p>
 
             <div className="es-success-actions">

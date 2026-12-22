@@ -500,7 +500,7 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
 
   const handleNewLead = (leadPayload) => {
     const date = leadPayload.date || leadModalDefaults.date || fmtDate(currentDate);
-    const time = leadPayload.time || leadModalDefaults.time || new Date().toLocaleTimeString().slice(0,5);
+    const time = leadPayload.time || leadModalDefaults.time || new Date().toLocaleTimeString('ru-RU').slice(0,5);
     const newEvents = { ...events };
     if (!newEvents[date]) newEvents[date] = [];
     const newId = genId('lead'); // было Date.now().slice(-4): повтор каждые 10 сек → перезапись чужих сделок на сервере

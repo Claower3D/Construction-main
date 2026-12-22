@@ -171,7 +171,7 @@ export default function LiDARScanPage({ onBack }) {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: 13 }}>
                 <div style={infoRow}><span style={infoLabel}>Файл:</span> {result.file}</div>
-                <div style={infoRow}><span style={infoLabel}>Точки:</span> {(result.n_points || 0).toLocaleString()}</div>
+                <div style={infoRow}><span style={infoLabel}>Точки:</span> {(result.n_points || 0).toLocaleString('ru-RU')}</div>
               </div>
             </div>
 

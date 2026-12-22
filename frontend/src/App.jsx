@@ -57,7 +57,13 @@ const ROLE_RESTRICTED_VIEWS = {
 function canOpenDashboard(view, user) {
   if (!user) return false;
   const allowed = ROLE_RESTRICTED_VIEWS[view];
-  if (!allowed || allowed.includes(user.role)) return true;
+  if (allowed) {
+    if (allowed.includes(user.role)) return true;
+  } else if (['admin', 'tester'].includes(user.role) || user.observer === true || user.role === view) {
+    return true; // чужие рабочие кабинеты открывают только администратор, тестировщик и наблюдатель
+  } else if (view === 'customer' && !DASHBOARD_VIEWS.includes(user.role)) {
+    return true; // роль без своего кабинета работает в кабинете заказчика
+  }
   // наблюдатель: панель администратора открыта на просмотр; CRM менеджера для него закрыта
   return view === 'admin' && user.observer === true;
 }
@@ -71,6 +77,12 @@ const VIEW_BY_SEGMENT = {
   catalog: 'catalog', orders: 'orders', engineering: 'engineering', calc: 'calc', lidar: 'lidar',
   materials: 'materials', equipment: 'equipment', register: 'register', login: 'login', password: 'password',
 };
+// /analyst/analyst-leads → раздел «Лиды» кабинета аналитика
+function analystSectionFromPath() {
+  const slug = stripCityPrefix(window.location.pathname).split('/')[2] || '';
+  return slug.startsWith('analyst-') ? `an-${slug.slice(8)}` : undefined;
+}
+
 function viewFromPath(path) {
   const cleanPath = stripCityPrefix(path);
   if (LEGAL_PATHS[cleanPath.replace(/\/+$/, '')]) return 'legal';
@@ -86,7 +98,7 @@ function viewFromPath(path) {
 
 export default function App() {
   const [role, setRole] = useState(() => {
-    return localStorage.getItem('app_role') || 'executor';
+    return localStorage.getItem('app_role') || 'customer'; // гость видит сайт глазами заказчика
   });
   const [theme, setTheme] = useState('dark');
   const [currentUser, setCurrentUser] = useState(() => {
@@ -405,7 +417,7 @@ export default function App() {
     return (
       <>
         <Suspense fallback={<PageLoader label="Открываем кабинет аналитика…" />}>
-          <AnalystDashboardPage currentUser={currentUser} onBack={navigateToLanding} onLogout={handleLogout} />
+          <AnalystDashboardPage currentUser={currentUser} onBack={navigateToLanding} onLogout={handleLogout} initialSection={analystSectionFromPath()} />
         </Suspense>
         {syncBanner}
       </>

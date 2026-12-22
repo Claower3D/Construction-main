@@ -569,7 +569,7 @@ export default function SmartDealCreateModal({ onClose, onSave, defaultDate }) {
                         />
                       </td>
                       <td className="sd-text-orange font-bold text-right" style={{ paddingRight: '6px' }}>
-                        {(item.sum || 0).toLocaleString()} ₸
+                        {(item.sum || 0).toLocaleString('ru-RU')} ₸
                       </td>
                       <td>
                         <button
@@ -592,7 +592,7 @@ export default function SmartDealCreateModal({ onClose, onSave, defaultDate }) {
                 <span className="sd-total-label">Итоговая расчитанная смета:</span>
                 <span className="sd-total-subtext">Сумма включает ЭСН РК и материалы</span>
               </div>
-              <span className="sd-total-sum">{totalSum.toLocaleString()} ₸</span>
+              <span className="sd-total-sum">{totalSum.toLocaleString('ru-RU')} ₸</span>
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem', marginBottom: '1rem' }}>

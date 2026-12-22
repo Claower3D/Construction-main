@@ -754,7 +754,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
         isDemo: true,
         title: `${c.name} (${c.ownerName || 'Частный владелец'})`,
         rawPrice: c.pricePerDay || 95000,
-        price: (c.pricePerDay || 95000).toLocaleString(),
+        price: (c.pricePerDay || 95000).toLocaleString('ru-RU'),
         unit: 'смена',
         tariffType: 'shift',
         city: (c.city || 'almaty').toLowerCase(),
@@ -1631,7 +1631,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
               setReviewText('');
               setReviewRating(5);
               setReviewsTick((t) => t + 1);
-              showToast('★ Спасибо! Ваш отзыв опубликован');
+              showToast('★ Отзыв сохранён. Пока он виден только на этом устройстве');
             };
 
             return (

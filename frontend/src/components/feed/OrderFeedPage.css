@@ -269,3 +269,5 @@
 @media (prefers-reduced-motion: reduce) {
   .of * { transition: none !important; }
 }
+
+@media (max-width: 520px) { .of-stats dd { font-size: .9375rem; white-space: normal; } }

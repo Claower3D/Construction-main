@@ -280,7 +280,7 @@ export default function ContractorsCatalogPage({ onBack }) {
       assignedEngineer: 'Назначен Менеджер CRM',
       paymentMethod: noPrepaymentLabel(),
     });
-    showToast(`Заявка ${order.id} отправлена без предоплаты: «${c.name}» и менеджер CRM получили уведомление.`);
+    showToast(`Заявка ${order.id} создана без предоплаты, менеджер увидит её в CRM. Самой бригаде уведомление не приходит — позвоните ей.`);
     setSelected(null);
   };
 
@@ -514,7 +514,7 @@ export default function ContractorsCatalogPage({ onBack }) {
               </button>
               <p className="cc-modal-note">
                 {selected.available
-                  ? 'Приглашение без предоплаты: бригада и менеджер получат заявку, цену и оплату вы согласуете напрямую.'
+                  ? 'Приглашение без предоплаты: заявку увидит менеджер, а цену и оплату вы согласуете с бригадой напрямую.'
                   : 'Бригада сейчас занята — позвоните, чтобы договориться о сроках.'}
               </p>
             </div>
@@ -527,13 +527,17 @@ export default function ContractorsCatalogPage({ onBack }) {
           <div className="cc-modal-card" role="dialog" aria-modal="true" aria-labelledby="cc-add-title" onClick={(e) => e.stopPropagation()}>
             <button className="cc-modal-close" onClick={() => setShowAddModal(false)} aria-label="Закрыть">✕</button>
             <h2 id="cc-add-title" className="cc-add-title">Добавить анкету</h2>
-            <p className="cc-modal-sub-text">Анкету проверит модератор, после этого она появится в каталоге.</p>
+            <p className="cc-modal-sub-text">Анкета уйдёт менеджеру в WhatsApp. После проверки она появится в каталоге.</p>
 
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                const v = (id) => e.currentTarget.querySelector(id).value.trim();
+                const type = e.currentTarget.querySelector('#cc-add-type').selectedOptions[0].text;
+                const text = `Анкета в каталог QazGost\n${type}: ${v('#cc-add-name')}\nНавыки: ${v('#cc-add-skill')}\nТелефон: ${v('#cc-add-phone')}`;
+                window.open(`https://wa.me/77716983869?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
                 setShowAddModal(false);
-                showToast('Анкета отправлена на модерацию.');
+                showToast('Открыли WhatsApp: отправьте сообщение, и менеджер проверит анкету.');
               }}
             >
               <div className="cc-form-group">
@@ -555,7 +559,7 @@ export default function ContractorsCatalogPage({ onBack }) {
                 <label htmlFor="cc-add-phone">Телефон</label>
                 <input id="cc-add-phone" type="tel" required placeholder="+7 7XX XXX XX XX" className="cc-input" autoComplete="tel" />
               </div>
-              <button type="submit" className="cc-btn-submit-form">Отправить на модерацию</button>
+              <button type="submit" className="cc-btn-submit-form">Отправить в WhatsApp</button>
             </form>
           </div>
         </div>

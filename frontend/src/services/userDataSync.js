@@ -30,6 +30,7 @@ const SYNC_KEYS = new Set([
   'qazgost_contractors_store',
   'defect_history',
   'qazgost_city',
+  'qazgost_profile',
   'qazgost_estimate_city',
   'qazgost_estimate_region',
   'qazgost_smeta_mode',

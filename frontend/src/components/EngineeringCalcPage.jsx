@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getActiveCityName } from '../utils/cityUrl';
 import './EngineeringCalcPage.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
@@ -17,7 +18,7 @@ const SYSTEMS = [
 
 export default function EngineeringCalcPage({ onBack }) {
   const [area, setArea] = useState('100');
-  const [city, setCity] = useState('Алматы');
+  const [city, setCity] = useState(() => { const c = getActiveCityName(); return CITIES.includes(c) ? c : 'Алматы'; });
   const [selectedSystems, setSelectedSystems] = useState(['sewage', 'water_supply', 'electrical']);
   const [sewageLength, setSewageLength] = useState('');
   const [sewageDepth, setSewageDepth] = useState('1.2');

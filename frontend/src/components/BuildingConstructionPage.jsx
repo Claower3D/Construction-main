@@ -1,5 +1,6 @@
 import DemoNotice from './DemoNotice';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { csvCell } from '../services/platformUtils';
 import './BuildingConstructionPage.css';
 import Building3DViewer from './Building3DViewerLazy';
 import { createPlatformOrder } from '../services/orderSyncService';
@@ -11,6 +12,8 @@ import { Avatar } from './vip/VipVisuals';
 import { listProjects, getProject } from '../services/vipApi';
 import { HANGAR, projectSummary, budgetSummary, todayIso, STATUS, formatRange, money as fmtMoney, workKind } from './vip/vipSchedule';
 import { WorkArt } from './vip/VipVisuals';
+
+const LiveDefectScanner = lazy(() => import('./scanner/LiveDefectScanner'));
 
 // Рабочий проект с сервера в виде карточки объекта: он стоит в списке первым, раньше примеров
 const REAL_PREFIX = 'REAL-';
@@ -285,13 +288,16 @@ const ACCREDITED_CONTRACTORS = [
   }
 ];
 
-export default function BuildingConstructionPage({ onBack, hideHeader = false, readOnly: readOnlyProp = false }) {
+export default function BuildingConstructionPage({ onBack, hideHeader = false, readOnly: readOnlyProp = false, initialTab = '' }) {
   // Navigation tabs matching flowchart:
   // 'objects' (Мои объекты) | 'create' (Создать объект) | 'works_calc' (Выбор СМР & Оценка) | 'ai_audit' (Проверка инженером) | 'lots' (Лоты / Заказы) | 'docs' (Документы & PDF) | 'contractors' (Допуск подрядчиков)
   const access = projectAccess();
   const staff = access !== '';
   const readOnly = readOnlyProp || access === 'view';
-  const [activeTab, setActiveTab] = useState(staff ? 'schedule' : 'objects');
+  // «График работ» и «Штат» есть только у сотрудников с доступом к проектам
+  const startTab = initialTab && (staff || initialTab !== 'schedule') ? initialTab : (staff ? 'schedule' : 'objects');
+  const [activeTab, setActiveTab] = useState(startTab);
+  useEffect(() => { setActiveTab(startTab); }, [startTab]);
   const [realProjects, setRealProjects] = useState([]);
   const realTab = activeTab === 'schedule' || activeTab === 'team';
   const staffDocs = staff && activeTab === 'docs';
@@ -336,9 +342,6 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
   const [realWorksPage, setRealWorksPage] = useState(1);
 
   // Flow Step 4: AI Engineer Audit State
-  const [auditPhotoUploaded, setAuditPhotoUploaded] = useState(false);
-  const [auditScanning, setAuditScanning] = useState(false);
-  const [auditReport, setAuditReport] = useState(null);
   const [engineerComment, setEngineerComment] = useState('');
 
   // Flow Step 5: Lot Creation Form
@@ -496,25 +499,29 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
 
   const estimate = calculateTotalEstimate();
 
-  // Run AI photo / blueprint audit
-  const handleStartAiAudit = () => {
-    setAuditScanning(true);
-    setAuditPhotoUploaded(true);
-
-    setTimeout(() => {
-      setAuditScanning(false);
-      setAuditReport({
-        score: '96% Соответствие СНиП РК',
-        detectedWorks: ['Армирование монолитной плиты', 'Шаг стержней 200х200мм', 'Защитный слой бетона 35мм'],
-        remarks: [
-          '✅ Армирование ригелей соответствует проекту КЖ-2',
-          '⚠️ Рекомендация: усилить фиксаторы защитного слоя по краю опалубки',
-          '✅ Качество сварных швов закладных деталей ГОСТ 14098-2014 соблюдено'
-        ],
-        engineerApproved: true
-      });
-      showToast('🤖 AI Инженерный аудит завершен! Замечания зафиксированы в протоколе');
-    }, 2000);
+  // Смета выбранных работ файлом, который открывается в Excel
+  const downloadEstimate = () => {
+    const k = costScenario === 'economy' ? 0.80 : costScenario === 'premium' ? 1.35 : 1.0;
+    const area = currentObject ? currentObject.area : customArea;
+    const works = WBS_WORKS_CATALOG.filter((w) => selectedWbsIds.includes(w.id));
+    if (!works.length || !area) { showToast('⚠️ Сначала выберите работы на вкладке «Выбор СМР»'); return; }
+    const rows = [
+      ['Предварительная смета (ориентир)', currentObject.title],
+      ['Площадь, м²', area],
+      [],
+      ['Работа', 'Цена, ₸/м²', 'Площадь, м²', 'Сумма, ₸'],
+      ...works.map((w) => [w.title || w.name, Math.round(w.basePricePerM2 * k), area, Math.round(w.basePricePerM2 * k * area)]),
+      [],
+      ['Итого без НДС', '', '', estimate.totalEstimate],
+      ['НДС 16%', '', '', estimate.vat],
+      ['Итого с НДС', '', '', estimate.totalWithVat],
+    ];
+    const blob = new Blob([`\uFEFF${rows.map((row) => row.map(csvCell).join(';')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'smeta.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   // Create Lot / Tender
@@ -552,7 +559,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
     setObjects(updated);
     setLotTitle('');
     setActiveTab('lots');
-    showToast(`🚀 Лот «${newLot.title}» успешно сформирован и опубликован в "Мои Заказы Строительство"!`);
+    showToast(`Лот «${newLot.title}» добавлен в образец. Исполнители его не видят — настоящий заказ создаётся в «Моих заказах».`);
   };
 
   const handleDeleteLot = (lotId) => {
@@ -606,7 +613,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
             </div>
             <div className="v-stat-pill">
               <span className="label">Суммарный бюджет:</span>
-              <strong className="val gold">{objects.reduce((s, o) => s + o.budget, 0).toLocaleString()} ₸</strong>
+              <strong className="val gold">{objects.reduce((s, o) => s + o.budget, 0).toLocaleString('ru-RU')} ₸</strong>
             </div>
           </div>}
         </div>
@@ -764,13 +771,13 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
                 <div className="v-metrics-grid">
                   <div className="v-metric-box">
                     <span className="lbl">Общая площадь</span>
-                    <strong className="val">{currentObject.area.toLocaleString()} м²</strong>
+                    <strong className="val">{currentObject.area.toLocaleString('ru-RU')} м²</strong>
                     <small>{currentObject.floors} этажей</small>
                   </div>
                   <div className="v-metric-box">
                     <span className="lbl">Плановый бюджет</span>
-                    <strong className="val gold">{currentObject.budget.toLocaleString()} ₸</strong>
-                    <small>Освоено: {currentObject.spent.toLocaleString()} ₸</small>
+                    <strong className="val gold">{currentObject.budget.toLocaleString('ru-RU')} ₸</strong>
+                    <small>Освоено: {currentObject.spent.toLocaleString('ru-RU')} ₸</small>
                   </div>
                   <div className="v-metric-box">
                     <span className="lbl">Ответственный ГИП</span>
@@ -857,7 +864,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
                 </div>
 
                 <h4 className="v-card-title">{obj.title}</h4>
-                <div className="v-card-loc">{obj.real ? `Работ: ${obj.worksCount} • людей: ${obj.workers} • техники: ${obj.equipmentCount}` : `📍 ${obj.city} • ${obj.area.toLocaleString()} м²`}</div>
+                <div className="v-card-loc">{obj.real ? `Работ: ${obj.worksCount} • людей: ${obj.workers} • техники: ${obj.equipmentCount}` : `📍 ${obj.city} • ${obj.area.toLocaleString('ru-RU')} м²`}</div>
 
                 <div className="v-card-prog-row">
                   <span>Готовность: <strong>{obj.progress}%</strong></span>
@@ -868,7 +875,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
 
                 <div className="v-card-budget">
                   <span>Бюджет:</span>
-                  <strong>{obj.budget ? `${obj.budget.toLocaleString()} ₸` : 'не указан'}</strong>
+                  <strong>{obj.budget ? `${obj.budget.toLocaleString('ru-RU')} ₸` : 'не указан'}</strong>
                 </div>
 
                 <div className="v-card-footer-btns">
@@ -1199,13 +1206,13 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
                           <div className="wbs-desc">{w.desc}</div>
                           <div className="wbs-tags-row">
                             <span className="gesn-tag">{w.gesnCode}</span>
-                            <span className="rate-tag">{w.basePricePerM2.toLocaleString()} ₸/м²</span>
+                            <span className="rate-tag">{w.basePricePerM2.toLocaleString('ru-RU')} ₸/м²</span>
                             <span className="labor-tag">⏱ {w.laborHoursPerM2} ч-ч/м²</span>
                           </div>
                         </div>
                       </div>
                       <div className="wbs-right-price">
-                        <strong>{(w.basePricePerM2 * (currentObject ? currentObject.area : customArea)).toLocaleString()} ₸</strong>
+                        <strong>{(w.basePricePerM2 * (currentObject ? currentObject.area : customArea)).toLocaleString('ru-RU')} ₸</strong>
                       </div>
                     </div>
                   );
@@ -1248,35 +1255,35 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
               {/* Cost Summary Box */}
               <div className="cost-total-display">
                 <div className="lbl">СМЕТНАЯ СТОИМОСТЬ БЕЗ НДС:</div>
-                <div className="val">{estimate.totalEstimate.toLocaleString()} ₸</div>
-                <div className="sub-val">В пересчете: <strong>{estimate.totalM2Price.toLocaleString()} ₸ / м²</strong></div>
+                <div className="val">{estimate.totalEstimate.toLocaleString('ru-RU')} ₸</div>
+                <div className="sub-val">В пересчете: <strong>{estimate.totalM2Price.toLocaleString('ru-RU')} ₸ / м²</strong></div>
               </div>
 
               {/* Detailed Cost Breakdown */}
               <div className="cost-breakdown-list">
                 <div className="cost-row">
                   <span>🧱 Строительные материалы (58%):</span>
-                  <strong>{estimate.materialCost.toLocaleString()} ₸</strong>
+                  <strong>{estimate.materialCost.toLocaleString('ru-RU')} ₸</strong>
                 </div>
                 <div className="cost-row">
                   <span>👷 Фонд оплаты труда / Монтаж (24%):</span>
-                  <strong>{estimate.laborCost.toLocaleString()} ₸</strong>
+                  <strong>{estimate.laborCost.toLocaleString('ru-RU')} ₸</strong>
                 </div>
                 <div className="cost-row">
                   <span>🚜 Спецтехника и механизмы (10%):</span>
-                  <strong>{estimate.machineryCost.toLocaleString()} ₸</strong>
+                  <strong>{estimate.machineryCost.toLocaleString('ru-RU')} ₸</strong>
                 </div>
                 <div className="cost-row">
                   <span>📑 Накладные расходы (8%):</span>
-                  <strong>{estimate.overheadVat.toLocaleString()} ₸</strong>
+                  <strong>{estimate.overheadVat.toLocaleString('ru-RU')} ₸</strong>
                 </div>
                 <div className="cost-row">
                   <span>🧾 НДС 16%:</span>
-                  <strong>{estimate.vat.toLocaleString()} ₸</strong>
+                  <strong>{estimate.vat.toLocaleString('ru-RU')} ₸</strong>
                 </div>
                 <div className="cost-row">
                   <span>💼 Итого с НДС:</span>
-                  <strong>{estimate.totalWithVat.toLocaleString()} ₸</strong>
+                  <strong>{estimate.totalWithVat.toLocaleString('ru-RU')} ₸</strong>
                 </div>
               </div>
 
@@ -1319,69 +1326,16 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
             <div>
               <span className="vip-badge-pill">Объект: {currentObject.title}</span>
               <h2>🔍 Проверка инженером, фото-контроль и дефектовка</h2>
-              <p>AI-верификация проектных чертежей, фотофиксация армирования и заключение ГИП</p>
+              <p>Проверьте фото с площадки на дефекты и запишите замечания к объекту</p>
             </div>
           </div>
 
           <div className="vip-audit-layout">
-            {/* Upload / Scanner Box */}
             <div className="vip-audit-upload-box">
-              <div className="audit-dropzone">
-                <span className="drop-icon">📷</span>
-                <h3>Загрузите чертежи КЖ/АР или фото со стройплощадки</h3>
-                <p>Поддерживаются форматы: .dwg, .pdf, .png, .jpg для автоматического анализа СНиП</p>
-
-                <button
-                  className="vip-primary-btn"
-                  onClick={handleStartAiAudit}
-                  disabled={auditScanning}
-                >
-                  {auditScanning ? '⏳ Идет AI-сканирование монолита...' : '🚀 Запустить Инженерный AI-Аудит'}
-                </button>
-              </div>
-
-              {/* Live Scan Preview */}
-              {auditScanning && (
-                <div className="audit-scanning-anim">
-                  <div className="laser-line"></div>
-                  <Building3DViewer isScanning={true} />
-                </div>
-              )}
-
-              {/* Audit Findings Report */}
-              {auditReport && (
-                <div className="audit-report-box">
-                  <div className="report-head">
-                    <span className="score-badge">✅ {auditReport.score}</span>
-                    <h4>Заключение технического надзора ГИП</h4>
-                  </div>
-
-                  <div className="report-items">
-                    <div className="r-block">
-                      <strong>Распознанные конструктивные элементы:</strong>
-                      <ul>
-                        {auditReport.detectedWorks.map((item, idx) => (
-                          <li key={idx}>🔹 {item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="r-block">
-                      <strong>Предписания и замечания эксперта:</strong>
-                      <ul>
-                        {auditReport.remarks.map((rem, idx) => (
-                          <li key={idx}>{rem}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="engineer-sign-box">
-                    <span className="vip-eng-emblem"><Avatar person={{ name: currentObject.engineer }} size={44} />Ответственный ГИП: <strong>{currentObject.engineer}</strong></span>
-                    <span className="ecp-badge">🔐 Подписано ЭЦП НУЦ РК</span>
-                  </div>
-                </div>
-              )}
+              <Suspense fallback={<p>Загружаем сканер…</p>}>
+                <LiveDefectScanner />
+              </Suspense>
+              <p style={{ marginTop: 12 }}>Сканер находит видимые дефекты на фото. Это подсказка, а не заключение технадзора: соответствие проекту и нормам подтверждает инженер.</p>
             </div>
 
             {/* Engineer Remarks & Action Form */}
@@ -1404,13 +1358,13 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
                 <button
                   className="vip-btn-approve-audit"
                   onClick={() => {
-                    showToast('✅ Проект согласован главным инженером! Переход к созданию лота...');
-                    setLotTitle(`Строительно-монтажные работы «${currentObject.title}» (ПСД согласовано)`);
+                    showToast('Переходим к созданию лота');
+                    setLotTitle(`Строительно-монтажные работы «${currentObject.title}» `);
                     setLotBudget(estimate.totalEstimate);
                     setActiveTab('lots');
                   }}
                 >
-                  ✅ Согласовать и создать Лот ➔
+                  Создать лот по этим работам ➔
                 </button>
 
                 <button
@@ -1527,7 +1481,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
                         <small style={{ color: '#a39cc2' }}>Лицензия: {currentObject.licenseReq}</small>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: '800', color: '#fbbf24' }}>
-                        {Number(lot.budget).toLocaleString()} ₸
+                        {Number(lot.budget).toLocaleString('ru-RU')} ₸
                       </td>
                       <td style={{ textAlign: 'center' }}>
                         <span className={`lot-status-pill ${lot.status}`}>
@@ -1542,7 +1496,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
                         <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
                           <button
                             className="vip-btn-mini"
-                            onClick={() => showToast(`📋 Вскрытие предложений по лоту ${lot.id} открыто`)}
+                            onClick={() => showToast(`Лот ${lot.id} — образец: предложений и протокола по нему нет.`)}
                           >
                             👁️ Протокол
                           </button>
@@ -1572,7 +1526,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
             <div>
               <span className="vip-badge-pill">Объект: {currentObject.title}</span>
               <h2>📄 Документооборот: Сметы, КС-2/КС-3 и PDF-Аналитика</h2>
-              <p>Официальные формы отчетности для заказчика, банка и государственного технадзора ГАСК</p>
+              <p>Предварительная смета по выбранным работам и образцы форм отчётности</p>
             </div>
           </div>
 
@@ -1580,19 +1534,19 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
             {/* Doc Card 1: Local Estimate PDF */}
             <div className="vip-doc-card">
               <div className="d-icon">📑</div>
-              <h3>Предварительная смета (PDF / Excel)</h3>
+              <h3>Предварительная смета</h3>
               <p>
                 Укрупнённый сметный расчёт (ориентир ЭСН РК 8.04-01-2022, рыночные цены РК): объёмы материалов, трудоёмкость, спецтехника, накладные расходы и НДС 16%.
               </p>
               <div className="d-meta">
                 <span>Объект: {currentObject.title}</span>
-                <span>Сумма с НДС: <strong>{estimate.totalWithVat.toLocaleString()} ₸</strong></span>
+                <span>Сумма с НДС: <strong>{estimate.totalWithVat.toLocaleString('ru-RU')} ₸</strong></span>
               </div>
               <button
                 className="vip-primary-btn"
-                onClick={() => showToast(`📥 Смета для "${currentObject.title}" успешно сгенерирована и скачана!`)}
+                onClick={downloadEstimate}
               >
-                📥 Скачать Смету (PDF / .xlsx)
+                📥 Скачать смету (CSV для Excel)
               </button>
             </div>
 
@@ -1610,9 +1564,9 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
               <button
                 className="vip-primary-btn"
                 style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
-                onClick={() => showToast(`📊 Отчет прогресса для "${currentObject.title}" выгружен!`)}
+                onClick={() => showToast('Это образец формы: файла к нему нет. Отчёт по рабочему объекту — на вкладке «График работ».')}
               >
-                📥 Скачать Аналитику Прогресса (PDF)
+                О форме
               </button>
             </div>
 
@@ -1624,14 +1578,14 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
                 Электронный журнал учета выполненных работ с фиксацией погодных условий, прочности бетона на 7/28 сутки и подписями технадзора.
               </p>
               <div className="d-meta">
-                <span>Записей в журнале: <strong>142 смены</strong></span>
-                <span>Статус: <strong>Ведется ежедневно</strong></span>
+                <span>Записей в журнале: <strong>пример</strong></span>
+                <span>Статус: <strong>образец формы</strong></span>
               </div>
               <button
                 className="vip-secondary-btn"
-                onClick={() => showToast('📘 Журнал строительных работ открыт для инспекции')}
+                onClick={() => showToast('Это образец формы: журнал по объекту в этом разделе пока не ведётся.')}
               >
-                👁️ Открыть Журнал работ
+                О форме
               </button>
             </div>
           </div>
@@ -1687,7 +1641,7 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
                   </div>
                   <button
                     className="vip-primary-btn"
-                    onClick={() => showToast(`📞 Запрос контактов для компании "${c.name}" отправлен!`)}
+                    onClick={() => showToast('Это пример компании: приглашение никуда не отправлено. Настоящие бригады — в «Каталоге подрядчиков».')}
                   >
                     🤝 Пригласить на объект
                   </button>

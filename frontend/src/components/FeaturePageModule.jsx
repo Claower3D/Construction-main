@@ -19,6 +19,7 @@ const SmartPhotoEstimatePage = lazy(() => import('./SmartPhotoEstimatePage'));
 const BuildingConstructionPage = lazy(() => import('./BuildingConstructionPage'));
 const MaterialsMarketplacePage = lazy(() => import('./MaterialsMarketplacePage'));
 const RoleHierarchyTreePage = lazy(() => import('./RoleHierarchyTreePage'));
+const SalesReportPage = lazy(() => import('./SalesReportPage'));
 const AnalystDashboardPage = lazy(() => import('./AnalystDashboardPage'));
 const EarthworkVolumesPage = lazy(() => import('./EarthworkVolumesPage'));
 const CalendarSchedulePage = lazy(() => import('./CalendarSchedulePage'));
@@ -271,7 +272,7 @@ export default function FeaturePageModule({ itemData, onBack, onOpenAdminTab, on
       <div className="fullpage-main-body">
         <Suspense fallback={<PageLoader label="Загружаем инструмент…" />}>
         {/* 1. ESTIMATE CALCULATOR (c-estimate / e-estimate) */}
-        {(itemId === 'c-estimate' || itemId === 'e-estimate') && (
+        {(itemId === 'c-estimate' || itemId === 'e-estimate' || itemId === 'ing-ai') && (
           <SmartPhotoEstimatePage onBack={onBack} hideHeader={true} />
         )}
 
@@ -443,6 +444,8 @@ export default function FeaturePageModule({ itemData, onBack, onOpenAdminTab, on
         {(itemId === 'comp-tree' || itemId === 'adm-tree' || itemId?.includes('tree')) && (
           <RoleHierarchyTreePage onBack={onBack} hideHeader={true} />
         )}
+
+        {itemId === 'mgr-reports' && <SalesReportPage />}
 
         {/* 6c. ANALYST WORKSPACE (an-queue / an-reports / an-stats / an-files) */}
         {(itemId?.startsWith('an-')) && (

@@ -270,3 +270,14 @@
   .qg-role-rail, .qg-tool-panel, .qg-rail-item, .qg-tool-link { animation: none !important; transition: none !important; }
   .qg-dash-shell .qg-dash-workspace, .app-root[data-view="landing"] > main { transition: none !important; }
 }
+
+/* Главная: пока панели открыты и места мало, дом с подписями уменьшается целиком, а не обрезается справа */
+@media (min-width: 1100px) and (max-width: 1720px) {
+  .app-root[data-view="landing"]:has(.qg-side.is-open) .hx-art { zoom: .8; }
+}
+@media (min-width: 900px) {
+  /* кнопка WhatsApp не ложится на панель ролей */
+  .app-root:has(.qg-side.has-rail.is-handle-open) .floating-ai-trigger { left: 112px; }
+}
+/* узкие плитки: счётчик не закрывает подпись */
+.admin-tab-btn .admin-tab-body strong { font-size: .8125rem; overflow-wrap: anywhere; }

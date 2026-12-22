@@ -412,6 +412,7 @@ const BASE_NORMS_LIST = [
 export default function AdminDashboardModal({ isOpen, onClose, inline = false, startTab = 'overview', currentUser = null, userRole = 'admin', readOnly = false }) {
   // Navigation Tabs: overview | database | prices | moderation | users | settings
   const [activeTab, setActiveTab] = useState('overview');
+  const [docsCategoryFilter, setDocsCategoryFilter] = useState('all'); // all | acts | invoices | contracts
   const [settingsSubTab, setSettingsSubTab] = useState('regions'); // regions | audit
 
   useEffect(() => {
@@ -435,6 +436,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
     } else if (startTab === 'documents' || startTab === 'contracts') {
       // «Договоры подряда»: реестр договоров — на вкладке документов
       setActiveTab('documents');
+      setDocsCategoryFilter(startTab === 'contracts' ? 'contracts' : 'all');
     }
   }, [startTab]);
 
@@ -472,7 +474,6 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
 
   // 3. DOCUMENTS & EXCEL IMPORT/EXPORT TAB STATES
   const [documentsList, setDocumentsList] = useState(INITIAL_DOCUMENTS_LIST);
-  const [docsCategoryFilter, setDocsCategoryFilter] = useState('all'); // all | acts | invoices | contracts
   const [docsSearch, setDocsSearch] = useState('');
   const [docAddModalOpen, setDocAddModalOpen] = useState(false);
   const [docUploadDragover, setDocUploadDragover] = useState(false);
@@ -1437,7 +1438,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
                           <td><span className="cat-chip">{item.section || item.category}</span></td>
                           <td>{item.unit}</td>
                           <td className="num-cell">{item.laborNorm} ч-ч</td>
-                          <td className="price-cell">{item.price.toLocaleString()} ₸</td>
+                          <td className="price-cell">{item.price.toLocaleString('ru-RU')} ₸</td>
                           <td className="file-cell">{item.file}</td>
                         </tr>
                       ))}
@@ -1540,7 +1541,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
                         <td className="name-cell"><strong>{item.name}</strong></td>
                         <td><span className="cat-chip">{item.category}</span></td>
                         <td>{item.unit}</td>
-                        <td className="price-cell">{item.price?.toLocaleString()} ₸</td>
+                        <td className="price-cell">{item.price?.toLocaleString('ru-RU')} ₸</td>
                         <td>{item.region || 'Казахстан'}</td>
                         <td className="actions-cell">
                           <button className="btn-table-action" onClick={() => handleOpenEditPrice(item)} title="Редактировать">✏️</button>
@@ -1630,7 +1631,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
                       {moderationQueue.length} <span style={{ fontSize: '0.85rem', color: '#8a82a8', fontWeight: '500' }}>дел</span>
                     </div>
                     <div style={{ fontSize: '0.75rem', color: '#a39cc2', marginTop: '4px' }}>
-                      Сумма: <strong style={{ color: '#fbbf24' }}>{totalBudget.toLocaleString()} ₸</strong>
+                      Сумма: <strong style={{ color: '#fbbf24' }}>{totalBudget.toLocaleString('ru-RU')} ₸</strong>
                     </div>
                   </div>
 
@@ -1985,7 +1986,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
 
                               {/* Amount */}
                               <td style={{ textAlign: 'right', fontWeight: '800', color: item.amount > 0 ? '#fbbf24' : '#8a82a8', fontSize: '0.88rem' }}>
-                                {item.amount > 0 ? `${Number(item.amount).toLocaleString()} ₸` : '—'}
+                                {item.amount > 0 ? `${Number(item.amount).toLocaleString('ru-RU')} ₸` : '—'}
                               </td>
 
                               {/* AI Risk Score */}
@@ -2135,7 +2136,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
                               </span>
                               {item.amount > 0 && (
                                 <span style={{ background: 'rgba(245, 158, 11, 0.12)', padding: '3px 8px', borderRadius: '6px', color: '#fbbf24', fontWeight: '700' }}>
-                                  💰 {Number(item.amount).toLocaleString()} ₸
+                                  💰 {Number(item.amount).toLocaleString('ru-RU')} ₸
                                 </span>
                               )}
                               <span style={{
@@ -2793,7 +2794,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
                             {(doc.customerBin || doc.payerBin) && <div style={{ fontSize: '0.75rem', color: '#8a82a8' }}>БИН: {doc.customerBin || doc.payerBin}</div>}
                           </td>
                           <td style={{ color: '#a39cc2', fontSize: '0.85rem' }}>{doc.date || doc.startDate}</td>
-                          <td style={{ textAlign: 'right', fontWeight: '800', color: '#fbbf24' }}>{Number(doc.amount || 0).toLocaleString()} ₸</td>
+                          <td style={{ textAlign: 'right', fontWeight: '800', color: '#fbbf24' }}>{Number(doc.amount || 0).toLocaleString('ru-RU')} ₸</td>
                           <td>
                             <span style={{
                               display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '4px 10px', borderRadius: '8px', fontSize: '0.78rem', fontWeight: '800',
@@ -2834,8 +2835,8 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
               {/* ── Stats Footer ── */}
               <div style={{ display: 'flex', gap: '1.8rem', flexWrap: 'wrap', padding: '14px 20px', background: 'rgba(21,18,42,0.6)', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div style={{ color: '#a39cc2', fontSize: '0.86rem' }}>📊 Всего: <strong style={{ color: '#fff', fontSize: '0.95rem' }}>{documentsList.length}</strong> документов</div>
-                <div style={{ color: '#a39cc2', fontSize: '0.86rem' }}>💰 Общая сумма: <strong style={{ color: '#fbbf24', fontSize: '0.95rem' }}>{documentsList.reduce((s,d) => s + Number(d.amount||0), 0).toLocaleString()} ₸</strong></div>
-                <div style={{ color: '#a39cc2', fontSize: '0.86rem' }}>🧾 НДС 12%: <strong style={{ color: '#6ee7b7', fontSize: '0.95rem' }}>{Math.round(documentsList.reduce((s,d) => s + Number(d.amount||0), 0) - documentsList.reduce((s,d) => s + Number(d.amount||0), 0) / 1.12).toLocaleString()} ₸</strong></div>
+                <div style={{ color: '#a39cc2', fontSize: '0.86rem' }}>💰 Общая сумма: <strong style={{ color: '#fbbf24', fontSize: '0.95rem' }}>{documentsList.reduce((s,d) => s + Number(d.amount||0), 0).toLocaleString('ru-RU')} ₸</strong></div>
+                <div style={{ color: '#a39cc2', fontSize: '0.86rem' }}>🧾 НДС 12%: <strong style={{ color: '#6ee7b7', fontSize: '0.95rem' }}>{Math.round(documentsList.reduce((s,d) => s + Number(d.amount||0), 0) - documentsList.reduce((s,d) => s + Number(d.amount||0), 0) / 1.12).toLocaleString('ru-RU')} ₸</strong></div>
               </div>
             </div>
           )}
@@ -3144,7 +3145,7 @@ export default function AdminDashboardModal({ isOpen, onClose, inline = false, s
               <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
                 <div style={{ fontSize: '0.72rem', color: '#a39cc2' }}>Сумма / Бюджет</div>
                 <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#fbbf24' }}>
-                  {inspectModalData.amount > 0 ? `${Number(inspectModalData.amount).toLocaleString()} ₸` : 'Не применимо'}
+                  {inspectModalData.amount > 0 ? `${Number(inspectModalData.amount).toLocaleString('ru-RU')} ₸` : 'Не применимо'}
                 </div>
               </div>
               <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '10px 14px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>

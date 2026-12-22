@@ -8,7 +8,7 @@ const initialLogs = [
   {
     id: 'LOG-1001',
     timestamp: new Date(Date.now() - 5 * 60000).toISOString(),
-    formattedTime: new Date(Date.now() - 5 * 60000).toLocaleTimeString(),
+    formattedTime: new Date(Date.now() - 5 * 60000).toLocaleTimeString('ru-RU'),
     actionType: 'update',
     user: 'Администратор (Система)',
     details: 'Обновлен региональный коэффициент для Атырау (×1.25)',
@@ -17,7 +17,7 @@ const initialLogs = [
   {
     id: 'LOG-1002',
     timestamp: new Date(Date.now() - 18 * 60000).toISOString(),
-    formattedTime: new Date(Date.now() - 18 * 60000).toLocaleTimeString(),
+    formattedTime: new Date(Date.now() - 18 * 60000).toLocaleTimeString('ru-RU'),
     actionType: 'approve',
     user: 'Модератор Айнур',
     details: 'Одобрена заявка на верификацию ИП «СтройМастер» (ИИН 880412300451)',
@@ -26,7 +26,7 @@ const initialLogs = [
   {
     id: 'LOG-1003',
     timestamp: new Date(Date.now() - 42 * 60000).toISOString(),
-    formattedTime: new Date(Date.now() - 42 * 60000).toLocaleTimeString(),
+    formattedTime: new Date(Date.now() - 42 * 60000).toLocaleTimeString('ru-RU'),
     actionType: 'create',
     user: 'Администратор (Система)',
     details: 'Добавлена новая позиция расценки: E15-01-008 «Выравнивание стен бетоноконтактом»',
@@ -35,7 +35,7 @@ const initialLogs = [
   {
     id: 'LOG-1004',
     timestamp: new Date(Date.now() - 120 * 60000).toISOString(),
-    formattedTime: new Date(Date.now() - 120 * 60000).toLocaleTimeString(),
+    formattedTime: new Date(Date.now() - 120 * 60000).toLocaleTimeString('ru-RU'),
     actionType: 'update',
     user: 'Администратор',
     details: 'Изменена роль пользователя Бауыржан Токтаров (executor ➔ engineer)',
@@ -63,7 +63,7 @@ export function logAuditAction(actionType, details, module = 'Система', u
   const newLog = {
     id: `LOG-${Date.now().toString().slice(-5)}`,
     timestamp: new Date().toISOString(),
-    formattedTime: new Date().toLocaleTimeString(),
+    formattedTime: new Date().toLocaleTimeString('ru-RU'),
     actionType, // 'create' | 'update' | 'delete' | 'approve' | 'reject'
     user,
     details,
@@ -83,7 +83,7 @@ export function exportAuditLogTxt() {
   const dateStr = new Date().toISOString().split('T')[0];
   let content = `=======================================================\n`;
   content += `   QAZGOST AI 2.0 - ЖУРНАЛ АУДИТА ДЕЙСТВИЙ АДМИНИСТРАЦИИ\n`;
-  content += `   Дата экспорта: ${new Date().toLocaleString()}\n`;
+  content += `   Дата экспорта: ${new Date().toLocaleString('ru-RU')}\n`;
   content += `=======================================================\n\n`;
 
   logs.forEach((log, idx) => {

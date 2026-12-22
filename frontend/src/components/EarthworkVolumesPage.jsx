@@ -5,12 +5,19 @@ import { getAuthToken, getStoredCurrentUser } from '../services/platformUtils';
 
 export default function EarthworkVolumesPage({ onBack, hideHeader = false }) {
   // Input dimensions (meters)
-  const [length, setLength] = useState(25);
-  const [width, setWidth] = useState(15);
-  const [depth, setDepth] = useState(3.2);
+  // Поля хранятся как текст: иначе, пока человек стирает старое число, поле само подставляло «1»
+  const [lengthRaw, setLength] = useState('25');
+  const [widthRaw, setWidth] = useState('15');
+  const [depthRaw, setDepth] = useState('3.2');
+  const [distanceRaw, setDistanceKm] = useState('18'); // плечо вывоза, км
+  const toNum = (v, max) => Math.min(max, Math.max(0, Number(String(v).replace(',', '.')) || 0));
+  const length = toNum(lengthRaw, 5000);
+  const width = toNum(widthRaw, 5000);
+  const depth = toNum(depthRaw, 60);
+  const distanceKm = toNum(distanceRaw, 1000);
+  const isValid = length > 0 && width > 0 && depth > 0;
   const [slopeAngle, setSlopeAngle] = useState('1:0.5'); // 'vertical' | '1:0.5' | '1:1' | '1:1.5'
   const [soilType, setSoilType] = useState('loam'); // 'sand' | 'loam' | 'clay' | 'rock'
-  const [distanceKm, setDistanceKm] = useState(18); // distance to disposal landfill (км)
   const [truckCapacityTons, setTruckCapacityTons] = useState(25); // 15 or 25 tons
   
   const [toastMessage, setToastMessage] = useState(null);
@@ -47,10 +54,13 @@ export default function EarthworkVolumesPage({ onBack, hideHeader = false }) {
 
     // Loosened volume for transport
     const transportVolumeM3 = geometricVolumeM3 * currentSoil.factor;
-    const totalMassTons = transportVolumeM3 * currentSoil.density;
+    // плотность — в природном залегании, поэтому масса считается от объёма выемки, а не от разрыхлённого
+    const totalMassTons = geometricVolumeM3 * currentSoil.density;
 
     // Machinery required
-    const truckTripsCount = Math.ceil(totalMassTons / truckCapacityTons);
+    // рейс ограничен и грузоподъёмностью, и объёмом кузова (15 т — 10 м³, 25 т — 20 м³)
+    const truckBodyM3 = Number(truckCapacityTons) >= 25 ? 20 : 10;
+    const truckTripsCount = Math.ceil(Math.max(totalMassTons / truckCapacityTons, transportVolumeM3 / truckBodyM3));
     const excavatorBucketM3 = 1.2; // 1.2 m3 bucket
     const excavatorCyclesPerHour = 45; // ~54 m3/hour
     const excavatorHoursTotal = Math.ceil(geometricVolumeM3 / (excavatorBucketM3 * excavatorCyclesPerHour * 0.85));
@@ -86,6 +96,11 @@ export default function EarthworkVolumesPage({ onBack, hideHeader = false }) {
 
   // Заявка на земляные работы. Онлайн-оплата не подключена — без аванса через платформу.
   const handleCreateEarthworkOrder = async () => {
+    if (!isValid) {
+      setToastMessage('Укажите длину, ширину и глубину больше нуля.');
+      setTimeout(() => setToastMessage(null), 4000);
+      return;
+    }
     const title = `[🚜 ЗЕМЛЯНЫЕ РАБОТЫ] Разработка котлована ${calculations.geometricVolumeM3} м³ (${currentSoil.name})`;
     const cost = calculations.totalEstimatedCost;
     // Имя и телефон — из профиля вошедшего (подставляет createPlatformOrder). Раньше в заявку
@@ -181,8 +196,8 @@ export default function EarthworkVolumesPage({ onBack, hideHeader = false }) {
               <input 
                 type="number" 
                 aria-label="Длина по дну, м"
-                value={length} 
-                onChange={e => setLength(Math.max(1, Number(e.target.value)))}
+                value={lengthRaw} 
+                onChange={e => setLength(e.target.value)}
                 style={{ width: '100%', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', padding: '0.65rem 0.8rem', color: '#fff', fontWeight: 700 }}
               />
             </div>
@@ -193,8 +208,8 @@ export default function EarthworkVolumesPage({ onBack, hideHeader = false }) {
               <input 
                 type="number" 
                 aria-label="Ширина по дну, м"
-                value={width} 
-                onChange={e => setWidth(Math.max(1, Number(e.target.value)))}
+                value={widthRaw} 
+                onChange={e => setWidth(e.target.value)}
                 style={{ width: '100%', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', padding: '0.65rem 0.8rem', color: '#fff', fontWeight: 700 }}
               />
             </div>
@@ -209,8 +224,8 @@ export default function EarthworkVolumesPage({ onBack, hideHeader = false }) {
                 type="number" 
                 step="0.1"
                 aria-label="Глубина котлована, м"
-                value={depth} 
-                onChange={e => setDepth(Math.max(0.5, Number(e.target.value)))}
+                value={depthRaw} 
+                onChange={e => setDepth(e.target.value)}
                 style={{ width: '100%', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', padding: '0.65rem 0.8rem', color: '#fff', fontWeight: 700 }}
               />
             </div>
@@ -273,8 +288,8 @@ export default function EarthworkVolumesPage({ onBack, hideHeader = false }) {
               <input 
                 type="number" 
                 aria-label="Плечо вывоза, км"
-                value={distanceKm} 
-                onChange={e => setDistanceKm(Math.max(1, Number(e.target.value)))}
+                value={distanceRaw} 
+                onChange={e => setDistanceKm(e.target.value)}
                 style={{ width: '100%', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', padding: '0.65rem 0.8rem', color: '#fff', fontWeight: 700 }}
               />
             </div>
@@ -309,11 +324,11 @@ export default function EarthworkVolumesPage({ onBack, hideHeader = false }) {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', marginBottom: '1.2rem' }}>
               <div style={{ background: 'rgba(255,255,255,0.03)', padding: '0.8rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
                 <small style={{ color: '#a39cc2', fontSize: '0.74rem', display: 'block' }}>Геометрический объём:</small>
-                <strong style={{ fontSize: '1.2rem', color: '#b9a4ff' }}>{calculations.geometricVolumeM3.toLocaleString()} м³</strong>
+                <strong style={{ fontSize: '1.2rem', color: '#b9a4ff' }}>{calculations.geometricVolumeM3.toLocaleString('ru-RU')} м³</strong>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.03)', padding: '0.8rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
                 <small style={{ color: '#a39cc2', fontSize: '0.74rem', display: 'block' }}>Транспортный объём (Кр):</small>
-                <strong style={{ fontSize: '1.2rem', color: '#f59e0b' }}>{calculations.transportVolumeM3.toLocaleString()} м³</strong>
+                <strong style={{ fontSize: '1.2rem', color: '#f59e0b' }}>{calculations.transportVolumeM3.toLocaleString('ru-RU')} м³</strong>
               </div>
             </div>
 
@@ -336,19 +351,19 @@ export default function EarthworkVolumesPage({ onBack, hideHeader = false }) {
             <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#cbc5e3' }}>
                 <span>⛏️ Выемка грунта экскаватором:</span>
-                <strong>{calculations.excavationCost.toLocaleString()} ₸</strong>
+                <strong>{calculations.excavationCost.toLocaleString('ru-RU')} ₸</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#cbc5e3' }}>
                 <span>🚚 Вывоз самосвалами ({distanceKm} км):</span>
-                <strong>{calculations.transportCost.toLocaleString()} ₸</strong>
+                <strong>{calculations.transportCost.toLocaleString('ru-RU')} ₸</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#cbc5e3' }}>
                 <span>♻️ Утилизация на полигоне ТБО:</span>
-                <strong>{calculations.disposalCost.toLocaleString()} ₸</strong>
+                <strong>{calculations.disposalCost.toLocaleString('ru-RU')} ₸</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', paddingTop: '0.8rem', borderTop: '1px solid rgba(246, 196, 83, 0.3)' }}>
                 <span style={{ fontSize: '1rem', fontWeight: 800, color: '#fff' }}>Итого сметная стоимость:</span>
-                <strong style={{ fontSize: '1.5rem', color: '#f2b84b' }}>{calculations.totalEstimatedCost.toLocaleString()} ₸</strong>
+                <strong style={{ fontSize: '1.5rem', color: '#f2b84b' }}>{calculations.totalEstimatedCost.toLocaleString('ru-RU')} ₸</strong>
               </div>
             </div>
 

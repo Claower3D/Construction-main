@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { getActiveCityName } from '../utils/cityUrl';
 import { createPlatformOrder } from '../services/orderSyncService';
 import { jsonAuthHeaders, authHeaders, getStoredCurrentUser } from '../services/platformUtils';
 import { fetchNormBook, saveNormBook, canSeeNormBook } from './smeta/normBook';
@@ -99,7 +100,7 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
     try {
       const saved = localStorage.getItem('qazgost_estimate_city');
       if (saved) return saved;
-      return LEGACY_REGION_IDS[localStorage.getItem('qazgost_estimate_region')] || 'Алматы';
+      return LEGACY_REGION_IDS[localStorage.getItem('qazgost_estimate_region')] || getActiveCityName();
     } catch { return 'Алматы'; }
   });
   const [isDraggingOver, setIsDraggingOver] = useState(false);

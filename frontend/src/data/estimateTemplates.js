@@ -863,7 +863,7 @@ function _fallbackEstimate(title, area, scenario, regionCoeff) {
     worksPercent: 57, materialsPercent: 43,
     timelineDays: Math.max(3, Math.round(area / 8)),
     groups: {},
-    aiInsights: [`Расчёт по базовой ставке ${baseRate.toLocaleString()} тг/м²`],
+    aiInsights: [`Расчёт по базовой ставке ${baseRate.toLocaleString('ru-RU')} тг/м²`],
     scenarioLabel: 'Стандарт',
     itemCount: 2,
     marketplaceMaterials: [],

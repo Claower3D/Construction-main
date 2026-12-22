@@ -17,8 +17,16 @@ const FeaturePageModule = lazy(() => import('./FeaturePageModule'));
 const CrmPage = lazy(() => import('./CrmPage'));
 const BuildingConstructionPage = lazy(() => import('./BuildingConstructionPage'));
 
+// Карточка «Застройщика» → вкладка страницы строительства
+const BUILDER_TABS = {
+  'b-schedule': 'schedule', 'b-objects': 'objects', 'b-create': 'create', 'b-wbs': 'works_calc', 'b-audit': 'ai_audit',
+  'b-lots': 'lots', 'b-docs': 'docs', 'b-contractors': 'contractors',
+};
+
 function moduleFor(id) {
   if (id.endsWith('-scan')) return null; // сканер трещин — обычная страница инструмента, в том числе у инженера
+  if (id === 'ing-ai') return null; // просчёт — настоящая смета, та же страница, что у исполнителя
+  if (id === 'mgr-reports') return null; // отчёты по продажам — своя страница, а не календарь CRM
   if (id === 'ing-plan') return null; // «План → 3D» — тоже отдельная страница, а не вкладка кабинета инженера
   if (id.startsWith('b-')) return 'builder';
   if (id.startsWith('adm-')) return 'admin_panel';
@@ -409,13 +417,13 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                     selectedItemId === 'ing-requests' ? 'requests' :
                     (selectedItemId === 'ing-objects' || selectedItemId === 'e-works') ? 'objects' :
                     (selectedItemId === 'ing-calendar' || selectedItemId === 'c-calendar' || selectedItemId === 'e-calendar') ? 'calendar' :
-                    selectedItemId === 'ing-ai' ? 'ai-calc' :
                     selectedItemId === 'ing-expenses' ? 'expenses' :
                     'calendar'
                   }
                   onBackToHome={handleBackToCardMenu}
                   viewRole={selectedRole}
                   currentUser={currentUser}
+                  onOpenTool={(id) => { const card = Object.values(ROLE_CARDS).flat().find((x) => x.id === id); if (card) navigate(selectedRole, card); }}
                 />
               )}
 
@@ -433,7 +441,7 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
 
               {embeddedModule === 'builder' && (
                 <div style={{ height: '100%', width: '100%', minHeight: '80vh', position: 'relative' }}>
-                  <BuildingConstructionPage onBack={handleBackToCardMenu} hideHeader={false} readOnly={isObserver} />
+                  <BuildingConstructionPage onBack={handleBackToCardMenu} hideHeader={false} readOnly={isObserver} initialTab={BUILDER_TABS[selectedItemId]} />
                 </div>
               )}
 
@@ -484,7 +492,7 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
                     ? <><span className="qg-cockpit-name">{currentUser.name.split(' ')[0]}</span>, что делаем сегодня?</>
                     : 'Ваш кабинет'}
                 </h1>
-                <p>Выберите роль и инструмент. Фото объекта превращается в смету, акт о дефектах или заказ для бригады.</p>
+                <p>{canSwitchRoles ? 'Выберите роль и инструмент. Фото объекта превращается в смету, акт о дефектах или заказ для бригады.' : 'Выберите инструмент. Фото объекта превращается в смету, акт о дефектах или заказ для бригады.'}</p>
               </div>
 
               <p className="qg-cockpit-hint">Выберите модуль на панели слева</p>

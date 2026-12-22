@@ -231,3 +231,9 @@
 @media (max-width: 720px) { .mk-hero--crews { flex-wrap: wrap; } }
 .mk-page .mmp-stat-pill strong { color: #f6c25c !important; text-shadow: 0 0 18px rgba(242, 184, 75, 0.35); }
 .mk-page .mmp-stat-pill { border-color: rgba(242, 184, 75, 0.35) !important; background: rgba(14, 10, 32, 0.72) !important; }
+
+/* Каталог подрядчиков: заголовок сразу после кнопки «назад», поле поиска со скруглением */
+.mk-hero.cc-header-bar { justify-content: flex-start; align-items: center; }
+.mk-hero.cc-header-bar .cc-header-title-wrap { flex: 1 1 320px; }
+.mk-hero .cc-btn-add-contractor { background: rgba(14, 12, 30, .72); border-color: rgba(255, 255, 255, .35); }
+.mk-page .cc-search-box { border-radius: 12px !important; }

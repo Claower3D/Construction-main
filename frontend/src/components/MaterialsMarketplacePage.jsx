@@ -69,6 +69,15 @@ export function cartUnitPrice(item) {
   return item.wholesalePrice > 0 && item.wholesaleFrom > 0 && item.count >= item.wholesaleFrom ? item.wholesalePrice : item.price;
 }
 
+// Вес единицы, если поставщик его не указал: кубометр и тонна не могут весить 10 кг, от веса зависит машина для доставки
+function unitWeightKg(item) {
+  if (item.weightKg) return item.weightKg;
+  const u = String(item.unit || '').toLowerCase().trim();
+  if (/^(м³|м3|куб)/.test(u)) return 1500;
+  if (/^(т|тн|тонн)/.test(u)) return 1000;
+  return 10;
+}
+
 export default function MaterialsMarketplacePage({ onBack, hideHeader = false }) {
   const { currency, setCurrency, fmt: fmtPrice } = useMarketplaceCurrency();
   const fmtKzt = fmtPrice;
@@ -548,7 +557,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
   }, [selectedCartItems]);
 
   const cartWeightKg = useMemo(() => {
-    return selectedCartItems.reduce((acc, item) => acc + ((item.weightKg || 10) * item.count), 0);
+    return selectedCartItems.reduce((acc, item) => acc + (unitWeightKg(item) * item.count), 0);
   }, [selectedCartItems]);
 
   const recommendedVehicle = useMemo(() => {
@@ -821,7 +830,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
       title: `Поставка стройматериалов (${selectedCartItems.length} наим., ${(cartWeightKg / 1000).toFixed(1)} т)`,
       category: 'Стройматериалы',
       amount: totalCost,
-      budget: `${totalCost.toLocaleString()} ₸`,
+      budget: `${totalCost.toLocaleString('ru-RU')} ₸`,
       clientName: checkoutName || 'Заказчик',
       clientPhone: checkoutPhone || '+7 (707) 123-45-67',
       city: selectedCity === 'all' ? 'Алматы' : selectedCity,
@@ -1519,7 +1528,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
               setReviewText('');
               setReviewRating(5);
               setReviewsTick((t) => t + 1);
-              showToast('★ Спасибо! Ваш отзыв опубликован');
+              showToast('★ Отзыв сохранён. Пока он виден только на этом устройстве');
             };
 
             return (
@@ -2122,7 +2131,7 @@ export default function MaterialsMarketplacePage({ onBack, hideHeader = false })
                           <div className="mmp-cart-page-unit">
                             {fmtPrice(unitPrice)} / {item.unit}
                             {unitPrice < item.price && <span className="mmp-cart-wholesale-tag">Оптовая цена</span>}
-                            <span> · {((item.weightKg || 10) * item.count).toLocaleString('ru-RU')} кг</span>
+                            <span> · {(unitWeightKg(item) * item.count).toLocaleString('ru-RU')} кг</span>
                           </div>
                         </div>
 

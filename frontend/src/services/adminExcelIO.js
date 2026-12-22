@@ -56,7 +56,7 @@ function exportPricesToExcelImpl(items, filename = 'qazgost_prices_catalog.xlsx'
     { 'Показатель': 'Минимальная цена (₸)', 'Значение': minPrice },
     { 'Показатель': 'Максимальная цена (₸)', 'Значение': maxPrice },
     { 'Показатель': 'Средняя базовая цена (₸)', 'Значение': avgPrice },
-    { 'Показатель': 'Дата и время выгрузки', 'Значение': new Date().toLocaleString() }
+    { 'Показатель': 'Дата и время выгрузки', 'Значение': new Date().toLocaleString('ru-RU') }
   ];
 
   // 3. Create Workbook
@@ -223,7 +223,7 @@ function exportActsToExcelImpl(actsList, filename = 'qazgost_acts_registry_ks2_k
     'БИН/ИИН Заказчика': act.customerBin || '—',
     'Генподрядчик': act.contractor || '',
     'БИН Подрядчика': act.contractorBin || '—',
-    'Дата составления': act.date || new Date().toLocaleDateString(),
+    'Дата составления': act.date || new Date().toLocaleDateString('ru-RU'),
     'Период выполнения': act.period || 'Текущий месяц',
     'Сумма без НДС (₸)': Number(act.amountNet || Math.round((act.amount || 0) / 1.12)),
     'НДС 12% (₸)': Number(act.vat || Math.round((act.amount || 0) - (act.amount || 0) / 1.12)),
@@ -295,7 +295,7 @@ function exportActsToExcelImpl(actsList, filename = 'qazgost_acts_registry_ks2_k
     { 'Показатель': 'Сумма налога на добавленную стоимость НДС 12% (₸)', 'Значение': totalVat },
     { 'Показатель': 'ИТОГО выполнено по актам с НДС (₸)', 'Значение': totalSum },
     { 'Показатель': 'Сформировано в системе', 'Значение': 'QAZGOST AI Enterprise Cloud' },
-    { 'Показатель': 'Дата и время выгрузки', 'Значение': new Date().toLocaleString() }
+    { 'Показатель': 'Дата и время выгрузки', 'Значение': new Date().toLocaleString('ru-RU') }
   ];
   const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
   wsSummary['!cols'] = [{ wch: 48 }, { wch: 32 }];
@@ -322,7 +322,7 @@ function exportInvoicesToExcelImpl(invoicesList, filename = 'qazgost_invoices_an
   const invoiceRows = invoicesList.map((inv) => ({
     '№ Счета': inv.id || inv.code || '',
     'Тип документа': inv.type || 'Счет на оплату',
-    'Дата выставления': inv.date || new Date().toLocaleDateString(),
+    'Дата выставления': inv.date || new Date().toLocaleDateString('ru-RU'),
     'Срок оплаты (Дедлайн)': inv.dueDate || 'В течение 3 банковских дней',
     'Назначение платежа': inv.purpose || 'Оплата строительно-монтажных работ',
     'Объект': inv.objectName || inv.object || 'Объект заказчика',
@@ -372,7 +372,7 @@ function exportInvoicesToExcelImpl(invoicesList, filename = 'qazgost_invoices_an
     { 'Финансовый показатель': 'Ожидает оплаты / В обработке (₸)', 'Значение': totalPending },
     { 'Финансовый показатель': 'Расчетный НДС 12% (₸)', 'Значение': Math.round(totalInvoiced - totalInvoiced / 1.12) },
     { 'Финансовый показатель': 'Платформа эмиссии', 'Значение': 'QAZGOST AI Finance Gateway' },
-    { 'Финансовый показатель': 'Дата генерации выгрузки', 'Значение': new Date().toLocaleString() }
+    { 'Финансовый показатель': 'Дата генерации выгрузки', 'Значение': new Date().toLocaleString('ru-RU') }
   ];
   const wsFin = XLSX.utils.json_to_sheet(finSummary);
   wsFin['!cols'] = [{ wch: 48 }, { wch: 32 }];
@@ -445,13 +445,13 @@ function exportSingleDocumentExcelImpl(doc) {
   // Header info table
   const headerInfo = [
     { 'Реквизит': 'Наименование документа', 'Значение': `${doc.type || (isAct ? 'Акт выполненных работ КС-2' : 'Счет на оплату')} № ${doc.id || doc.code}` },
-    { 'Реквизит': 'Дата документа', 'Значение': doc.date || new Date().toLocaleDateString() },
+    { 'Реквизит': 'Дата документа', 'Значение': doc.date || new Date().toLocaleDateString('ru-RU') },
     { 'Реквизит': 'Объект строительства', 'Значение': doc.objectName || doc.object || 'ЖК Пример Палас' },
     { 'Реквизит': 'Заказчик', 'Значение': doc.customer || doc.payer || 'ТОО «Пример Застройщик»' },
     { 'Реквизит': 'Подрядчик / Исполнитель', 'Значение': doc.contractor || doc.receiver || 'ТОО «QAZGOST AI»' },
-    { 'Реквизит': 'Сумма без НДС', 'Значение': `${(doc.amountNet || Math.round((doc.amount || 0) / 1.12)).toLocaleString()} ₸` },
-    { 'Реквизит': 'НДС 12%', 'Значение': `${(doc.vat || Math.round((doc.amount || 0) - (doc.amount || 0) / 1.12)).toLocaleString()} ₸` },
-    { 'Реквизит': 'ВСЕГО К ОПЛАТЕ С НДС', 'Значение': `${(doc.amount || 0).toLocaleString()} ₸` },
+    { 'Реквизит': 'Сумма без НДС', 'Значение': `${(doc.amountNet || Math.round((doc.amount || 0) / 1.12)).toLocaleString('ru-RU')} ₸` },
+    { 'Реквизит': 'НДС 12%', 'Значение': `${(doc.vat || Math.round((doc.amount || 0) - (doc.amount || 0) / 1.12)).toLocaleString('ru-RU')} ₸` },
+    { 'Реквизит': 'ВСЕГО К ОПЛАТЕ С НДС', 'Значение': `${(doc.amount || 0).toLocaleString('ru-RU')} ₸` },
     { 'Реквизит': 'Статус', 'Значение': doc.status || 'Подписан ЭЦП / Оплачен' }
   ];
 

@@ -69,6 +69,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
 
   // ── Видимость: заказчик видит только свои заказы; исполнитель — свои и ожидающие исполнителя; персонал — все ──
   const actualRole = currentUser?.role || 'guest';
+  const canViewAs = actualRole === 'admin'; // смотреть чужими глазами может только администратор
   const myKeys = useMemo(() => new Set(
     [currentUser?.email, currentUser?.login, currentUser?.name, currentUser?.id].filter(Boolean).map(String)
   ), [currentUser]);
@@ -102,6 +103,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
     const canSee = canSeeRef.current;
     try {
       // 1. Заказы с Go Backend (только с настоящим JWT; без него сервер ответит 401)
+      if (!authHeaders().Authorization) return; // гость: заказов на сервере нет
       const ordersRes = await fetch('/api/v1/orders', { headers: authHeaders() });
       if (ordersRes.ok) {
         const serverOrders = await ordersRes.json().catch(() => null);
@@ -325,7 +327,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
         status: 'in_progress',
         acceptedBy: currentUser?.name || 'Исполнитель',
         acceptedByEmail: currentUser?.email || '',
-        acceptedAt: new Date().toLocaleString()
+        acceptedAt: new Date().toLocaleString('ru-RU')
       };
     }));
 
@@ -442,7 +444,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
         ...ord,
         status: 'engineer_assigned',
         assignedEngineer: engineerName,
-        engineerVisitDate: new Date(Date.now() + 86400000).toLocaleString()
+        engineerVisitDate: new Date(Date.now() + 86400000).toLocaleString('ru-RU')
       };
     }));
     showToast(`📋 Инженер «${engineerName}» назначен! Ожидает выезд на объект.`);
@@ -537,7 +539,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
           return {
             ...ord,
             status: 'completed',
-            completedAt: new Date().toLocaleString()
+            completedAt: new Date().toLocaleString('ru-RU')
           };
         }));
         showToast(`🎉 Заказ ${orderId} завершён.`);
@@ -594,7 +596,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
             machinery: stg.machinery?.map(m => {
               if (m.id !== machineId) return m;
               const newAssigned = !m.assigned;
-              showToast(newAssigned ? `🚜 ${m.name} успешно забронирован на этап! (GPS Online)` : `Техника ${m.name} снята с этапа`);
+              showToast(newAssigned ? `🚜 ${m.name} отмечена на этап. Бронь у владельца оформляется в «Аренде техники»` : `Техника ${m.name} снята с этапа`);
               return { ...m, assigned: newAssigned };
             })
           };
@@ -663,7 +665,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
             </p>
           </div>
           <div className="uo-embed-tools">
-            <div className="uo-viewas" role="group" aria-label="Смотреть как">
+{canViewAs && <div className="uo-viewas" role="group" aria-label="Смотреть как">
               <span className="uo-viewas-label">Смотреть как</span>
               {VIEW_AS.map(r => (
                 <button
@@ -680,7 +682,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                   {r.label}
                 </button>
               ))}
-            </div>
+            </div>}
             <button type="button" className="uo-btn-create" onClick={() => setShowCreateModal(true)}>
               Создать заказ
             </button>
@@ -714,7 +716,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
             <div className="uo-avatar-box">👤</div>
             <div>
               <div className="uo-user-name">
-                {currentUser?.name || 'Пользователь системы'}
+                {currentUser?.name || 'Вы не вошли'}
               </div>
               <div className="uo-user-role">
                 Текущая роль: {
@@ -722,13 +724,15 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                   role === 'manager' ? 'Менеджер' :
                   role === 'engineer' ? 'Инженер' :
                   role === 'tester' ? 'Тестировщик' :
-                  role === 'executor' ? 'Исполнитель' : 'Компания'
+                  role === 'executor' ? 'Исполнитель' :
+                  role === 'admin' ? 'Админ' :
+                  role === 'analyst' ? 'Аналитик' : 'Компания'
                 }
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          {canViewAs && <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {[
               { key: 'manager', label: '👨‍💼 Менеджер' },
               { key: 'engineer', label: '👷 Инженер' },
@@ -757,7 +761,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                 {r.label}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
 
         {/* Total Summary KPI Container */}

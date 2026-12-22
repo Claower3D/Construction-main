@@ -56,7 +56,7 @@ export default function OrderFeedPage({ onOpenTool, children }) {
     const next = !applied[o.id];
     setApplied((p) => ({ ...p, [o.id]: next }));
     const n = pickedCount(o.id);
-    say(next ? `Отклик на «${o.title}» отправлен${n ? `, техники в отклике: ${n}` : ''}` : 'Отклик отозван');
+    say(next ? 'Это пример заказа: отклик виден только вам, заказчику он не отправлен.' : 'Отклик отозван');
   };
 
   return (

@@ -213,7 +213,7 @@ export function LandingSidePanels({ currentUser }) {
 
   const open = (card) => {
     let url;
-    if (roleId === 'analyst' && !isAdmin) url = '/analyst';
+    if (roleId === 'analyst' && !isAdmin) url = `/analyst${card ? `/${toolSlug(card.id)}` : ''}`;
     else {
       const base = ROUTABLE_ROLES.includes(roleId) ? roleId : (isAdmin ? 'admin' : (ROUTABLE_ROLES.includes(own) ? own : 'customer'));
       url = `/${base}${card ? `/${toolSlug(card.id)}` : ''}`;

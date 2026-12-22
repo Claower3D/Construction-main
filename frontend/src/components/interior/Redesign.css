@@ -130,3 +130,6 @@
 /* Комната заказчика в выбранном стиле (генерация по фото) */
 .rd .rd-mine { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--p3-line-2); display: grid; gap: 10px; }
 .rd .rd-mine .rd-concept a { display: block; }
+
+/* рядом с боковой панелью места мало — шаги в две колонки */
+@media (max-width: 1500px) { .rd .rd-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -249,7 +249,7 @@ export default function LiveDefectScanner() {
         <p className="ls-model" data-state={model.state}>
           {model.state === 'ready' && <><Check size={15} strokeWidth={3} aria-hidden="true" />Распознавание готово, работает на устройстве</>}
           {model.state === 'loading' && (model.progress >= 0.999 ? 'Запускаю распознавание…' : `Загружаю распознавание: ${Math.round(model.progress * 100)}% из 10 МБ`)}
-          {model.state === 'error' && `Распознавание не загрузилось: ${model.error}`}
+          {model.state === 'error' && 'Распознавание не загрузилось. Проверьте интернет и обновите страницу.'}
         </p>
       </header>
 

@@ -49,7 +49,7 @@ export default function FeatureModuleModal({ moduleId, itemData, onClose, onOpen
     if (val && val > 0) {
       setBalance(balance + val);
       setTopupAmount('');
-      alert(`🎉 Баланс успешно пополнен на ${val.toLocaleString()} ₸!`);
+      alert(`🎉 Баланс успешно пополнен на ${val.toLocaleString('ru-RU')} ₸!`);
     }
   };
 

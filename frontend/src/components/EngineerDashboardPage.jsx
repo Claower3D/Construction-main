@@ -8,11 +8,12 @@ import TaskCalendar from './calendar/TaskCalendar';
 import CrmPage from './CrmPage';
 import { jsonAuthHeaders, getAuthToken, reportSyncError, responseError, parseMoney } from '../services/platformUtils';
 import { upsertCrmEvent } from '../services/orderSyncService';
+import { EngineerExpenses, EngineerMeasures, EngineerMedia } from './EngineerJournal';
 
 // Вкладки, наполненные образцами (локальное состояние, сервер не участвует)
-const DEMO_TABS = new Set(['overview', 'requests', 'objects', 'media', 'measures', 'estimates', 'teams', 'materials', 'reports', 'expenses', 'notifications']);
+const DEMO_TABS = new Set(['overview', 'requests', 'objects', 'estimates', 'teams', 'materials', 'reports', 'notifications']);
 
-export default function EngineerDashboardPage({ onBackToHome, initialTab = 'calendar', currentUser, viewRole = 'engineer', hideHeader = false, sidebarToggleNode }) {
+export default function EngineerDashboardPage({ onBackToHome, initialTab = 'calendar', currentUser, viewRole = 'engineer', hideHeader = false, sidebarToggleNode, onOpenTool }) {
   const isExecutor = (currentUser?.role === 'executor') || (viewRole === 'executor');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState(initialTab || 'calendar'); // Dynamic tab state
@@ -83,7 +84,6 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
 
 
   const [objectsSearch, setObjectsSearch] = useState('');
-  const [isAiRunning, setIsAiRunning] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
 
   const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
@@ -221,12 +221,6 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
     { id: 'MAT-05', name: 'Утеплитель Технониколь 100мм', unit: 'м²', qty: 480, price: 4200, status: 'В наличии' }
   ]);
 
-  const [measuresList, setMeasuresList] = useState([
-    { id: 'MES-01', objectName: 'ЖК "Алатау 2"', parameter: 'Площадь монолитных перекрытий', norm: '1250 м²', fact: '1248.5 м²', dev: '-1.5 м²', status: 'В допуске' },
-    { id: 'MES-02', objectName: 'ЖК "Алатау 2"', parameter: 'Высота армопояса 3-го этажа', norm: '300 мм', fact: '302 мм', dev: '+2 мм', status: 'В допуске' },
-    { id: 'MES-03', objectName: 'БЦ "Нурлы Тау"', parameter: 'Толщина штукатурного слоя', norm: '20 мм', fact: '21.5 мм', dev: '+1.5 мм', status: 'В допуске' },
-    { id: 'MES-04', objectName: 'Коттеджный поселок', parameter: 'Глубина выемки котлована', norm: '3.50 м', fact: '3.52 м', dev: '+2 см', status: 'В допуске' }
-  ]);
 
   const [estimatesList, setEstimatesList] = useState([
     { id: 'EST-01', name: 'Устройство фундамента Ленточного М300', unit: 'м³', qty: 45, price: 32000, total: 1440000 },
@@ -235,11 +229,6 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
     { id: 'EST-04', name: 'Устройство мягкой кровли 2 слоя', unit: 'м²', qty: 320, price: 5800, total: 1856000 }
   ]);
 
-  const [expensesList, setExpensesList] = useState([
-    { id: 'EXP-01', category: 'Закуп материалов', name: 'Арматура 12мм и цемент М500', amount: 5600000, date: '05 Авг 2026', status: 'Оплачено' },
-    { id: 'EXP-02', category: 'Аренда техники', name: 'Экскаватор JCB 3CX (5 смен)', amount: 475000, date: '04 Авг 2026', status: 'Оплачено' },
-    { id: 'EXP-03', category: 'Оплата бригад', name: 'Аванс бригаде Александра', amount: 600000, date: '02 Авг 2026', status: 'Оплачено' }
-  ]);
 
   const [notificationsList, setNotificationsList] = useState(() => {
     // Без выдуманных уведомлений по умолчанию («Новая заявка от ИП Сатов», «Акт КС-2 подписан»…):
@@ -290,18 +279,6 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
     };
   }, []);
 
-  // AI Pipeline Steps
-  const aiSteps = [
-    { icon: '📁', name: 'Проверка фото', desc: isAiRunning ? 'Загрузка снимков объекта...' : 'Ожидание...' },
-    { icon: '🔍', name: 'Распознавание объекта', desc: isAiRunning ? 'Детекция конструкций и материалов...' : 'Ожидание...' },
-    { icon: '📐', name: 'Определение объёмов', desc: isAiRunning ? 'Расчёт кубатуры и площадей...' : 'Ожидание...' },
-    { icon: '📊', name: 'Первый расчёт', desc: isAiRunning ? 'Сопоставление с ЭСН РК...' : 'Ожидание...' },
-    { icon: '🔄', name: 'Самопроверка', desc: isAiRunning ? 'Анализ возможных ошибок...' : 'Ожидание...' },
-    { icon: '📦', name: 'Проверка материалов', desc: isAiRunning ? 'Оценка накладных расходов...' : 'Ожидание...' },
-    { icon: '⚠️', name: 'Проверка рисков', desc: isAiRunning ? 'Оценка климатических коэффициентов...' : 'Ожидание...' },
-    { icon: '✅', name: 'Финальный расчёт', desc: isAiRunning ? 'Формирование итоговой сметы...' : 'Ожидание...' },
-    { icon: '👷', name: 'Инженерная проверка', desc: isAiRunning ? 'Верификация инженером QazGost...' : 'Ожидание...' },
-  ];
 
 
   // Open Create Modal
@@ -897,7 +874,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
     window.dispatchEvent(new Event('engineer_requests_updated'));
     window.dispatchEvent(new Event('notifications_updated'));
 
-    alert(`🚀 Объект "${title}" успешно передан в работу исполнителям (Мастер Владимир, Мастер Данил, Радион Манипулятор)!\nДедлайн: ${formattedDeadline}`);
+    alert(`Заявка «${title}» отмечена как переданная. Это пример: настоящим исполнителям ничего не отправлено. Рабочие заявки передаёт менеджер в CRM.`);
   };
 
   // Quick Change Status (1-click status cycle)
@@ -1032,10 +1009,6 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
     });
   };
 
-  const runAiPipeline = () => {
-    setIsAiRunning(true);
-    setTimeout(() => setIsAiRunning(false), 4000);
-  };
 
   const getTabName = (tab) => {
     switch (tab) {
@@ -1064,10 +1037,6 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
     objects: [
       { target: '.objects-grid-view, .objects-list-view', title: 'Управление объектами', content: 'Здесь отображаются все объекты технического надзора.', placement: 'top' },
       { target: '.btn-add-object', title: 'Добавить объект', content: 'Кнопка для заведения новой карточки объекта в базу.', placement: 'left' }
-    ],
-    'ai-calc': [
-      { target: '.ai-upload-area', title: 'Загрузка чертежей', content: 'Перетащите сюда файлы PDF или DWG для автоматического анализа.', placement: 'bottom' },
-      { target: '.btn-gen-ai', title: 'Генерация', content: 'ИИ распознает объемы и сформирует черновую смету за несколько секунд.', placement: 'left' }
     ],
     estimates: [
       { target: '.estimates-table-wrapper', title: 'Сметные расчеты', content: 'В этой таблице хранятся все просчитанные сметы. Вы можете экспортировать их в Excel или PDF.', placement: 'top' }
@@ -1373,11 +1342,6 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                 <span className="nav-item-text">Замеры</span>
               </button>
 
-              <button className={`nav-item-btn ${activeTab === 'ai-calc' ? 'active' : ''}`} onClick={() => setActiveTab('ai-calc')}>
-                <span className="nav-item-icon">🤖</span>
-                <span className="nav-item-text">AI-просчёт</span>
-              </button>
-
               <button className={`nav-item-btn ${activeTab === 'estimates' ? 'active' : ''}`} onClick={() => setActiveTab('estimates')}>
                 <span className="nav-item-icon">📄</span>
                 <span className="nav-item-text">Сметы</span>
@@ -1551,7 +1515,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                         <td style={{ padding: '12px 16px', fontWeight: 800 }}>{m.name}</td>
                         <td style={{ padding: '12px 16px', textAlign: 'center', color: '#cbc5e3' }}>{m.unit}</td>
                         <td style={{ padding: '12px 16px', textAlign: 'center', fontWeight: 800, color: '#a78bfa' }}>{m.qty}</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 800, color: '#f59e0b' }}>{m.price.toLocaleString()} ₸</td>
+                        <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 800, color: '#f59e0b' }}>{m.price.toLocaleString('ru-RU')} ₸</td>
                         <td style={{ padding: '12px 16px', textAlign: 'center' }}>
                           <span className={`evt-badge ${m.status === 'В наличии' ? 'completed' : 'in_review'}`}>
                             {m.status}
@@ -1616,65 +1580,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
           {/* ======================================================= */}
           {/* 4. EXPENSES TAB (💰 Расходы)                             */}
           {/* ======================================================= */}
-          {activeTab === 'expenses' && (
-            <div className="tab-view-container">
-              <div className="view-header-bar">
-                <h2 className="view-title">
-                  <span className="icon-title">💰</span> Учёт расходов
-                </h2>
-                <div className="header-actions-right">
-                  <button className="btn-glass-dark" onClick={() => alert('Экспорт расходов в CSV')}>
-                    📊 CSV
-                  </button>
-                  <button className="btn-primary-action" onClick={() => alert('Форма добавления расхода')}>
-                    + Добавить расход
-                  </button>
-                </div>
-              </div>
-
-              <div className="expenses-stats-row">
-                <div className="expense-stat-card">
-                  <h2>183 000 000 ₸</h2>
-                  <span>ПЛАН</span>
-                </div>
-                <div className="expense-stat-card">
-                  <h2>141 000 000 ₸</h2>
-                  <span>ФАКТ</span>
-                </div>
-                <div className="expense-stat-card">
-                  <h2>42 000 000 ₸</h2>
-                  <span>ПРИБЫЛЬ</span>
-                </div>
-              </div>
-
-              <div className="glass-panel-card" style={{ padding: 0, overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', fontSize: '0.88rem' }}>
-                  <thead>
-                    <tr style={{ background: '#171933', borderBottom: '1px solid rgba(255,255,255,0.08)', textTransform: 'uppercase', fontSize: '0.75rem', color: '#a39cc2' }}>
-                      <th style={{ padding: '12px 16px', textAlign: 'left' }}>Категория</th>
-                      <th style={{ padding: '12px 16px', textAlign: 'left' }}>Наименование</th>
-                      <th style={{ padding: '12px 16px', textAlign: 'center' }}>Дата</th>
-                      <th style={{ padding: '12px 16px', textAlign: 'right' }}>Сумма (₸)</th>
-                      <th style={{ padding: '12px 16px', textAlign: 'center' }}>Статус</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {expensesList.map((exp) => (
-                      <tr key={exp.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                        <td style={{ padding: '12px 16px', color: '#a78bfa', fontWeight: 800 }}>{exp.category}</td>
-                        <td style={{ padding: '12px 16px', fontWeight: 800 }}>{exp.name}</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center', color: '#cbc5e3' }}>{exp.date}</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 900, color: '#ef4444' }}>-{exp.amount.toLocaleString()} ₸</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                          <span className="evt-badge completed">● {exp.status}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          {activeTab === 'expenses' && <EngineerExpenses currentUser={currentUser} />}
 
           {/* ======================================================= */}
           {/* 5. NOTIFICATIONS TAB (🔔 Уведомления)                    */}
@@ -1724,98 +1630,11 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
           {/* ======================================================= */}
           {/* 6. AI-CALC TAB (🤖 AI-просчёт)                         */}
           {/* ======================================================= */}
-          {activeTab === 'ai-calc' && (
-            <div className="tab-view-container">
-              <div className="view-header-bar">
-                <h2 className="view-title">
-                  <span className="icon-title">🤖</span> AI-просчёт объекта
-                </h2>
-                <button className="btn-primary-action" onClick={runAiPipeline}>
-                  🚀 Запустить просчёт
-                </button>
-              </div>
-
-              <div className="glass-panel-card">
-                <h4 className="panel-sub-title">Статус AI-движков</h4>
-                <div className="ai-engines-row">
-                  <div className="engine-box engine-red">
-                    <span className="engine-status-icon">✕</span>
-                    <div>
-                      <strong>Gemini API</strong>
-                      <span className="engine-sub-desc">Ключ не настроен</span>
-                    </div>
-                  </div>
-                  <div className="engine-box engine-green">
-                    <span className="engine-status-icon">✓</span>
-                    <div>
-                      <strong>SmartEstimate</strong>
-                      <span className="engine-sub-desc">Локальный расчёт</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="glass-panel-card">
-                <h4 className="panel-sub-title">Процесс анализа данных</h4>
-                <div className="ai-steps-list">
-                  {aiSteps.map((step, idx) => (
-                    <div key={idx} className="ai-step-row">
-                      <div className="step-icon-bubble">{step.icon}</div>
-                      <div className="step-info">
-                        <h4 className="step-name">{step.name}</h4>
-                        <span className="step-status-text">{step.desc}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* ======================================================= */}
           {/* 7. MEASURES TAB (📐 Замеры)                            */}
           {/* ======================================================= */}
-          {activeTab === 'measures' && (
-            <div className="tab-view-container">
-              <div className="view-header-bar">
-                <h2 className="view-title">
-                  <span className="icon-title">📐</span> Технические замеры ({measuresList.length})
-                </h2>
-                <button className="btn-primary-action" onClick={() => alert('Ввод новых замеров')}>
-                  + Добавить замер
-                </button>
-              </div>
-
-              <div className="glass-panel-card" style={{ padding: 0, overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#fff', fontSize: '0.88rem' }}>
-                  <thead>
-                    <tr style={{ background: '#171933', borderBottom: '1px solid rgba(255,255,255,0.08)', textTransform: 'uppercase', fontSize: '0.75rem', color: '#a39cc2' }}>
-                      <th style={{ padding: '12px 16px', textAlign: 'left' }}>Объект</th>
-                      <th style={{ padding: '12px 16px', textAlign: 'left' }}>Параметр</th>
-                      <th style={{ padding: '12px 16px', textAlign: 'center' }}>Норма</th>
-                      <th style={{ padding: '12px 16px', textAlign: 'center' }}>Факт</th>
-                      <th style={{ padding: '12px 16px', textAlign: 'center' }}>Отклонение</th>
-                      <th style={{ padding: '12px 16px', textAlign: 'center' }}>Статус</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {measuresList.map((m) => (
-                      <tr key={m.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                        <td style={{ padding: '12px 16px', color: '#a78bfa', fontWeight: 800 }}>{m.objectName}</td>
-                        <td style={{ padding: '12px 16px', fontWeight: 800 }}>{m.parameter}</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center', color: '#cbc5e3' }}>{m.norm}</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center', fontWeight: 800, color: '#f59e0b' }}>{m.fact}</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center', fontWeight: 800, color: '#10b981' }}>{m.dev}</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                          <span className="evt-badge completed">● {m.status}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          {activeTab === 'measures' && <EngineerMeasures currentUser={currentUser} />}
 
           {/* ======================================================= */}
           {/* 8. ESTIMATES TAB (📄 Сметы)                            */}
@@ -1849,8 +1668,8 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                         <td style={{ padding: '12px 16px', fontWeight: 800 }}>{est.name}</td>
                         <td style={{ padding: '12px 16px', textAlign: 'center', color: '#cbc5e3' }}>{est.unit}</td>
                         <td style={{ padding: '12px 16px', textAlign: 'center', fontWeight: 800, color: '#a78bfa' }}>{est.qty}</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right', color: '#cbc5e3' }}>{est.price.toLocaleString()} ₸</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 900, color: '#f59e0b' }}>{est.total.toLocaleString()} ₸</td>
+                        <td style={{ padding: '12px 16px', textAlign: 'right', color: '#cbc5e3' }}>{est.price.toLocaleString('ru-RU')} ₸</td>
+                        <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 900, color: '#f59e0b' }}>{est.total.toLocaleString('ru-RU')} ₸</td>
                       </tr>
                     ))}
                   </tbody>
@@ -2051,7 +1870,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                     <h4 className="evt-title">{obj.client}</h4>
                     <p className="evt-location" style={{ margin: '4px 0 8px 0' }}>📍 {obj.address}</p>
                     <div className="evt-meta-row">
-                      <span>💰 Бюджет: <strong>{obj.budget.toLocaleString()} ₸</strong></span>
+                      <span>💰 Бюджет: <strong>{obj.budget.toLocaleString('ru-RU')} ₸</strong></span>
                       <span>📸 {obj.photosCount} фото</span>
                     </div>
                     <div style={{ background: 'rgba(255,255,255,0.06)', borderRadius: '6px', height: '6px', width: '100%', margin: '8px 0', overflow: 'hidden' }}>
@@ -2066,7 +1885,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                         <button className="btn-evt-edit" onClick={() => setActiveTab('measures')} title="Замеры">
                           📐
                         </button>
-                        <button className="btn-evt-action" onClick={() => setActiveTab('ai-calc')} title="AI-просчёт">
+                        <button className="btn-evt-action" onClick={() => onOpenTool?.('ing-ai')} title="AI-просчёт">
                           🤖
                         </button>
                       </div>
@@ -2080,43 +1899,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
           {/* ======================================================= */}
           {/* 13. MEDIA TAB (📸 Фото/Видео)                            */}
           {/* ======================================================= */}
-          {activeTab === 'media' && (
-            <div className="tab-view-container">
-              <div className="view-header-bar">
-                <h2 className="view-title"><span className="icon-title">📸</span> Фото / Видео фиксация объекта</h2>
-                <button className="btn-primary-action" onClick={() => alert('Загрузка фото с камеры / галереи')}>
-                  📷 Загрузить снимки
-                </button>
-              </div>
-
-              <div className="glass-panel-card">
-                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
-                  <button className="filter-chip active">До начала (6)</button>
-                  <button className="filter-chip">Замеры (4)</button>
-                  <button className="filter-chip">В процессе (12)</button>
-                  <button className="filter-chip">Скрытые работы (8)</button>
-                  <button className="filter-chip">После завершения (5)</button>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem' }}>
-                  {[1, 2, 3, 4, 5, 6].map((idx) => (
-                    <div key={idx} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '12px', padding: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                      <div style={{ height: '120px', background: '#171933', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem' }}>
-                        🖼️
-                      </div>
-                      <span style={{ fontSize: '0.78rem', color: '#cbc5e3', marginTop: '6px', display: 'block', textAlign: 'center', fontWeight: 800 }}>
-                        Снимок #{idx} — ЖК "Алатау"
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <button className="btn-primary-action" style={{ marginTop: '1.25rem', width: '100%' }} onClick={() => alert('Фотоотчет собран и отправлен клиенту!')}>
-                  📤 Отправить полный фотоотчёт клиенту
-                </button>
-              </div>
-            </div>
-          )}
+          {activeTab === 'media' && <EngineerMedia currentUser={currentUser} />}
         </main>
         </div>
       </div>
@@ -2323,7 +2106,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                   <div style={{ marginTop: '0.4rem', padding: '0.85rem', background: 'rgba(10, 12, 28, 0.7)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
                       <span style={{ color: '#a39cc2' }}>Итоговая смета:</span>
-                      <strong style={{ color: '#10b981' }}>{evtTotalSum.toLocaleString()} ₸</strong>
+                      <strong style={{ color: '#10b981' }}>{evtTotalSum.toLocaleString('ru-RU')} ₸</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
                       <span style={{ color: '#a39cc2' }}>Этапы работ:</span>
@@ -2368,7 +2151,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                               className={`modal-nav-tab ${modalTab === 'estimate' ? 'active' : ''}`}
                               onClick={() => setModalTab('estimate')}
                             >
-                              📊 2. Смета {evtTotalSum > 0 ? `(${evtTotalSum.toLocaleString()} ₸)` : ''}
+                              📊 2. Смета {evtTotalSum > 0 ? `(${evtTotalSum.toLocaleString('ru-RU')} ₸)` : ''}
                             </button>
                           )}
                           {!(editingEvent && editingEvent.isLead && evtStatus === 'В пути') && (
@@ -2829,7 +2612,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                       color: '#10b981',
                       textShadow: '0 0 10px rgba(16, 185, 129, 0.3)'
                     }}>
-                      {(evtTotalSum || evtEstimateItems.reduce((acc, i) => acc + (i.sum || 0), 0)).toLocaleString()} ₸
+                      {(evtTotalSum || evtEstimateItems.reduce((acc, i) => acc + (i.sum || 0), 0)).toLocaleString('ru-RU')} ₸
                     </div>
                   </div>
 
@@ -2955,7 +2738,7 @@ export default function EngineerDashboardPage({ onBackToHome, initialTab = 'cale
                                 />
                               </td>
                               <td className="sd-text-orange font-bold text-right" style={{ paddingRight: '6px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                {(item.sum || 0).toLocaleString()} ₸
+                                {(item.sum || 0).toLocaleString('ru-RU')} ₸
                               </td>
                               {viewRole !== 'customer' && (
                                 <td>

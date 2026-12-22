@@ -94,6 +94,7 @@ export const ROLES = [
 // Инструменты каждой роли (карточки кабинета)
 export const ROLE_CARDS = {
   builder: [
+    { id: 'b-schedule', tag: 'График', title: 'График работ', icon: '📅', iconImg: '/vip-icons/calendar.webp', desc: 'График выполнения строительно-монтажных работ и инспекций', btnText: '📅 График', btnGradient: 'linear-gradient(90deg, #f59e0b, #d97706)' },
     { id: 'b-objects', tag: 'Объекты', title: 'Мои строительные объекты', icon: '🏢', iconImg: '/vip-icons/building.webp', desc: 'Управление портфелем ЖК, БЦ и коттеджных городков с 3D BIM-моделями', btnText: '🏢 Мои объекты', btnGradient: 'linear-gradient(90deg, #6366f1, #8b5cf6)' },
     { id: 'b-create', tag: 'Старт СНиП', title: 'Создать объект (СНиП)', icon: '➕', iconImg: '/vip-icons/create.webp', desc: 'Выбор типа объекта, этажности и проверка допуска компаний ГАСК', btnText: '➕ Создать объект', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
     { id: 'b-wbs', tag: 'Сметы ЭСН', title: 'Выбор СМР & Оценка', icon: '📐', iconImg: '/vip-icons/ruler.webp', desc: 'WBS-калькулятор стоимости работ по сборникам ЭСН РК', btnText: '📐 Калькулятор СМР', btnGradient: 'linear-gradient(90deg, #b9a4ff, #7c3aed)' },
@@ -143,7 +144,7 @@ export const ROLE_CARDS = {
     { id: 'ing-scan', tag: 'Камера ИИ', title: 'Сканер трещин', icon: '📷', iconImg: '/vip-icons/camera.webp', desc: 'Осмотр с камерой: трещины в кадре, длина и ведомость материалов', btnText: '📷 Открыть сканер', btnGradient: 'linear-gradient(90deg, #ff5c8a, #f59e0b)' },
     { id: 'ing-plan', tag: '3D BIM', title: 'План → 3D', icon: '🧊', iconImg: '/role-icons/engineer.webp', desc: 'Чертёж этажа превращается в 3D-модель: объёмы стен и перекрытий, выгрузка чертежей, показ через камеру телефона', btnText: '🧊 Открыть', btnGradient: 'linear-gradient(90deg, #4fc3ff, #7c3aed)' },
     { id: 'ing-objects', tag: 'Объекты', title: 'Мои объекты', icon: '🏗️', iconImg: '/vip-icons/building.webp', desc: 'Реестр строящихся объектов под авторским и техническим контролем', btnText: '🏗️ Мои объекты', btnGradient: 'linear-gradient(90deg, #f59e0b, #10b981)' },
-    { id: 'ing-ai', tag: 'ИИ СНиП', title: 'AI-просчёт по СНиП', icon: '🤖', iconImg: '/vip-icons/inspect.webp', desc: 'Автоматический анализ ПСД на соответствие ГОСТ и СНиП РК', btnText: '🤖 Запустить AI', btnGradient: 'linear-gradient(90deg, #7c3aed, #7c3aed)' },
+    { id: 'ing-ai', tag: 'ИИ СНиП', title: 'AI-просчёт по СНиП', icon: '🤖', iconImg: '/vip-icons/inspect.webp', desc: 'Смета по технологическим картам и рыночным ценам с источниками', btnText: '🚀 Сметный расчёт', btnGradient: 'linear-gradient(90deg, #7c3aed, #7c3aed)' },
     { id: 'ing-calendar', tag: 'Инспекции', title: 'Календарь инспекций', icon: '📅', iconImg: '/vip-icons/calendar.webp', desc: 'План выездных инспекций и график подписания актов КС-2 / КС-3', btnText: '📅 План инспекций', btnGradient: 'linear-gradient(90deg, #10b981, #059669)' },
     { id: 'ing-expenses', tag: 'Финансы', title: 'Контроль расходов', icon: '💰', iconImg: '/admin-icons/prices.webp', desc: 'Анализ отклонений от утвержденной сметы и контроль перерасходов', btnText: '💰 Аудит смет', btnGradient: 'linear-gradient(90deg, #a78bfa, #10b981)' },
   ],
@@ -195,7 +196,7 @@ const SLUG_OVERRIDES = {
   'ing-plan': 'plan-3d',
 };
 // Роли, которые сразу открываются на своём основном инструменте
-export const DEFAULT_TOOL = { manager: 'mgr-crm', admin: 'adm-prices', company: 'comp-profile', builder: 'b-objects', analyst: 'an-home' };
+export const DEFAULT_TOOL = { manager: 'mgr-crm', admin: 'adm-prices', company: 'comp-profile', builder: 'b-schedule', analyst: 'an-home' };
 
 export function toolSlug(id) {
   if (SLUG_OVERRIDES[id]) return SLUG_OVERRIDES[id];

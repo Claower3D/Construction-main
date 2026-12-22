@@ -1,19 +1,40 @@
 import React, { useState, useMemo } from 'react';
 import './ProfileQuestionnaire.css';
+import { getStoredCurrentUser } from '../services/platformUtils';
+import { getActiveCityName, KZ_CITIES_DATA, resolveCityName } from '../utils/cityUrl';
+
+// Анкета хранится в браузере и вместе с остальными данными пользователя уходит на сервер (userDataSync)
+const PROFILE_KEY = 'qazgost_profile';
+const readProfile = () => { try { const v = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; } };
+
+async function shrinkAvatar(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const s = Math.min(img.naturalWidth, img.naturalHeight);
+    c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
+    return c.toDataURL('image/jpeg', 0.8);
+  } finally { URL.revokeObjectURL(url); }
+}
 
 export default function ProfileQuestionnaire({ onBack }) {
   // Form State
-  const [avatar, setAvatar] = useState(null);
-  const [fio, setFio] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [city, setCity] = useState('');
-  const [address, setAddress] = useState('');
-  const [clientType, setClientType] = useState('individual'); // 'individual' | 'legal'
-  const [companyName, setCompanyName] = useState('');
-  const [companyBin, setCompanyBin] = useState('');
-  const [selectedProjects, setSelectedProjects] = useState([]);
-  const [projectDescription, setProjectDescription] = useState('');
+  const [saved] = useState(() => {
+    const u = getStoredCurrentUser() || {};
+    return readProfile() || { fio: u.name || '', phone: u.phone || '', email: u.email || '', city: u.city || getActiveCityName() };
+  });
+  const [avatar, setAvatar] = useState(saved.avatar || null);
+  const [fio, setFio] = useState(saved.fio || '');
+  const [phone, setPhone] = useState(saved.phone || '');
+  const [email, setEmail] = useState(saved.email || '');
+  const [city, setCity] = useState(resolveCityName(saved.city) || '');
+  const [address, setAddress] = useState(saved.address || '');
+  const [clientType, setClientType] = useState(saved.clientType || 'individual'); // 'individual' | 'legal'
+  const [companyName, setCompanyName] = useState(saved.companyName || '');
+  const [companyBin, setCompanyBin] = useState(saved.companyBin || '');
+  const [selectedProjects, setSelectedProjects] = useState(Array.isArray(saved.selectedProjects) ? saved.selectedProjects : []);
+  const [projectDescription, setProjectDescription] = useState(saved.projectDescription || '');
   
   // UI Interactive States
   const [showVipModal, setShowVipModal] = useState(false);
@@ -60,12 +81,13 @@ export default function ProfileQuestionnaire({ onBack }) {
     );
   };
 
-  const handleAvatarChange = (e) => {
+  const handleAvatarChange = async (e) => {
     const file = e.target.files && e.target.files[0];
     if (file) {
-      const url = URL.createObjectURL(file);
-      setAvatar(url);
-      showToast('📸 Фото профиля успешно загружено!');
+      try {
+        setAvatar(await shrinkAvatar(file));
+        showToast('Фото добавлено. Нажмите «Сохранить анкету».');
+      } catch { showToast('Файл не открылся как фото. Подойдут JPG и PNG.'); }
     }
   };
 
@@ -87,12 +109,18 @@ export default function ProfileQuestionnaire({ onBack }) {
       setCompanyBin('');
       setSelectedProjects([]);
       setProjectDescription('');
+      try { localStorage.removeItem(PROFILE_KEY); } catch { /* приватный режим */ }
       showToast('🗑️ Анкета очищена');
     }
   };
 
   const handleSave = () => {
-    showToast(`✅ Анкета сохранена! Профиль заполнен на ${progressPercent}%`);
+    const missing = [!fio.trim() && 'ФИО', phone.replace(/\D/g, '').length < 10 && 'телефон', !city && 'город'].filter(Boolean);
+    if (missing.length) { showToast(`Анкета не сохранена. Заполните: ${missing.join(', ')}.`); return; }
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({ avatar, fio: fio.trim(), phone, email, city, address, clientType, companyName, companyBin, selectedProjects, projectDescription }));
+      showToast(`✅ Анкета сохранена! Профиль заполнен на ${progressPercent}%`);
+    } catch { showToast('Анкета не сохранилась: в браузере нет места.'); }
   };
 
   const scrollToSection = (id) => {
@@ -228,12 +256,7 @@ export default function ProfileQuestionnaire({ onBack }) {
                 <span className="pq-input-icon" aria-hidden="true">📍</span>
                 <select id="pq-city" value={city} onChange={(e) => setCity(e.target.value)}>
                   <option value="" disabled>Выберите город</option>
-                  <option value="almaty">Алматы</option>
-                  <option value="astana">Астана</option>
-                  <option value="shymkent">Шымкент</option>
-                  <option value="karaganda">Караганда</option>
-                  <option value="aktobe">Актобе</option>
-                  <option value="atyrau">Атырау</option>
+                  {KZ_CITIES_DATA.map((c) => <option key={c.slug} value={c.name}>{c.name}</option>)}
                 </select>
               </div>
             </div>
@@ -438,15 +461,10 @@ export default function ProfileQuestionnaire({ onBack }) {
               <div className="pq-vip-feat-item">✔ Личный менеджер 24/7</div>
               <div className="pq-vip-feat-item">✔ Экспорт смет в Excel и 1С</div>
             </div>
-            <button 
-              className="pq-btn-vip-action"
-              onClick={() => {
-                setShowVipModal(false);
-                showToast('🎉 Подписка VIP успешно активирована!');
-              }}
-            >
-              🚀 Активировать VIP за 4 990 ₸ / мес
-            </button>
+            <p>Оплата на сайте ещё не подключена, поэтому VIP включает менеджер.</p>
+            <a className="pq-btn-vip-action" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }} href={`https://wa.me/77716983869?text=${encodeURIComponent('Здравствуйте! Хочу подключить VIP-доступ в QazGost.')}`} target="_blank" rel="noopener noreferrer">
+              Написать менеджеру в WhatsApp
+            </a>
           </div>
         </div>
       )}
