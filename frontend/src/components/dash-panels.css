@@ -213,8 +213,7 @@
   .qg-role-rail.is-closed, .qg-tool-panel.is-closed { display: none; }
 
   .qg-role-rail, .qg-tool-panel { transform-origin: top center; }
-  /* Закрытие тоже сверху вниз: верхний край уезжает вниз, панель сжимается к низу */
-  .qg-role-rail.is-closing { transform-origin: bottom center; }
+  /* Закрытие — снизу вверх: нижний край уходит вверх, к кнопке */
   .qg-role-rail.is-opening { animation: qgSpringOpen .62s cubic-bezier(.2, .9, .3, 1) both; }
   /* Панель модулей выезжает слева и уезжает влево */
   .qg-tool-panel.is-opening { animation: qgSlideIn .5s cubic-bezier(.2, .9, .3, 1) both; }
