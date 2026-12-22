@@ -21,9 +21,28 @@ func NewAuthHandler(cfg *config.Config) *AuthHandler {
 	return &AuthHandler{cfg: cfg}
 }
 
-// loginFailures: не больше 10 неверных паролей на один email за 10 минут, с каких бы адресов
-// ни шли попытки. Лимит запросов с одного адреса стоит отдельно, на маршруте (main.go).
-var loginFailures = middleware.NewAttemptLimiter(10, 10*time.Minute)
+// loginFailures: не больше 10 неверных паролей на один email за 10 минут с одного адреса. Раньше счёт шёл
+// только по email, и кто угодно мог десятью попытками закрыть вход хозяину аккаунта.
+// loginFailuresAll — общий предел на email со всех адресов: он останавливает подбор с многих устройств,
+// а хозяина не задевает, пока не набралось 100 неверных попыток.
+var (
+	loginFailures    = middleware.NewAttemptLimiter(10, 10*time.Minute)
+	loginFailuresAll = middleware.NewAttemptLimiter(100, 10*time.Minute)
+)
+
+func loginKey(r *http.Request, email string) string { return email + "|" + middleware.ClientIP(r) }
+
+func loginBlocked(r *http.Request, email string) (bool, time.Duration) {
+	if blocked, wait := loginFailures.Blocked(loginKey(r, email)); blocked {
+		return true, wait
+	}
+	return loginFailuresAll.Blocked(email)
+}
+
+func loginFailed(r *http.Request, email string) {
+	loginFailures.Fail(loginKey(r, email))
+	loginFailuresAll.Fail(email)
+}
 
 type LoginRequest struct {
 	Email    string `json:"email"`
@@ -53,7 +72,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if blocked, wait := loginFailures.Blocked(email); blocked {
+	if blocked, wait := loginBlocked(r, email); blocked {
 		minutes := int(wait.Minutes()) + 1
 		w.Header().Set("Retry-After", fmt.Sprintf("%d", int(wait.Seconds())+1))
 		w.WriteHeader(http.StatusTooManyRequests)
@@ -63,7 +82,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	user, err := database.GetUserByEmail(email)
 	if err != nil {
-		loginFailures.Fail(email)
+		loginFailed(r, email)
 		w.WriteHeader(http.StatusUnauthorized)
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Неверный email или пароль"})
 		return
@@ -77,12 +96,15 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else if !middleware.CheckPassword(req.Password, user.PasswordHash) {
-		loginFailures.Fail(email)
+		loginFailed(r, email)
 		w.WriteHeader(http.StatusUnauthorized)
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Неверный email или пароль"})
 		return
 	}
-	loginFailures.Reset(email)
+	loginFailures.Reset(loginKey(r, email))
+	if user.PasswordHash != "" && middleware.PasswordNeedsRehash(user.PasswordHash) {
+		database.UpgradePasswordHash(user.ID, user.PasswordHash, middleware.HashPassword(req.Password))
+	}
 
 	// Один аккаунт может быть открыт на нескольких устройствах и доменах сразу: новый вход прежние сессии
 	// не закрывает. Сессии закрываются только при смене пароля или роли. Входы администратора пишем в журнал.
@@ -397,7 +419,7 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(user.Email))
-	if blocked, wait := loginFailures.Blocked(email); blocked {
+	if blocked, wait := loginBlocked(r, email); blocked {
 		w.Header().Set("Retry-After", fmt.Sprintf("%d", int(wait.Seconds())+1))
 		writeError(w, http.StatusTooManyRequests, fmt.Sprintf("Слишком много неверных попыток. Попробуйте через %d мин.", int(wait.Minutes())+1))
 		return
@@ -416,7 +438,7 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !middleware.CheckPassword(req.CurrentPassword, user.PasswordHash) {
-		loginFailures.Fail(email)
+		loginFailed(r, email)
 		writeError(w, http.StatusUnauthorized, "Текущий пароль указан неверно")
 		return
 	}
@@ -433,7 +455,7 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	middleware.RevokeTokensIssuedBefore(user.ID, changedAt)
-	loginFailures.Reset(email)
+	loginFailures.Reset(loginKey(r, email))
 	token, err := middleware.GenerateJWT(user.ID, user.Email, user.Role, h.cfg.JwtSecret)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Пароль изменён, но выдать новую сессию не удалось — войдите с новым паролем")

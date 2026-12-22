@@ -355,7 +355,8 @@ func (h *CRMHandler) BulkSyncCRMEvents(w http.ResponseWriter, r *http.Request) {
 		if e == nil {
 			continue
 		}
-		if err := normalizeCRMEvent(e, r); err != nil || e.ID == "" {
+		seen := e.UpdatedAt // normalize ставит текущее время
+		if err := normalizeCRMEvent(e, r); err != nil || e.ID == "" || database.CRMSyncStale(string(e.ID), seen) {
 			skipped = append(skipped, string(e.ID))
 			continue
 		}

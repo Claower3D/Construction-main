@@ -438,6 +438,17 @@ func UpdateUserPassword(id, passwordHash string, changedUnix int64) error {
 	return nil
 }
 
+// UpgradePasswordHash переписывает тот же пароль в более стойком виде. Сессии при этом не закрываются,
+// а если пароль успели сменить, новая запись не затирается.
+func UpgradePasswordHash(id, oldHash, newHash string) {
+	if newHash == "" {
+		return
+	}
+	if _, err := DB.Exec(`UPDATE users SET password_hash=$1 WHERE id=$2 AND password_hash=$3`, newHash, id, oldHash); err != nil {
+		log.Printf("[auth] обновление записи пароля: %v", err)
+	}
+}
+
 // PasswordChangeTimes возвращает id пользователей, менявших пароль, и время смены (unix)
 func PasswordChangeTimes() (map[string]int64, error) {
 	// после смены пароля или смены роли администратором старые токены не принимаются

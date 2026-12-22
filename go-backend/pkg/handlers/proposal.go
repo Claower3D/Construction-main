@@ -282,6 +282,96 @@ func proposalMap(category string, area float64) ([]mapItem, []string) {
 	return nil, nil
 }
 
+// Комплексный ремонт: «ремонт квартиры 60 м²» — это не только стены, но и демонтаж, электрика, сантехника,
+// полы и потолки. Такую заметку считаем той же сметой, что и на сайте, — иначе КП выходило в 3–4 раза дешевле.
+var (
+	reRepairBath  = regexp.MustCompile(`(?:ремонт|отделк)[а-я]*\s+(?:[а-я]+\s+)?(?:санузл|ванн|туалет|с/у)`)
+	reRepairHome  = regexp.MustCompile(`(?:ремонт|отделк)[а-я]*\s+(?:\S+\s+){0,2}?(?:квартир|комнат|дом(?:а|ов)?(?:[^а-я]|$)|коттедж|таунхаус|помещени|офис|студи|новостро)`)
+	reTurnkey     = regexp.MustCompile(`под\s+ключ`)
+	reCosmetic    = regexp.MustCompile(`косметич|частичн`)
+	reRepairOther = regexp.MustCompile(`крыш|кровл|фасад|фундамент|забор|подъезд`)
+)
+
+// narrowRepairKeys — заметка про один вид отделки («ремонт квартиры, поклейка обоев») считается только по нему
+var narrowRepairKeys = []string{"обои", "обоев", "покраск", "окраск", "штукатур", "шпакл", "шпатл", "ламинат", "линолеум", "стяжк", "плитк", "кафел", "электр", "проводк", "сантех", "отоплен", "радиатор", "потол"}
+
+func proposalComplex(text string) string {
+	low := strings.ToLower(strings.ReplaceAll(text, "ё", "е"))
+	if reCosmetic.MatchString(low) || reRepairOther.MatchString(low) {
+		return ""
+	}
+	bath, home := reRepairBath.MatchString(low), reRepairHome.MatchString(low)
+	if !bath && !home {
+		return ""
+	}
+	narrow := 0
+	for _, k := range narrowRepairKeys {
+		if strings.Contains(low, k) {
+			narrow++
+		}
+	}
+	turnkey := reTurnkey.MatchString(low) || strings.Contains(low, "капитальн")
+	if narrow == 1 && !turnkey {
+		return ""
+	}
+	switch {
+	case home && turnkey:
+		return "turnkey"
+	case home:
+		return "apartment_renovation"
+	}
+	return "bathroom"
+}
+
+// complexLines считает комплекс сметой сайта, сценарий «Стандарт». ok=false — смета не посчиталась.
+func complexLines(complex string, area float64, city string) (works, materials, equipment []proposalLine, reserve float64, days int, title string, notes []string, ok bool) {
+	typical := area <= 0
+	if typical {
+		area = 60
+		if complex == "bathroom" {
+			area = 4
+		}
+	}
+	geo := services.SmetaGeo{Area: area, Perimeter: math.Round(4*math.Sqrt(area)*1.05*10) / 10, Height: 2.7, Doors: 1}
+	if complex != "bathroom" {
+		geo.Doors = 1 + int(area/15)
+		geo.Windows = int(math.Max(1, math.Round(area/20)))
+		if area >= 30 {
+			geo.Inner = math.Round(area * 0.4) // типовая планировка: около 0,4 м перегородок на м²
+		}
+	}
+	sm, err := services.CalcSmeta(services.SmetaRequest{Complex: complex, Geometry: geo, City: city, Mode: "full"}, services.GetPriceDBService())
+	if err != nil {
+		return
+	}
+	for _, sc := range sm.Scenarios {
+		if sc.ID != "std" {
+			continue
+		}
+		for _, it := range sc.Items {
+			line := proposalLine{Name: it.Name, Unit: it.Unit, Qty: it.Qty, Price: it.Price, Sum: it.Total}
+			switch it.Kind {
+			case "work":
+				works = append(works, line)
+			case "equipment":
+				equipment = append(equipment, line)
+			default:
+				materials = append(materials, line)
+			}
+		}
+		reserve, ok = sc.Reserve, true
+	}
+	if typical {
+		notes = append(notes, fmt.Sprintf("Площадь в заметке не указана — взята типовая, %s м².", qtyText(area)))
+	}
+	notes = append(notes, fmt.Sprintf("Посчитано сметой «%s», сценарий «Стандарт», площадь %s м². Размеры типовые: высота %s м, периметр %s м, перегородки %s м, дверей %d, окон %d — уточните их после замера.",
+		sm.Title, qtyText(area), qtyText(geo.Height), qtyText(geo.Perimeter), qtyText(geo.Inner), geo.Doors, geo.Windows))
+	if sch := sm.Schedule["std"]; sch != nil {
+		days = int(math.Ceil(sch.Days)) // с высыханием стяжки и штукатурки, а не только по трудозатратам
+	}
+	return works, materials, equipment, reserve, days, sm.Title, notes, ok
+}
+
 // mapLines превращает карту в строки КП. ok=false — в базе цен нет нужной позиции (тогда считает сметчик).
 func mapLines(items []mapItem, city string) (works, materials []proposalLine, ok bool) {
 	db := services.GetPriceDBService()
@@ -349,7 +439,16 @@ func (h *AiHandler) buildProposal(req proposalRequest, facts proposalFacts, sour
 	}
 	mapNotes := []string(nil)
 	usedMap := false
-	if area := facts.Dimensions["area"]; true {
+	complexReserve, complexDays := -1.0, 0
+	if cx := proposalComplex(req.Service + ". " + req.Text); cx != "" {
+		if w, m, e, reserve, days, cxTitle, notes, ok := complexLines(cx, facts.Dimensions["area"], city); ok {
+			res.Works, res.Materials, res.Equipment, usedMap, mapNotes, complexReserve, complexDays = w, m, e, true, notes, reserve, days
+			if s := strings.TrimSpace(req.Service); s == "" || strings.EqualFold(s, "Другое") {
+				title, res.Title = cxTitle, cxTitle
+			}
+		}
+	}
+	if area := facts.Dimensions["area"]; !usedMap {
 		typical := area <= 0
 		if typical {
 			area = 120
@@ -391,6 +490,13 @@ func (h *AiHandler) buildProposal(req proposalRequest, facts proposalFacts, sour
 	}
 	worksCost, materialsCost, equipmentCost := sumOf(res.Works), sumOf(res.Materials), sumOf(res.Equipment)
 	contingency := math.Round((worksCost + materialsCost + equipmentCost) * 0.05)
+	if complexReserve >= 0 {
+		contingency = complexReserve // резерв той же сметы, чтобы итоги совпадали
+	}
+	reservePct := 5
+	if base := worksCost + materialsCost + equipmentCost; base > 0 {
+		reservePct = int(math.Round(contingency / base * 100))
+	}
 	totalCost := worksCost + materialsCost + equipmentCost + contingency
 	vat := math.Round(totalCost * services.VATRate)
 
@@ -413,6 +519,10 @@ func (h *AiHandler) buildProposal(req proposalRequest, facts proposalFacts, sour
 		}
 		labor.Days = int(math.Ceil(manDays / float64(labor.Crew)))
 		labor.Note = fmt.Sprintf("Бригада %d чел. — срок по норме %d дн.", labor.Crew, labor.Days)
+		if complexDays > labor.Days {
+			labor.Days = complexDays
+			labor.Note = fmt.Sprintf("Бригада %d чел., срок по графику сметы %d дн. — вместе с высыханием стяжки и штукатурки.", labor.Crew, labor.Days)
+		}
 	}
 	if labor.Days < 1 {
 		labor.Days = 1
@@ -420,7 +530,7 @@ func (h *AiHandler) buildProposal(req proposalRequest, facts proposalFacts, sour
 	res.Labor = labor
 	res.Totals = map[string]float64{
 		"works": worksCost, "materials": materialsCost, "equipment": equipmentCost,
-		"contingency": contingency, "total": totalCost, "vatRate": services.VATRate, "vat": vat, "totalWithVat": totalCost + vat,
+		"contingency": contingency, "contingencyRate": float64(reservePct) / 100, "total": totalCost, "vatRate": services.VATRate, "vat": vat, "totalWithVat": totalCost + vat,
 	}
 
 	// Допущения: что взято из заметки, а что — типовое
@@ -443,7 +553,7 @@ func (h *AiHandler) buildProposal(req proposalRequest, facts proposalFacts, sour
 	}
 	res.Assumptions = append(res.Assumptions,
 		fmt.Sprintf("Человеко-часы — из расчёта выработки %s работ на человека в день, смена %d ч.", money(laborDayOutput), int(laborHoursPerDay)),
-		fmt.Sprintf("Цены — рыночные по г. %s (коэффициент ×%.2f), резерв на непредвиденное 5%%, НДС %d%% показан отдельно.", city, regCoef, int(math.Round(services.VATRate*100))),
+		fmt.Sprintf("Цены — рыночные по г. %s (коэффициент ×%.2f), резерв на непредвиденное %d%%, НДС %d%% показан отдельно.", city, regCoef, reservePct, int(math.Round(services.VATRate*100))),
 		"Это предварительный расчёт: итоговая смета — после выезда инженера и замеров.",
 	)
 
@@ -468,8 +578,8 @@ func (h *AiHandler) buildProposal(req proposalRequest, facts proposalFacts, sour
 	section("Материалы", res.Materials, materialsCost)
 	section("Техника", res.Equipment, equipmentCost)
 	fmt.Fprintf(&b, "\nТрудозатраты: %s чел.-ч (%s чел.-дн.), бригада %d чел., срок %d дн.\n", qtyText(labor.ManHours), qtyText(labor.ManDays), labor.Crew, labor.Days)
-	fmt.Fprintf(&b, "\nРезерв на непредвиденное (5%%): %s\nИТОГО без НДС: %s\nНДС %d%%: %s\nИТОГО с НДС: %s\n",
-		money(contingency), money(totalCost), int(math.Round(services.VATRate*100)), money(vat), money(totalCost+vat))
+	fmt.Fprintf(&b, "\nРезерв на непредвиденное (%d%%): %s\nИТОГО без НДС: %s\nНДС %d%%: %s\nИТОГО с НДС: %s\n",
+		reservePct, money(contingency), money(totalCost), int(math.Round(services.VATRate*100)), money(vat), money(totalCost+vat))
 	b.WriteString("\nПредварительный расчёт; точная смета — после выезда инженера и замеров.")
 	res.Text = b.String()
 	return res

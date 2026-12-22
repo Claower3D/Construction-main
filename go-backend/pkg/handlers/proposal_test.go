@@ -151,3 +151,44 @@ func TestProposal_AIExtractsFacts(t *testing.T) {
 		t.Fatalf("сбой ИИ сломал расчёт: %d %s", code, res.Source)
 	}
 }
+
+// Ремонт квартиры — это вся смета, а не одни стены; узкие заметки считаются как раньше.
+func TestProposal_RenovationUsesFullSmeta(t *testing.T) {
+	for text, want := range map[string]string{
+		"Ремонт квартиры 60 м2":                                  "apartment_renovation",
+		"ремонт двухкомнатной квартиры, 54 кв.м":                 "apartment_renovation",
+		"Ремонт квартиры 60 м2 под ключ, электрика и сантехника": "turnkey",
+		"капитальный ремонт дома 120 м2":                         "turnkey",
+		"ремонт ванной, плитка, сантехника":                      "bathroom",
+		"Ремонт квартиры, поклейка обоев 60 м2":                  "",
+		"ремонт крыши дома 120 м2":                               "",
+		"косметический ремонт офиса":                             "",
+		"Залить фундамент 36 м3":                                 "",
+		"Поменять батареи в квартире":                            "",
+	} {
+		if got := proposalComplex(text); got != want {
+			t.Errorf("%q → %q, ждали %q", text, got, want)
+		}
+	}
+	h := NewAiHandler(&config.Config{})
+	code, res := proposalCall(t, h, map[string]string{"text": "Ремонт квартиры 60 м2", "city": "Астана"})
+	if code != http.StatusOK || res.Totals["total"] < 3_000_000 || res.Totals["total"] > 6_500_000 {
+		t.Fatalf("код %d, итог %v", code, res.Totals)
+	}
+	names := ""
+	for _, l := range append(append([]proposalLine{}, res.Works...), res.Materials...) {
+		names += strings.ToLower(l.Name) + "|"
+	}
+	for _, k := range []string{"ламинат", "кабел", "потол", "унитаз"} {
+		if !strings.Contains(names, k) {
+			t.Errorf("в предложении нет «%s»: %s", k, names)
+		}
+	}
+	sum := res.Totals["works"] + res.Totals["materials"] + res.Totals["equipment"] + res.Totals["contingency"]
+	if d := sum - res.Totals["total"]; d > 2 || d < -2 {
+		t.Errorf("итог не сходится: %v", res.Totals)
+	}
+	if !strings.Contains(res.Text, "Ремонт квартиры") {
+		t.Errorf("заголовок: %.120s", res.Text)
+	}
+}

@@ -68,6 +68,8 @@ func runCRMMigrations() error {
 			created_at TIMESTAMP DEFAULT NOW(),
 			updated_at TIMESTAMP DEFAULT NOW()
 		)`,
+		// удалённые сделки: приложение менеджера досылает всё, чего нет на сервере, и возвращало их обратно
+		`CREATE TABLE IF NOT EXISTS crm_deleted (id TEXT PRIMARY KEY, deleted_at TIMESTAMP NOT NULL DEFAULT NOW())`,
 	}
 
 	for _, m := range migrations {
@@ -364,11 +366,26 @@ const crmEventByRef = `SELECT id FROM crm_events WHERE id = $1 OR (lead_num <> '
 // Previously used `id LIKE '%'||id||'%'`, which wiped unrelated deals (id=1 → every id containing "1",
 // id=% → the whole table).
 func DeleteCRMEvent(id string) (int64, error) {
-	res, err := DB.Exec(`DELETE FROM crm_events WHERE id = (`+crmEventByRef+`)`, id)
+	res, err := DB.Exec(`WITH gone AS (DELETE FROM crm_events WHERE id = (`+crmEventByRef+`) RETURNING id)
+		INSERT INTO crm_deleted (id) SELECT id FROM gone ON CONFLICT (id) DO UPDATE SET deleted_at = NOW()`, id)
 	if err != nil {
 		return 0, err
 	}
 	return res.RowsAffected()
+}
+
+// CRMSyncStale — сделку из фоновой досылки приложения сохранять нельзя: её удалили или на сервере версия новее
+func CRMSyncStale(id string, updatedAt time.Time) bool {
+	var stale bool
+	_ = DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM crm_deleted d WHERE d.id = $1 AND NOT EXISTS (SELECT 1 FROM crm_events e WHERE e.id = $1))`, id).Scan(&stale)
+	if stale || updatedAt.IsZero() {
+		return stale
+	}
+	var stored time.Time
+	if err := DB.QueryRow(`SELECT updated_at FROM crm_events WHERE id = $1`, id).Scan(&stored); err != nil {
+		return false
+	}
+	return stored.Sub(updatedAt) > time.Second
 }
 
 // BulkSyncCRMEvents upserts every event and returns how many were saved

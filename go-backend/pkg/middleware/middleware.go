@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"crypto/hmac"
+	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -14,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -30,22 +32,42 @@ const (
 	ContextObserver ContextKey = "observer"
 )
 
-// ── PASSWORD HASHING (SHA-256 + salt, zero external deps) ──
+// ── ПАРОЛИ (PBKDF2-SHA256) ──
+//
+// Раньше пароль хранился как один проход SHA-256 с солью: украденную базу видеокарта перебирает
+// миллиардами вариантов в секунду. PBKDF2 делает каждую попытку в сотни тысяч раз дороже.
+// Старые записи «соль:хеш» принимаются и при первом удачном входе переписываются в новом виде.
 
-// HashPassword creates a salted SHA-256 hash: "salt:hash"
+const passwordRounds = 300_000
+
+// HashPassword — «pbkdf2$число проходов$соль$хеш»
 func HashPassword(password string) string {
 	salt := make([]byte, 16)
 	_, _ = rand.Read(salt)
-	saltHex := hex.EncodeToString(salt)
-	h := sha256.New()
-	h.Write(salt)
-	h.Write([]byte(password))
-	hashHex := hex.EncodeToString(h.Sum(nil))
-	return fmt.Sprintf("%s:%s", saltHex, hashHex)
+	key, err := pbkdf2.Key(sha256.New, password, salt, passwordRounds, 32)
+	if err != nil {
+		log.Printf("[auth] pbkdf2: %v", err)
+		return "" // пустой хеш ни одному паролю не соответствует
+	}
+	return fmt.Sprintf("pbkdf2$%d$%s$%s", passwordRounds, hex.EncodeToString(salt), hex.EncodeToString(key))
 }
 
-// CheckPassword verifies a password against a "salt:hash" string
+// CheckPassword сверяет пароль с записью нового или старого вида
 func CheckPassword(password, storedHash string) bool {
+	if strings.HasPrefix(storedHash, "pbkdf2$") {
+		parts := strings.Split(storedHash, "$")
+		if len(parts) != 4 {
+			return false
+		}
+		rounds, err := strconv.Atoi(parts[1])
+		salt, err2 := hex.DecodeString(parts[2])
+		want, err3 := hex.DecodeString(parts[3])
+		if err != nil || err2 != nil || err3 != nil || rounds < 1 || rounds > 5_000_000 || len(want) != 32 {
+			return false
+		}
+		key, err := pbkdf2.Key(sha256.New, password, salt, rounds, len(want))
+		return err == nil && hmac.Equal(key, want)
+	}
 	parts := strings.SplitN(storedHash, ":", 2)
 	if len(parts) != 2 {
 		return false
@@ -57,8 +79,12 @@ func CheckPassword(password, storedHash string) bool {
 	h := sha256.New()
 	h.Write(salt)
 	h.Write([]byte(password))
-	computedHash := hex.EncodeToString(h.Sum(nil))
-	return hmac.Equal([]byte(computedHash), []byte(parts[1]))
+	return hmac.Equal([]byte(hex.EncodeToString(h.Sum(nil))), []byte(parts[1]))
+}
+
+// PasswordNeedsRehash — запись старого вида, её пора переписать
+func PasswordNeedsRehash(storedHash string) bool {
+	return !strings.HasPrefix(storedHash, fmt.Sprintf("pbkdf2$%d$", passwordRounds))
 }
 
 // ── CORS MIDDLEWARE (allowlist, not wildcard) ──
