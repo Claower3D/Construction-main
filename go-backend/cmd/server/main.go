@@ -286,7 +286,7 @@ func main() {
 	mux.HandleFunc("/api/v1/me/data/", auth(userDataHnd.Serve))
 
 	// File Upload — auth required
-	mux.HandleFunc("/api/v1/files/upload", auth(filesHnd.UploadFile))
+	mux.HandleFunc("/api/v1/files/upload", auth(middleware.RateLimit(60, time.Minute, filesHnd.UploadFile)))
 
 	// Модуль «Строительство зданий и сооружений»: рабочие проекты (график, штат, техника, фото и видео).
 	// Только администратор и менеджер: в проекте лежат ИИН работников и реквизиты сторон.
@@ -346,12 +346,22 @@ func main() {
 	})
 
 	// CRM Deals & Events Sync across all devices (both /api/v1 and /api aliases)
+	// заявки с сайта без входа — с пределом по адресу: иначе CRM можно завалить тысячами пустых заявок
+	guestDeal := middleware.RateLimit(envInt("GUEST_DEAL_RATE_LIMIT", 10), time.Minute, crmHnd.CreateOrUpdateCRMEvent)
+	// просроченная сессия считается гостевой: заявка клиента всё равно должна дойти
+	saveDeal := optAuth(func(w http.ResponseWriter, r *http.Request) {
+		if uid, _ := r.Context().Value(middleware.ContextUserID).(string); uid == "" {
+			guestDeal(w, r)
+			return
+		}
+		crmHnd.CreateOrUpdateCRMEvent(w, r)
+	})
 	crmEventsHandler := func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
 			optAuth(crmHnd.GetCRMEvents)(w, r)
 		case http.MethodPost, http.MethodPut:
-			optAuth(crmHnd.CreateOrUpdateCRMEvent)(w, r)
+			saveDeal(w, r)
 		case http.MethodDelete:
 			optAuth(crmHnd.DeleteCRMEvent)(w, r)
 		default:

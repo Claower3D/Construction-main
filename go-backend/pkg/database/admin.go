@@ -249,6 +249,13 @@ func SetUserRole(id, role string, revokeUnix int64) error {
 }
 
 // SetUserVerified ставит или снимает отметку «специалист подтверждён»
+// IsUserVerified — администратор подтвердил человека и его контакты
+func IsUserVerified(id string) bool {
+	var ok bool
+	_ = DB.QueryRow(`SELECT verified_at IS NOT NULL FROM users WHERE id=$1`, id).Scan(&ok)
+	return ok
+}
+
 func SetUserVerified(id string, verified bool) error {
 	q := `UPDATE users SET verified_at=NOW() WHERE id=$1`
 	if !verified {

@@ -12,7 +12,8 @@ import (
 //   - без входа — только отправить новую заявку (форма на сайте), читать и менять нельзя;
 //   - admin, manager — видят и меняют все сделки, могут удалять;
 //   - engineer, executor, company (рабочие приложения) — видят и меняют все сделки, удаляют только свои;
-//   - customer — видит и меняет только свои заявки (созданные им или с его телефоном);
+//   - customer — видит и меняет только свои заявки: созданные им, а с его телефоном — только если номер
+//     подтвердил администратор (при регистрации можно вписать чужой номер);
 //   - analyst — видит все сделки и один закрывает их: статус «Закрыта» ставит и снимает только
 //     аналитик (или администратор), закрытую заявку остальные уже не меняют.
 
@@ -31,6 +32,8 @@ func canCloseDeal(role string) bool { return role == "analyst" || role == "admin
 func isClosedDeal(status string) bool {
 	return strings.Contains(strings.ToLower(status), "закрыт")
 }
+
+func isRefusedDeal(status string) bool { return strings.Contains(strings.ToLower(status), "отказ") }
 
 func phoneTail(s string) string {
 	var b strings.Builder
@@ -60,7 +63,7 @@ func newCRMViewer(r *http.Request) crmViewer {
 	uid, role := currentUser(r)
 	v := crmViewer{uid: uid, role: role}
 	if uid != "" && !crmSeesAll(role) {
-		if u, err := database.GetUserByID(uid); err == nil && u != nil {
+		if u, err := database.GetUserByID(uid); err == nil && u != nil && database.IsUserVerified(uid) {
 			v.phone = u.Phone
 		}
 	}
@@ -105,6 +108,11 @@ func (v crmViewer) checkWrite(e *models.CRMEvent) (int, string) {
 					return http.StatusForbidden, "Закрыть заявку может только аналитик"
 				}
 			}
+			if !crmSeesAll(v.role) { // клиент меняет описание, но не ход сделки; отказаться может сам
+				if old, _, err := database.GetCRMEventStatus(id); err == nil && !isRefusedDeal(string(e.Status)) {
+					e.Status = models.FlexString(old)
+				}
+			}
 			return 0, ""
 		}
 	}
@@ -114,6 +122,10 @@ func (v crmViewer) checkWrite(e *models.CRMEvent) (int, string) {
 	// New deal: anyone may send it, but only staff may set the author on someone else's behalf
 	if !crmSeesAll(v.role) {
 		e.CreatedBy = models.FlexString(v.uid)
+		// статус новой заявки: «Успешно» от гостя попадало в отчёт как выручка
+		if v.uid == "" || !strings.Contains(strings.ToLower(string(e.Status)), "работе") {
+			e.Status = "Новые"
+		}
 	}
 	return 0, ""
 }

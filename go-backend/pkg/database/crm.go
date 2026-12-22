@@ -355,11 +355,16 @@ func SaveCRMEvent(evt *models.CRMEvent) error {
 	return err
 }
 
-// DeleteCRMEvent deletes by exact id (or exact lead number). Returns the number of deleted rows.
+// crmEventByRef — одна сделка по номеру записи, а если такой нет — по номеру лида. Точный id всегда важнее:
+// номер лида пишет клиент, и раньше чужой id, вписанный в номер своей заявки, давал доступ к чужой сделке.
+const crmEventByRef = `SELECT id FROM crm_events WHERE id = $1 OR (lead_num <> '' AND lead_num = $1)
+	ORDER BY (id = $1) DESC, created_at, id LIMIT 1`
+
+// DeleteCRMEvent deletes one deal by exact id (or exact lead number). Returns the number of deleted rows.
 // Previously used `id LIKE '%'||id||'%'`, which wiped unrelated deals (id=1 → every id containing "1",
 // id=% → the whole table).
 func DeleteCRMEvent(id string) (int64, error) {
-	res, err := DB.Exec(`DELETE FROM crm_events WHERE id = $1 OR (lead_num <> '' AND lead_num = $1)`, id)
+	res, err := DB.Exec(`DELETE FROM crm_events WHERE id = (`+crmEventByRef+`)`, id)
 	if err != nil {
 		return 0, err
 	}
@@ -428,7 +433,7 @@ func GetContractors() ([]*Contractor, error) {
 
 // GetCRMEventOwner returns who created a deal and its phone; found=false when there is no such deal
 func GetCRMEventOwner(id string) (createdBy, phone string, found bool, err error) {
-	err = DB.QueryRow(`SELECT COALESCE(created_by,''), COALESCE(phone,'') FROM crm_events WHERE id = $1 OR (lead_num <> '' AND lead_num = $1) LIMIT 1`, id).Scan(&createdBy, &phone)
+	err = DB.QueryRow(`SELECT COALESCE(created_by,''), COALESCE(phone,'') FROM crm_events WHERE id = (`+crmEventByRef+`)`, id).Scan(&createdBy, &phone)
 	if err == sql.ErrNoRows {
 		return "", "", false, nil
 	}

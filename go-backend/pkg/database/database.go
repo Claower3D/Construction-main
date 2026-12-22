@@ -272,10 +272,32 @@ func runMigrations() error {
 			return fmt.Errorf("migration error: %w\nSQL: %s", err, m)
 		}
 	}
+	if err := widenMoneyColumns(); err != nil {
+		return fmt.Errorf("money columns: %w", err)
+	}
 	if err := resetDemoWallets(); err != nil {
 		return fmt.Errorf("wallet reset: %w", err)
 	}
 	log.Println("✅ [PostgreSQL] Migrations complete (8 tables)")
+	return nil
+}
+
+// widenMoneyColumns — суммы заказов и цены техники хранились в REAL (4 байта): он держит около 7 цифр,
+// и 123 456 789 ₸ превращались в 123 456 790 ₸. Переводим в DOUBLE PRECISION один раз.
+func widenMoneyColumns() error {
+	for _, c := range [][2]string{{"orders", "total_sum"}, {"equipment", "price_per_day"}, {"equipment", "price_per_hour"}} {
+		var kind string
+		if err := DB.QueryRow(`SELECT data_type FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2`, c[0], c[1]).Scan(&kind); err != nil {
+			return err
+		}
+		if kind != "real" {
+			continue
+		}
+		if _, err := DB.Exec(fmt.Sprintf(`ALTER TABLE %s ALTER COLUMN %s TYPE DOUBLE PRECISION USING ROUND((%s::double precision)::numeric, 2)::double precision`, c[0], c[1], c[1])); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
