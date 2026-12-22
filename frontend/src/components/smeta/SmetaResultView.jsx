@@ -284,6 +284,7 @@ export default function SmetaResultView({ result, scenarioId, setScenarioId, pho
         <div><span>Резерв {sc.subtotal > 0 ? Math.round((sc.reserve / sc.subtotal) * 100) : 0}%</span><b>{fmt(sc.reserve)} ₸</b></div>
         <div className="sm-tot-budget"><span>Бюджет с резервом</span><b data-testid="tot-total">{fmt(sc.total)} ₸</b></div>
       </div>
+      <p className="sm-hint" data-testid="tot-vat"><span>Сумма указана без НДС. С НДС 16% бюджет составит</span> <b>{fmt(sc.total * 1.16)} ₸</b></p>
       <p className="sm-verified" data-testid="verified-share">
         <span style={{ width: `${verifiedShare}%` }} />
         {verifiedShare}% суммы — цены из открытых прайсов и объявлений; остальное помечено «оценка» с методикой.

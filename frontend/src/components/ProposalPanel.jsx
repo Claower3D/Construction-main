@@ -6,6 +6,7 @@ import './ProposalPanel.css';
 // Коммерческое предложение, посчитанное сервером из заметки (POST /api/v1/ai/proposal):
 // работы, материалы, техника, человеко-часы, итоги. Можно вставить текст в заметку, скопировать или распечатать.
 
+const reservePct = (t) => Math.round((t.contingencyRate ?? 0.05) * 100);
 const fmt = (v) => `${Math.round(Number(v) || 0).toLocaleString('ru-RU')} ₸`;
 const qty = (v) => (Math.round((Number(v) || 0) * 100) / 100).toLocaleString('ru-RU');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -38,7 +39,7 @@ function printable(p) {
   <h3>Итого</h3><table class="tot"><tbody>
   <tr><td>Работы</td><td class="n">${fmt(t.works)}</td></tr><tr><td>Материалы</td><td class="n">${fmt(t.materials)}</td></tr>
   ${t.equipment ? `<tr><td>Техника</td><td class="n">${fmt(t.equipment)}</td></tr>` : ''}
-  <tr><td>Резерв на непредвиденное (5%)</td><td class="n">${fmt(t.contingency)}</td></tr><tr><td>Итого без НДС</td><td class="n">${fmt(t.total)}</td></tr>
+  <tr><td>Резерв на непредвиденное (${reservePct(t)}%)</td><td class="n">${fmt(t.contingency)}</td></tr><tr><td>Итого без НДС</td><td class="n">${fmt(t.total)}</td></tr>
   <tr><td>НДС ${Math.round((t.vatRate || 0) * 100)}%</td><td class="n">${fmt(t.vat)}</td></tr><tr class="b"><td>Итого с НДС</td><td class="n">${fmt(t.totalWithVat)}</td></tr></tbody></table>
   <h3>Условия расчёта</h3><ul>${(p.assumptions || []).map((a) => `<li>${esc(a)}</li>`).join('')}</ul></body></html>`;
 }
@@ -109,7 +110,7 @@ export default function ProposalPanel({ proposal, onClose, onInsert }) {
             <div><span>Работы</span><strong>{fmt(t.works)}</strong></div>
             <div><span>Материалы</span><strong>{fmt(t.materials)}</strong></div>
             {t.equipment > 0 && <div><span>Техника</span><strong>{fmt(t.equipment)}</strong></div>}
-            <div><span>Резерв на непредвиденное (5%)</span><strong>{fmt(t.contingency)}</strong></div>
+            <div><span>Резерв на непредвиденное ({reservePct(t)}%)</span><strong>{fmt(t.contingency)}</strong></div>
             <div><span>Итого без НДС</span><strong>{fmt(t.total)}</strong></div>
             <div><span>НДС {Math.round((t.vatRate || 0) * 100)}%</span><strong>{fmt(t.vat)}</strong></div>
             <div className="pp-grand"><span>Итого с НДС</span><strong>{fmt(t.totalWithVat)}</strong></div>
