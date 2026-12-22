@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -191,19 +190,14 @@ func (h *AiHandler) llmProposalFacts(text, service string) *proposalFacts {
 		`{"category":"<один из: ` + strings.Join(kinds, ", ") + `, общестроительные работы>","dimensions":{"area":м2,"length":м,"volume":м3,"points":шт,"tonnage":т},"people":число,"days":число}` +
 		"\nУказывай только те объёмы, которые прямо названы в заметке; чего нет — не выдумывай и не включай. people — сколько человек будет работать, days — сколько дней идут работы (0, если не сказано)." +
 		"\nУслуга: " + service + "\nЗаметка: " + text
-	body, _ := json.Marshal(map[string]interface{}{
-		"model":           "gpt-4o-mini",
+	payload := map[string]interface{}{
+		"model":           serverModel("gpt-4o-mini"),
 		"temperature":     0,
 		"response_format": map[string]string{"type": "json_object"},
 		"messages":        []map[string]string{{"role": "user", "content": prompt}},
-	})
-	req, err := http.NewRequest("POST", aiBaseURLFor(h.Config.OpenAIKey)+"/chat/completions", bytes.NewReader(body))
-	if err != nil {
-		return nil
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+h.Config.OpenAIKey)
-	resp, err := (&http.Client{Timeout: proposalLLMWindow}).Do(req)
+	aiAnswerBudget(h.Config.OpenAIKey, payload, 500)
+	resp, err := postAI(&http.Client{Timeout: proposalLLMWindow}, nil, h.Config.OpenAIKey, payload)
 	if err != nil {
 		return nil
 	}
@@ -223,7 +217,7 @@ func (h *AiHandler) llmProposalFacts(text, service string) *proposalFacts {
 		return nil
 	}
 	var facts proposalFacts
-	if json.Unmarshal([]byte(out.Choices[0].Message.Content), &facts) != nil {
+	if json.Unmarshal([]byte(aiJSONObject(out.Choices[0].Message.Content)), &facts) != nil {
 		return nil
 	}
 	known := facts.Category == "общестроительные работы"

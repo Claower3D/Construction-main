@@ -62,7 +62,7 @@ func TestKnowledgeAnswersHowItWorksWithoutPrices(t *testing.T) {
 	if len(findPricesForQuestion(q, 8)) != 0 {
 		t.Fatal("вопрос о работе сервиса не должен искать цены (фотообои, фотореле)")
 	}
-	if !strings.Contains(knowledgeAnswer(q, nil), "три цены") {
+	if !strings.Contains(knowledgeAnswer(q, nil), "три варианта цены") {
 		t.Fatal("ожидали объяснение сметы по фото")
 	}
 }

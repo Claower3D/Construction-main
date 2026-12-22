@@ -141,6 +141,9 @@ func sortedCounts(m map[string]*leadCount, limit int) []leadCount {
 		if out[i].Total != out[j].Total {
 			return out[i].Total > out[j].Total
 		}
+		if out[i].Won != out[j].Won {
+			return out[i].Won > out[j].Won
+		}
 		return out[i].Name < out[j].Name
 	})
 	if limit > 0 && len(out) > limit {

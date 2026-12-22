@@ -38,12 +38,6 @@ type UnifiedEstimateRequest struct {
 	Mode        string             `json:"mode"`
 }
 
-type openAIRequest struct {
-	Model          string            `json:"model"`
-	ResponseFormat map[string]string `json:"response_format"`
-	Messages       []openAIMessage   `json:"messages"`
-}
-
 type openAIMessage struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
@@ -170,36 +164,23 @@ Provide 3 brief professional recommendations in Russian concerning SNiP RK stand
 
 	userPrompt := fmt.Sprintf("Category: %s, City: %s. Project Description: %s", category, city, desc)
 
-	openaiReqBody := openAIRequest{
-		Model: model,
-		ResponseFormat: map[string]string{
-			"type": "json_object",
-		},
-		Messages: []openAIMessage{
+	payload := map[string]interface{}{
+		"model":           model,
+		"response_format": map[string]string{"type": "json_object"},
+		"messages": []openAIMessage{
 			{Role: "system", Content: systemPrompt},
 			{Role: "user", Content: userPrompt},
 		},
 	}
-
-	jsonBytes, err := json.Marshal(openaiReqBody)
+	aiAnswerBudget(apiKey, payload, 700)
+	resp, err := postAI(&http.Client{Timeout: 20 * time.Second}, nil, apiKey, payload)
 	if err != nil {
-		return nil
-	}
-
-	client := &http.Client{Timeout: 20 * time.Second}
-	httpReq, err := http.NewRequest("POST", aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewBuffer(jsonBytes))
-	if err != nil {
-		return nil
-	}
-
-	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("Authorization", "Bearer "+apiKey)
-
-	resp, err := client.Do(httpReq)
-	if err != nil || resp.StatusCode != http.StatusOK {
 		return nil
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil
+	}
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -210,7 +191,7 @@ Provide 3 brief professional recommendations in Russian concerning SNiP RK stand
 	if err := json.Unmarshal(respBody, &openAIResp); err == nil && len(openAIResp.Choices) > 0 {
 		// Accept {"insights":[...]} or any object whose first array value is a list of strings
 		var obj map[string]json.RawMessage
-		if json.Unmarshal([]byte(openAIResp.Choices[0].Message.Content), &obj) == nil {
+		if json.Unmarshal([]byte(aiJSONObject(openAIResp.Choices[0].Message.Content)), &obj) == nil {
 			if raw, ok := obj["insights"]; ok {
 				var list []string
 				if json.Unmarshal(raw, &list) == nil {
@@ -261,36 +242,23 @@ Analyze the defect description provided and output a valid JSON object strictly 
   "workDays": 3
 }`
 
-		openaiReqBody := openAIRequest{
-			Model: serverModel("gpt-4o-mini"),
-			ResponseFormat: map[string]string{
-				"type": "json_object",
-			},
-			Messages: []openAIMessage{
+		payload := map[string]interface{}{
+			"model":           serverModel("gpt-4o-mini"),
+			"response_format": map[string]string{"type": "json_object"},
+			"messages": []openAIMessage{
 				{Role: "system", Content: systemPrompt},
 				{Role: "user", Content: "Описание дефекта объекта: " + req.Description},
 			},
 		}
-
-		jsonBytes, err := json.Marshal(openaiReqBody)
-		if err == nil {
-			client := &http.Client{Timeout: 8 * time.Second}
-			httpReq, errReq := http.NewRequest("POST", aiBaseURLFor(h.Config.OpenAIKey)+"/chat/completions", bytes.NewBuffer(jsonBytes))
-			if errReq == nil {
-				httpReq.Header.Set("Content-Type", "application/json")
-				httpReq.Header.Set("Authorization", "Bearer "+h.Config.OpenAIKey)
-
-				resp, errResp := client.Do(httpReq)
-				if errResp == nil && resp.StatusCode == http.StatusOK {
-					defer resp.Body.Close()
-					respBody, errRead := io.ReadAll(resp.Body)
-					if errRead == nil {
-						var openAIResp openAIResponse
-						if errUnmarshal := json.Unmarshal(respBody, &openAIResp); errUnmarshal == nil && len(openAIResp.Choices) > 0 {
-							w.Write([]byte(openAIResp.Choices[0].Message.Content))
-							return
-						}
-					}
+		aiAnswerBudget(h.Config.OpenAIKey, payload, 900)
+		if resp, err := postAI(&http.Client{Timeout: 15 * time.Second}, nil, h.Config.OpenAIKey, payload); err == nil {
+			defer resp.Body.Close()
+			respBody, errRead := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+			var openAIResp openAIResponse
+			if resp.StatusCode == http.StatusOK && errRead == nil && json.Unmarshal(respBody, &openAIResp) == nil && len(openAIResp.Choices) > 0 {
+				if obj := aiJSONObject(openAIResp.Choices[0].Message.Content); json.Valid([]byte(obj)) {
+					w.Write([]byte(obj))
+					return
 				}
 			}
 		}
@@ -444,13 +412,8 @@ func (h *AiHandler) VisionProxy(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 
-	jsonBytes, _ := json.Marshal(openaiBody)
-	client := &http.Client{Timeout: 60 * time.Second}
-	httpReq, _ := http.NewRequest("POST", aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewBuffer(jsonBytes))
-	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("Authorization", "Bearer "+apiKey)
-
-	resp, err := client.Do(httpReq)
+	aiAnswerBudget(apiKey, openaiBody, 4096)
+	resp, err := postAI(&http.Client{Timeout: 60 * time.Second}, nil, apiKey, openaiBody)
 	if err != nil || resp.StatusCode != http.StatusOK {
 		// Fallback to local estimator
 		qtoResult := h.estimator.CalculateEstimate(services.QTOFormulaRequest{

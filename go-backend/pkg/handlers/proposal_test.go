@@ -130,6 +130,7 @@ func TestProposal_AIExtractsFacts(t *testing.T) {
 	}))
 	defer srv.Close()
 	t.Setenv("OPENAI_BASE_URL", srv.URL)
+	t.Setenv("OPENAI_API_KEY", "test-key")
 	h := NewAiHandler(&config.Config{OpenAIKey: "test-key"})
 	body := map[string]string{"service": "Другое", "text": "перекрыть крышу склада, примерно три сотни квадратов, шестеро человек, 10 дней"}
 

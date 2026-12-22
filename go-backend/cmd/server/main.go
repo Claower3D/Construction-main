@@ -303,16 +303,21 @@ func main() {
 	mux.HandleFunc("/api/v1/vip/media", roleAdmin(middleware.RateLimit(120, time.Minute, vipHnd.UploadMedia)))
 
 	// ── CRM MODULE — auth required ──
-	mux.HandleFunc("/api/v1/crm/dashboard", auth(crmHnd.GetDashboard))
+	// Справочники CRM (клиенты с телефонами, компании, бригады) — только сотрудникам: раньше их получал
+	// любой зарегистрированный пользователь
+	crmStaff := func(next http.HandlerFunc) http.HandlerFunc {
+		return middleware.RoleMiddleware(cfg.JwtSecret, []string{"admin", "manager", "tester", "analyst", "engineer"}, next)
+	}
+	mux.HandleFunc("/api/v1/crm/dashboard", crmStaff(crmHnd.GetDashboard))
 
 	mux.HandleFunc("/api/v1/crm/team", auth(crmHnd.GetTeam))
 
 	mux.HandleFunc("/api/v1/crm/companies", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			auth(crmHnd.GetCompanies)(w, r)
+			crmStaff(crmHnd.GetCompanies)(w, r)
 		case http.MethodPost:
-			auth(crmHnd.CreateCompany)(w, r)
+			crmStaff(crmHnd.CreateCompany)(w, r)
 		default:
 			w.WriteHeader(http.StatusMethodNotAllowed)
 		}
@@ -321,9 +326,9 @@ func main() {
 	mux.HandleFunc("/api/v1/crm/brigades", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			auth(crmHnd.GetBrigades)(w, r)
+			crmStaff(crmHnd.GetBrigades)(w, r)
 		case http.MethodPost:
-			auth(crmHnd.CreateBrigade)(w, r)
+			crmStaff(crmHnd.CreateBrigade)(w, r)
 		default:
 			w.WriteHeader(http.StatusMethodNotAllowed)
 		}
@@ -332,9 +337,9 @@ func main() {
 	mux.HandleFunc("/api/v1/crm/clients", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			auth(crmHnd.GetClients)(w, r)
+			crmStaff(crmHnd.GetClients)(w, r)
 		case http.MethodPost:
-			auth(crmHnd.CreateClient)(w, r)
+			crmStaff(crmHnd.CreateClient)(w, r)
 		default:
 			w.WriteHeader(http.StatusMethodNotAllowed)
 		}

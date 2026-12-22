@@ -37,6 +37,7 @@ func TestDefectVision(t *testing.T) {
 	}))
 	defer fake.Close()
 	t.Setenv("OPENAI_BASE_URL", fake.URL)
+	t.Setenv("OPENAI_API_KEY", "server-key")
 
 	photo := "data:image/jpeg;base64,/9j/AAAA"
 	call := func(h *AiHandler, body map[string]interface{}, key string) *httptest.ResponseRecorder {
@@ -101,6 +102,9 @@ func TestDefectVision(t *testing.T) {
 	}
 	t.Setenv("OPENAI_VISION_MODEL", "")
 	// a client key is forwarded instead of the server one
+	old := openAIDefaultURL
+	openAIDefaultURL = fake.URL // ключ пользователя всегда идёт в OpenAI
+	defer func() { openAIDefaultURL = old }()
 	_ = call(h, map[string]interface{}{"photo": photo, "cols": 6, "rows": 8}, "user-key")
 	if gotAuth != "Bearer user-key" {
 		t.Fatalf("user key must be used, got %q", gotAuth)

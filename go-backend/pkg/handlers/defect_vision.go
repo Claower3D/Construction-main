@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -247,17 +246,9 @@ func (h *AiHandler) DefectVisionProxy(w http.ResponseWriter, r *http.Request) {
 			body["max_tokens"] = 1800
 			body["temperature"] = 0
 		} else {
-			body["max_completion_tokens"] = 6000 // с запасом: у новых моделей сюда входят и «размышления»
+			body["max_completion_tokens"] = 9000 // с запасом: у новых моделей сюда входят и «размышления»
 		}
-		payload, _ := json.Marshal(body)
-		httpReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, aiBaseURLFor(apiKey)+"/chat/completions", bytes.NewReader(payload))
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "Не удалось подготовить запрос")
-			return
-		}
-		httpReq.Header.Set("Content-Type", "application/json")
-		httpReq.Header.Set("Authorization", "Bearer "+apiKey)
-		resp, err := defectVisionHTTP.Do(httpReq)
+		resp, err := postAI(defectVisionHTTP, r, apiKey, body)
 		if err != nil {
 			log.Printf("defect-vision: upstream error: %v", err)
 			writeJSON(w, http.StatusBadGateway, map[string]interface{}{"error": "upstream", "message": "ИИ-модель не ответила"})

@@ -31,6 +31,8 @@ func TestMain(m *testing.M) {
 		fmt.Println("cannot init test database:", err)
 		os.Exit(1)
 	}
+	// тесты регистрации создают этих пользователей заново — убираем следы прошлого прогона
+	_, _ = database.DB.Exec(`DELETE FROM users WHERE email = 'driver_kazakh@stroy.kz' OR email = 'legacy_app@test.kz' OR email LIKE 'consent\_%@test.kz'`)
 	code := m.Run()
 	_ = database.DB.Close()
 	os.Exit(code)

@@ -89,6 +89,9 @@ func TestSmetaPhotoHint(t *testing.T) {
 		t.Errorf("без выбранного вида работ: %+v", out)
 	}
 	// свой ключ пользователя важнее серверного
+	old := openAIDefaultURL
+	openAIDefaultURL = ai.URL
+	defer func() { openAIDefaultURL = old }()
 	if _, out := call(noKey, body("wall_finish"), "X-OpenAI-Key", "sk-user-own-key"); out.Status != "ok" || gotAuth != "Bearer sk-user-own-key" {
 		t.Errorf("ключ пользователя: %+v, передан %q", out, gotAuth)
 	}
