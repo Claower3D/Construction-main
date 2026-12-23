@@ -12,6 +12,10 @@
   .qg-dash-shell .qg-dash-workspace.is-tool {
     padding-left: max(0px, min(calc(var(--qg-side-w) + 24px), calc(2 * var(--qg-side-w) + 48px + 1240px - 100vw)));
   }
+  /* заголовок раздела во всю ширину не должен заезжать под панели, когда отступ страницы равен нулю */
+  .qg-dash-shell .qg-dash-workspace .fullpage-top-bar {
+    padding-left: max(32px, calc(var(--qg-side-w) + 24px - max(0px, min(calc(var(--qg-side-w) + 24px), calc(2 * var(--qg-side-w) + 48px + 1240px - 100vw))))) !important;
+  }
   .app-root[data-view="landing"] > main {
     padding-left: max(0px, min(calc(var(--qg-side-w) + 24px), calc(2 * var(--qg-side-w) + 48px + 1220px - 100vw)));
     transition: padding-left .35s ease;

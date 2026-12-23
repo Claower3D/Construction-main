@@ -1,0 +1,38 @@
+/* Зимнее оформление. Всё, кроме кнопки-снежинки, не ловит нажатия и ничего не сдвигает. */
+.wn-snow, .wn-garland { position: fixed; pointer-events: none; }
+.wn-snow { inset: 0; width: 100%; height: 100%; z-index: 44; }
+.wn-garland { top: 0; left: 0; right: 0; height: 44px; z-index: 45; }
+.wn-wire, .wn-glow { position: absolute; inset: 0; background: url(./wire.svg) 0 0 / 400px 44px repeat-x; }
+.wn-glow--a { background-image: url(./glow-a.svg); animation: wn-blink 2.4s ease-in-out infinite; }
+.wn-glow--b { background-image: url(./glow-b.svg); animation: wn-blink 2.4s ease-in-out -1.2s infinite; }
+@keyframes wn-blink { 0%, 100% { opacity: 1; } 50% { opacity: .12; } }
+
+.wn-toggle {
+  position: absolute; top: 9px; right: 10px; width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid #cfe5ff80; background: #14284fe0; color: #e6f3ff; cursor: pointer; pointer-events: auto;
+}
+.wn-toggle::before { content: ''; position: absolute; inset: -8px; } /* удобнее попасть пальцем */
+.wn-toggle:hover { background: #24457f; }
+.wn-toggle:focus-visible { outline: 2px solid #ffc65a; outline-offset: 2px; }
+.wn-toggle.is-off { opacity: .5; }
+
+
+/* Снежные шапки: рисунок рамки. Лежит под содержимым карточки и выступает над ней на 10px. */
+.qg-winter #root :is(
+  .hx-stat, .lux-feature, .lux-step, .lux-form, .lux-glass--gold, .lux-role, .lux-doc, .svc-card, .lux-app, .lux-faq-card,
+  .qg-tool-panel, .admin-section-box, .crm-sidebar-panel, .crm-calendar-container,
+  .mmp-hero-banner, .mmp-sidebar, .mk-hero, .spe-step, .spe-normbook, .st-tile, .st-card, .rg-card, .of-panel
+) {
+  /* !important: многие карточки задают border целиком, а он сбрасывает рисунок рамки */
+  border-image: url(./cap.svg) 44 40 0 40 / 34px 31px 0 31px / 10px 2px 0 2px round !important;
+}
+
+@media (max-width: 767px) {
+  .wn-wire, .wn-glow { background-size: 300px 33px; }
+  .qg-winter #root :is(.hx-stat, .lux-feature, .lux-step, .lux-form, .lux-glass--gold, .lux-role, .lux-doc, .svc-card, .lux-app, .lux-faq-card,
+    .admin-section-box, .crm-sidebar-panel, .crm-calendar-container, .mmp-hero-banner, .mk-hero, .spe-step, .spe-normbook, .st-tile, .st-card, .rg-card, .of-panel) {
+    border-image-width: 30px 28px 0 28px !important; border-image-outset: 9px 2px 0 2px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .wn-glow { animation: none; } }
+@media print { .wn-snow, .wn-garland { display: none; } .qg-winter * { border-image: none !important; } }
