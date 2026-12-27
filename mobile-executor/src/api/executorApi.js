@@ -1,5 +1,5 @@
 // QazGost Executor Mobile — Real Production Railway Client & Data Sync
-import { createSyncStore, localDateISO, addDaysISO, authHeaders, makeNote, nowTimeLabel, fetchWithTimeout, cleanServerUrl } from './syncCore';
+import { createSyncStore, formatBudget, isClosedDeal, localDateISO, addDaysISO, authHeaders, makeNote, nowTimeLabel, fetchWithTimeout, cleanServerUrl } from './syncCore';
 import { rememberVerifiedLogin, checkVerifiedLogin, forgetVerifiedLogin } from './offlineAuth';
 const STORAGE_KEY_ORDERS = 'qazgost_executor_orders_perm';
 const STORAGE_KEY_AUTH = 'qazgost_executor_auth_perm';
@@ -79,7 +79,7 @@ export function resolveExecutorProfile(cleanLogin, serverUser = null) {
       login: cleanLogin,
       email: serverUser.email || (cleanLogin.includes('@') ? cleanLogin : `${cleanLogin}@qazgost.kz`),
       role: serverUser.role || 'Бригадир строительно-монтажных работ',
-      phone: serverUser.phone || '+7 (705) 333-44-55',
+      phone: serverUser.phone || '',
       crewSize: 'Бригада СМР',
       avatar: '🔨'
     };
@@ -289,7 +289,8 @@ export function toggleWorkStage(orderId, stageId, isDone, stageNote = '', author
     if (stageNote) stages[sIdx].note = stageNote;
     const doneCount = stages.filter(s => s.done).length;
     let status = o.status;
-    if (doneCount === stages.length) status = 'Завершено';
+    if (isClosedDeal(o.status)) status = o.status; // «Успешно» и «Закрыта» ставит менеджер, этапы их не меняют
+    else if (doneCount === stages.length) status = 'Завершено';
     else if (doneCount > 0 && (o.status === 'Новые' || o.status === 'Выезд назначен')) status = 'В работе';
     const text = `${isDone ? 'Выполнен этап' : 'Сброшен этап'}: "${stages[sIdx].title}"${stageNote ? ` (${stageNote})` : ''}`
       + (status !== o.status ? `; статус → «${status}»` : '');
@@ -325,6 +326,21 @@ export function addWorkPhoto(orderId, photoObj, authorName = 'Бригадир')
       `Фотоотчёт «${photoObj.tag || 'Этап СМР'}»: ${photoObj.serverUrl ? photoObj.serverUrl : 'фото хранится только на телефоне бригадира'}`,
       authorName
     ), ...(o.notes || [])]
+  }));
+}
+
+/** Корзина маркета → заявка на материалы по объекту. Список и сумма уходят менеджеру заметкой. */
+const materialsText = (cart) => {
+  const items = cart.estimateItems || [];
+  const lines = items.map((i) => `${i.name} — ${i.qty} ${i.unit}, ${formatBudget(i.total)}`);
+  return `Заявка на материалы (${items.length} поз.) на ${formatBudget(cart.budget)}: ${lines.join('; ')}`;
+};
+
+export function requestMaterials(orderId, cart, authorName = 'Бригадир') {
+  return ordersStore.edit(orderId, (o) => ({
+    ...o,
+    materials: [...(cart.estimateItems || []).map((i) => ({ name: i.name, qty: i.qty, unit: i.unit, status: 'requested' })), ...(o.materials || [])],
+    notes: [makeNote(materialsText(cart), authorName), ...(o.notes || [])]
   }));
 }
 
@@ -387,27 +403,18 @@ export async function loginExecutor(serverUrl, loginInput, password) {
 
       if (res.ok) {
         const data = await res.json();
+        if ((data.user?.role || 'customer') === 'customer') {
+          return { success: false, error: 'Это аккаунт заказчика. Откройте приложение «Заказчик» или попросите администратора выдать роль исполнителя.' };
+        }
         return finishOnline(data.user, data.token);
       }
       if (res.status === 400 || res.status === 401) {
-        // Аккаунта ещё нет на сервере — создаём его с введённым паролем.
-        // Если аккаунт есть, сервер ответит «уже существует» → значит, пароль неверный.
-        try {
-          const regRes = await fetchWithTimeout(`${cleanUrl}/api/v1/auth/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: cleanEmail, password: cleanPass, name: defaultProfile.name, role: 'executor' })
-          }, 5000);
-          if (regRes.ok) {
-            const regData = await regRes.json();
-            return finishOnline(regData.user, regData.token);
-          }
-        } catch (regErr) {
-          console.warn('[ExecutorApi] auto-register skipped:', regErr && regErr.message);
-        }
+        // Новый аккаунт сам не создаётся: раньше опечатка в логине заводила ещё одного работника
         forgetVerifiedLogin('executor', cleanLogin);
-        return { success: false, error: 'Неверный логин или пароль' };
+        const why = res.status === 400 ? await res.json().then((b) => b && b.error).catch(() => '') : '';
+        return { success: false, error: why || 'Неверный логин или пароль' };
       }
+      if (res.status === 429) return { success: false, error: 'Слишком много попыток входа. Подождите несколько минут.' };
       // 5xx и прочее — сервер недоступен, пробуем офлайн-вход ниже
     } catch (err) {
       console.warn('[ExecutorApi] server unreachable, trying offline login:', err && err.message);

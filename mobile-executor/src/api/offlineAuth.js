@@ -2,7 +2,7 @@
 // После успешного входа через сервер на телефоне сохраняется соль и SHA-256 от логина и пароля
 // (сам пароль не хранится). Без связи с сервером войти можно только в такой, уже проверенный
 // на этом телефоне аккаунт и только с тем же паролем.
-// Одинаковая копия лежит в mobile-engineer и mobile-executor (src/api/offlineAuth.js).
+// Одинаковая копия лежит в mobile-engineer, mobile-executor и mobile-manager (src/api/offlineAuth.js).
 
 function storageKey(app) {
   return `qazgost_${app}_verified_logins`;

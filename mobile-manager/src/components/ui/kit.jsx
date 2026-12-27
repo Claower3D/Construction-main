@@ -140,6 +140,15 @@ export function EmptyState({ icon, title, text, action }) {
   );
 }
 
+/** Новый работник: чужие заявки откроются после подтверждения администратором */
+export function ApprovalNote() {
+  return (
+    <div className="qz-card" role="status" style={{ margin: 'var(--sp-3) var(--sp-4) 0' }}>
+      <b>Аккаунт ждёт подтверждения.</b> Администратор проверит его, и здесь появятся заявки клиентов. Пока видны только ваши.
+    </div>
+  );
+}
+
 export function SyncBanner({ pending, error, onRetry }) {
   if (!(pending > 0) && !error) return null;
   return (

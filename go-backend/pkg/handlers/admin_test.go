@@ -163,7 +163,7 @@ func TestTesterRolePermissions(t *testing.T) {
 	if !isStaff("tester") {
 		t.Errorf("isStaff(tester) должен быть true для полного доступа ко всем разделам")
 	}
-	if !crmSeesAll("tester") {
+	if !crmSeesAll("usr_tester_viktoria", "tester") {
 		t.Errorf("crmSeesAll(tester) должен быть true")
 	}
 	// Админка строго запрещена для tester

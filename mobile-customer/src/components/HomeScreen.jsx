@@ -90,7 +90,7 @@ export default function HomeScreen({ user, city, orders, onEstimate, onDefects, 
                 title={o.title}
                 number={String(o.id).startsWith('local') ? null : o.id}
                 meta={[{ icon: <MapPin size={14} />, text: o.location }]}
-                amount={o.totalSum ? formatMoney(o.totalSum) : null}
+                amount={o.totalSum || 0}
                 date={o.deadline}
                 tag={o._pending ? <span className="qz-tag is-warn">Не отправлен</span> : null}
                 onOpen={() => onOpenOrder(o)}

@@ -10,6 +10,7 @@ import LeadCreateModal from './components/LeadCreateModal';
 import SettingsModal from './components/SettingsModal';
 import LoginScreen from './components/LoginScreen';
 import { Toast, SyncBanner } from './components/ui/kit';
+import { useAndroidBack } from './utils/useAndroidBack';
 import {
   getStoredDeals,
   getStoredSettings,
@@ -26,10 +27,12 @@ import {
   makeNote
 } from './api/crmApi';
 
+const ownerOf = (a) => a?.user?.email || a?.user?.login || '';
+
 export default function App() {
   const [auth, setAuth] = useState(getStoredAuth());
   // Hydrate synchronously from storage so the very first sync works on the real local list
-  const [deals, setDeals] = useState(() => getStoredDeals());
+  const [deals, setDeals] = useState(() => { if (auth) dealsStore.claim(ownerOf(auth)); return getStoredDeals(); });
   const [settings, setSettings] = useState(getStoredSettings());
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedDeal, setSelectedDeal] = useState(null);
@@ -66,6 +69,7 @@ export default function App() {
     setIsSyncing(true);
     const res = await syncDeals();
     setIsSyncing(false);
+    if (res.aborted) return res; // за это время вышли из аккаунта
     if (res.success) {
       setIsOnline(true);
       setSyncLatency(res.latencyMs);
@@ -119,6 +123,8 @@ export default function App() {
 
   // Auth Handlers
   const handleLoginSuccess = (authData) => {
+    dealsStore.claim(ownerOf(authData), { login: true });
+    applyList(getStoredDeals());
     setAuth(authData); // sync starts from the effect above
     showToast(`✓ Добро пожаловать, ${authData.user.name.split(' ')[0]}!`);
   };
@@ -126,7 +132,11 @@ export default function App() {
   const handleLogout = () => {
     if (window.confirm('Выйти из аккаунта менеджера?')) {
       clearStoredAuth();
+      dealsStore.wipe({ keepUnsent: true }); // неотправленное дождётся этого же менеджера, остальное убираем
       setAuth(null);
+      setActiveTab('dashboard');
+      setSyncError(null);
+      applyList([]);
       showToast('Вы вышли из системы');
     }
   };
@@ -198,6 +208,15 @@ export default function App() {
     showToast('Настройки сохранены');
     if (auth) handleSync(true);
   };
+
+  // кнопка «Назад» закрывает окно, затем возвращает на «Сводку»
+  useAndroidBack(() => {
+    if (showSettingsModal) { setShowSettingsModal(false); return true; }
+    if (showNewLeadModal || showVoiceModal) { setShowNewLeadModal(false); setShowVoiceModal(false); return true; }
+    if (selectedDeal) { setSelectedDeal(null); return true; }
+    if (activeTab !== 'dashboard') { setActiveTab('dashboard'); setSearchQuery(''); return true; }
+    return false;
+  }, !!auth);
 
   // If user is not logged in, render the LoginScreen!
   if (!auth) {

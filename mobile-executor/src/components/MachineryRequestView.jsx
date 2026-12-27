@@ -2,13 +2,13 @@ import React from 'react';
 import { Truck } from 'lucide-react';
 import MachineryForm from './MachineryForm';
 import { EmptyState } from './ui/kit';
-import { localDateISO } from '../api/syncCore';
+import { localDateISO, isClosedDeal } from '../api/syncCore';
 
 const MACH_STATUS = { ordered: 'заказана', confirmed: 'подтверждена', completed: 'отработала', cancelled: 'отменена' };
 
 export default function MachineryRequestView({ orders = [], onRequestMachinery }) {
   const today = localDateISO();
-  const activeOrders = orders.filter(o => o.status !== 'Завершено');
+  const activeOrders = orders.filter(o => !isClosedDeal(o.status));
   const all = [];
   orders.forEach(o => (o.machinery || []).forEach(m => all.push({ ...m, orderTitle: o.title, orderLocation: o.location })));
   const upcoming = all.filter(m => (m.date || '') >= today).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));

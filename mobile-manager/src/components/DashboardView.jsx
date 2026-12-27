@@ -2,23 +2,22 @@ import React from 'react';
 import { CalendarCheck, ChevronRight } from 'lucide-react';
 import DealCard from './DealCard';
 import { STAGES } from '../api/crmApi';
-import { localDateISO, parseLocalDate } from '../api/syncCore';
+import { localDateISO, parseLocalDate, isClosedDeal } from '../api/syncCore';
 import { EmptyState, formatMoney, statusTone } from './ui/kit';
 
-const CLOSED = ['Успешно', 'Отказ'];
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const WEEKDAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 
 export default function DashboardView({ deals, onSelectDeal, onOpenNewLead, onOpenTab }) {
   const today = localDateISO();
   const d = parseLocalDate(today);
-  const open = deals.filter(x => !CLOSED.includes(x.status));
+  const open = deals.filter(x => !isClosedDeal(x.status));
   const todays = open.filter(x => x.date === today).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
   const attention = open
     .filter(x => x.date !== today && ((x.date && x.date < today) || x.priority === 'urgent'))
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
   const pipelineSum = open.reduce((s, x) => s + (Number(x.budget) || 0), 0);
-  const wonSum = deals.filter(x => x.status === 'Успешно').reduce((s, x) => s + (Number(x.budget) || 0), 0);
+  const wonSum = deals.filter(x => isClosedDeal(x.status) && !/отказ|отмен/i.test(x.status)).reduce((s, x) => s + (Number(x.budget) || 0), 0);
   const maxStage = Math.max(1, ...STAGES.map(st => deals.filter(x => x.status === st).length));
 
   return (

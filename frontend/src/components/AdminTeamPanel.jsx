@@ -19,6 +19,7 @@ const ALL_ROLES = [...ROLES, { key: 'admin', label: 'Администратор'
 const ROLE_RU = Object.fromEntries(ALL_ROLES.map((r) => [r.key, r.label]));
 const COMPANY_TYPES = ['Подрядчик', 'Субподрядчик', 'Поставщик', 'Проектная организация', 'Заказчик'];
 const EMPTY_USER = { name: '', email: '', role: 'executor', phone: '', city: '', companyId: '' };
+const WORKERS = ['engineer', 'executor', 'company'];
 const EMPTY_COMPANY = { name: '', bin: '', city: '', phone: '', director: '', type: 'Подрядчик' };
 
 async function api(method, path, body) {
@@ -93,6 +94,17 @@ export default function AdminTeamPanel({ readOnly = false }) {
       setNote(on
         ? { title: 'Просмотр открыт', text: 'Человек видит «Застройщика» и панель администратора, но ничего там не меняет. Обновление дойдёт до него в течение минуты.' }
         : { title: 'Просмотр закрыт', text: 'Доступ закрыт сразу, даже если человек сейчас в кабинете.' });
+      await load();
+    } catch (err) { setError(err.message); }
+  };
+
+  // «Заявки клиентов»: новый инженер, исполнитель или компания видят чужие заявки только после подтверждения
+  const setAccess = async (u, on) => {
+    try {
+      await api('PATCH', `/api/v1/admin/users/${encodeURIComponent(u.id)}`, { verified: on });
+      setNote(on
+        ? { title: 'Подтверждён', text: `${u.name || u.email}: теперь видит заявки клиентов.` }
+        : { title: 'Доступ закрыт', text: `${u.name || u.email}: теперь видит только свои заявки.` });
       await load();
     } catch (err) { setError(err.message); }
   };
@@ -211,10 +223,10 @@ export default function AdminTeamPanel({ readOnly = false }) {
         <div className="atp-table-wrap">
           <table className="atp-table">
             <thead>
-              <tr><th>ФИО</th><th>Логин</th><th>Роль</th><th>Фирма</th><th title="Видит «Застройщика» и панель администратора, но ничего там не меняет">Просмотр всего</th><th>Вход</th></tr>
+              <tr><th>ФИО</th><th>Логин</th><th>Роль</th><th>Фирма</th><th title="Видит заявки, имена и телефоны всех клиентов">Заявки клиентов</th><th title="Видит «Застройщика» и панель администратора, но ничего там не меняет">Просмотр всего</th><th>Вход</th></tr>
             </thead>
             <tbody>
-              {users.length === 0 && <tr><td colSpan={6} className="atp-empty">Никого не найдено.</td></tr>}
+              {users.length === 0 && <tr><td colSpan={7} className="atp-empty">Никого не найдено.</td></tr>}
               {users.map((u) => (
                 <tr key={u.id}>
                   <td><strong>{u.name || '—'}</strong>{u.phone ? <div className="atp-sub">{u.phone}</div> : null}</td>
@@ -230,6 +242,14 @@ export default function AdminTeamPanel({ readOnly = false }) {
                       <option value="">Без фирмы</option>
                       {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
+                  </td>
+                  <td>
+                    {!WORKERS.includes(u.role)
+                      ? <span className="atp-sub">{u.role === 'customer' ? 'только свои' : 'видит'}</span>
+                      : u.worksAccess
+                        ? <>видит {!readOnly && <button type="button" className="atp-link" onClick={() => setAccess(u, false)}>закрыть</button>}</>
+                        : readOnly ? <span className="atp-pill atp-pill--wait">ждёт подтверждения</span>
+                          : <button type="button" className="atp-btn atp-btn--gold" onClick={() => setAccess(u, true)}>Подтвердить</button>}
                   </td>
                   <td>
                     {u.role === 'admin'

@@ -102,6 +102,7 @@ func InitDB(dbURL string) error {
 	ensureObserverSaken()
 	ensureTesterViktoria()
 	ensureEngineerSvyatoslav()
+	keepExistingWorkersAccess()
 
 	// Seed inserts orders 101/102 with explicit ids; keep SERIAL ahead of MAX(id),
 	// otherwise the 101st order fails with a duplicate key.
@@ -204,6 +205,10 @@ func runMigrations() error {
 	// Idempotent column additions for existing databases (Railway prod)
 	migrations = append(migrations,
 		`ALTER TABLE orders ADD COLUMN IF NOT EXISTS engineer_id TEXT DEFAULT ''`,
+		`ALTER TABLE orders ADD COLUMN IF NOT EXISTS description TEXT DEFAULT ''`,
+		`ALTER TABLE orders ADD COLUMN IF NOT EXISTS client_ref TEXT DEFAULT ''`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS orders_client_ref_uq ON orders (created_by, client_ref) WHERE client_ref <> ''`,
+		`ALTER TABLE users ADD COLUMN IF NOT EXISTS works_access BOOLEAN NOT NULL DEFAULT FALSE`,
 		`ALTER TABLE equipment ADD COLUMN IF NOT EXISTS price_per_hour REAL DEFAULT 0`,
 		`ALTER TABLE equipment ADD COLUMN IF NOT EXISTS owner_id TEXT DEFAULT ''`,
 		`ALTER TABLE equipment ADD COLUMN IF NOT EXISTS owner_name TEXT DEFAULT ''`,
@@ -478,7 +483,7 @@ func CreateUser(u *models.User) error {
 	return err
 }
 
-const orderColumns = `id,title,location,time_range,type,contractor,status,deadline,job_type,client_name,client_phone,estimate_items,total_sum,stages,COALESCE(engineer_id,''),created_by,created_at`
+const orderColumns = `id,title,location,time_range,type,contractor,status,deadline,job_type,client_name,client_phone,estimate_items,total_sum,stages,COALESCE(engineer_id,''),created_by,created_at,COALESCE(description,''),COALESCE(client_ref,'')`
 
 type rowScanner interface {
 	Scan(dest ...interface{}) error
@@ -487,7 +492,7 @@ type rowScanner interface {
 func scanOrder(sc rowScanner) (*models.Order, error) {
 	o := &models.Order{}
 	var itemsJSON, stagesJSON string
-	if err := sc.Scan(&o.ID, &o.Title, &o.Location, &o.Time, &o.Type, &o.Contractor, &o.Status, &o.Deadline, &o.JobType, &o.ClientName, &o.ClientPhone, &itemsJSON, &o.TotalSum, &stagesJSON, &o.EngineerID, &o.CreatedBy, &o.CreatedAt); err != nil {
+	if err := sc.Scan(&o.ID, &o.Title, &o.Location, &o.Time, &o.Type, &o.Contractor, &o.Status, &o.Deadline, &o.JobType, &o.ClientName, &o.ClientPhone, &itemsJSON, &o.TotalSum, &stagesJSON, &o.EngineerID, &o.CreatedBy, &o.CreatedAt, &o.Description, &o.ClientRef); err != nil {
 		return nil, err
 	}
 	_ = json.Unmarshal([]byte(itemsJSON), &o.EstimateItems)
@@ -528,8 +533,13 @@ func GetOrderByID(id int64) (*models.Order, error) {
 func CreateOrder(o *models.Order) error {
 	itemsJSON, _ := json.Marshal(o.EstimateItems)
 	stagesJSON, _ := json.Marshal(o.Stages)
-	return DB.QueryRow(`INSERT INTO orders (title,location,time_range,type,contractor,status,deadline,job_type,client_name,client_phone,estimate_items,total_sum,stages,created_by,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
-		o.Title, o.Location, o.Time, o.Type, o.Contractor, o.Status, o.Deadline, o.JobType, o.ClientName, o.ClientPhone, string(itemsJSON), o.TotalSum, string(stagesJSON), o.CreatedBy, o.CreatedAt).Scan(&o.ID)
+	return DB.QueryRow(`INSERT INTO orders (title,location,time_range,type,contractor,status,deadline,job_type,client_name,client_phone,estimate_items,total_sum,stages,created_by,created_at,description,client_ref) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
+		o.Title, o.Location, o.Time, o.Type, o.Contractor, o.Status, o.Deadline, o.JobType, o.ClientName, o.ClientPhone, string(itemsJSON), o.TotalSum, string(stagesJSON), o.CreatedBy, o.CreatedAt, o.Description, o.ClientRef).Scan(&o.ID)
+}
+
+// GetOrderByClientRef находит заказ, который этот же человек уже отправил с тем же ключом
+func GetOrderByClientRef(uid, ref string) (*models.Order, error) {
+	return scanOrder(DB.QueryRow(`SELECT `+orderColumns+` FROM orders WHERE created_by=$1 AND client_ref=$2`, uid, ref))
 }
 
 // OrderPatchColumns maps JSON field names accepted by PATCH/PUT to DB columns
@@ -537,7 +547,7 @@ var OrderPatchColumns = map[string]string{
 	"title": "title", "location": "location", "time": "time_range", "type": "type",
 	"contractor": "contractor", "status": "status", "deadline": "deadline", "jobType": "job_type",
 	"clientName": "client_name", "clientPhone": "client_phone", "estimateItems": "estimate_items",
-	"totalSum": "total_sum", "stages": "stages",
+	"totalSum": "total_sum", "stages": "stages", "description": "description",
 }
 
 // PatchOrder updates only the provided columns. Returns sql.ErrNoRows if the order does not exist.

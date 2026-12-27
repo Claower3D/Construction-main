@@ -129,7 +129,7 @@ export default function UserOrdersPage({ currentUser, onBack, onSwitchRole, embe
                 date: so.createdAt ? new Date(so.createdAt).toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' }) : '',
                 city: so.location || '',
                 category: so.jobType || 'Общестроительные работы',
-                description: '',
+                description: so.description || '',
                 stages: Array.isArray(so.stages) ? so.stages : []
               };
               if (canSee(mapped)) merged.unshift(mapped);

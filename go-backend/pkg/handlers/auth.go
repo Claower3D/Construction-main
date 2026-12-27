@@ -300,6 +300,9 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Ошибка создания пользователя"})
 		return
 	}
+	if _, ok := teamAccounts[email]; ok { // своих сотрудников подтверждать не нужно
+		_ = database.GrantWorkAccess(user.ID)
+	}
 
 	// If executor registered with equipment, automatically add equipment to marketplace
 	if req.HasEquipment || req.EquipmentName != "" || (req.Role == "executor" && req.EquipmentCategory != "") {

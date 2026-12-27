@@ -337,15 +337,18 @@ export default function MarketplaceView({
       : `Заказ из маркета (${selectedCartItems.length} поз.)`;
     const description = `Позиции из корзины:\n${lines.join('\n')}\nИтого: ${formatPrice(selectedCartTotal, currency)}`;
     if (onAddItem) {
-      onAddItem({
+      const accepted = onAddItem({
         title,
         name: title,
         budget: selectedCartTotal > 0 ? String(Math.round(selectedCartTotal)) : '',
         description,
         estimateItems
       });
-      setCart(prev => prev.filter(x => x.selected === false));
       setShowCart(false);
+      const ids = new Set(selectedCartItems.map(x => `${x.kind}:${x.id}`));
+      Promise.resolve(accepted).then((ok) => { // false — заявку не отправили, корзина остаётся
+        if (ok !== false) setCart(prev => prev.filter(x => !ids.has(`${x.kind}:${x.id}`)));
+      });
     } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(description).catch(() => {});
       setCopiedNotice(true);

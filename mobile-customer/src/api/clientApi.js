@@ -31,7 +31,11 @@ export function setCity(c) { safeSetItem(K_CITY, c); }
 
 // ── Авторизация ──
 export function loadAuth() { return readJSON(K_AUTH, null); }
-export function saveAuth(a) { if (a) safeSetItem(K_AUTH, JSON.stringify(a)); else localStorage.removeItem(K_AUTH); }
+export function saveAuth(a) {
+  localStorage.removeItem(K_ORDERS); // заказы прошлого человека не показываем следующему
+  if (a) safeSetItem(K_AUTH, JSON.stringify(a)); else localStorage.removeItem(K_AUTH);
+}
+const ownerKey = () => String(loadAuth()?.user?.email || '').toLowerCase();
 export function headers() { return authHeaders(loadAuth()?.token); }
 
 async function postJSON(path, body, ms = 12000, extraHeaders = {}) {
@@ -82,8 +86,14 @@ export const ORDER_STATUSES = ['Новые', 'Запланировано', 'В �
 
 export function loadOrders() { return readJSON(K_ORDERS, []); }
 function saveOrders(list) { return safeSetItem(K_ORDERS, JSON.stringify(list.slice(0, 200))); }
-export function loadPending() { return readJSON(K_PENDING, []); }
-function savePending(list) { return safeSetItem(K_PENDING, JSON.stringify(list)); }
+
+// Неотправленные заказы: каждый помнит, чей он (_owner; пусто — оформлен без входа).
+// Чужие неотправленные не показываются и под чужим аккаунтом не уходят.
+const allPending = () => { const v = readJSON(K_PENDING, []); return Array.isArray(v) ? v : []; };
+const isMine = (p) => !p._owner || p._owner === ownerKey();
+export function loadPending() { return allPending().filter(isMine); }
+function addPending(order) { return safeSetItem(K_PENDING, JSON.stringify([order, ...allPending()])); }
+function dropPending(ids) { return safeSetItem(K_PENDING, JSON.stringify(allPending().filter((p) => !ids.has(String(p.id))))); }
 
 function normalizeOrder(o) {
   return {
@@ -99,15 +109,21 @@ function normalizeOrder(o) {
     clientName: o.clientName || '',
     clientPhone: o.clientPhone || '',
     contractor: o.contractor || '',
-    estimateItems: Array.isArray(o.estimateItems) ? o.estimateItems : [],
+    description: o.description || '',
+    clientRef: o.clientRef || '',
+    estimateItems: (Array.isArray(o.estimateItems) ? o.estimateItems : []).map((it) => ({
+      name: it.name || '', unit: it.unit || '', qty: Number(it.qty ?? it.quantity) || 0,
+      price: Number(it.price) || 0, sum: Number(it.sum ?? it.total) || 0
+    })),
     stages: Array.isArray(o.stages) ? o.stages : [],
     createdAt: o.createdAt || new Date().toISOString(),
-    _pending: !!o._pending
+    _pending: !!o._pending,
+    _owner: o._owner || ''
   };
 }
 
 export async function fetchOrders() {
-  if (!loadAuth()?.token) return { orders: [...loadPending(), ...loadOrders()].map(normalizeOrder), offline: true };
+  if (!loadAuth()?.token) return { orders: loadPending().map(normalizeOrder), offline: true };
   try {
     const res = await fetchWithTimeout(`${getServerUrl()}/api/v1/orders`, { headers: { Accept: 'application/json', ...headers() } }, 10000);
     if (res.status === 401) { logout(); throw new Error('Сессия истекла. Войдите снова.'); }
@@ -116,6 +132,9 @@ export async function fetchOrders() {
     const list = (Array.isArray(data) ? data : (data.items || data.orders || [])).map(normalizeOrder)
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     saveOrders(list);
+    // ответ на отправку мог не дойти, а заказ — дойти: такой больше не «неотправленный»
+    const arrived = new Set(list.map((o) => o.clientRef).filter(Boolean));
+    dropPending(new Set(loadPending().filter((p) => p.clientRef && arrived.has(p.clientRef)).map((p) => String(p.id))));
     return { orders: [...loadPending().map(normalizeOrder), ...list], offline: false };
   } catch (e) {
     return { orders: [...loadPending(), ...loadOrders()].map(normalizeOrder), offline: true, error: networkError(e).message };
@@ -138,20 +157,21 @@ export function buildOrder(draft) {
     clientName: draft.name || auth?.user?.name || '',
     clientPhone: draft.phone || auth?.user?.phone || '',
     estimateItems: (draft.estimateItems || []).map((it) => ({
-      name: String(it.name || ''), unit: String(it.unit || ''), quantity: Number(it.volume ?? it.quantity) || 0,
-      price: Number(it.unit_price ?? it.price) || 0, total: Number(it.total) || 0
+      name: String(it.name || ''), unit: String(it.unit || ''), qty: Number(it.volume ?? it.quantity ?? it.qty) || 0,
+      price: Number(it.unit_price ?? it.price) || 0, sum: Number(it.total ?? it.sum) || 0
     })),
     totalSum: Math.max(0, Math.round(Number(draft.budget) || 0)),
     stages: [],
-    description: draft.description || ''
+    description: draft.description || '',
+    clientRef: genId('ref') // по этому ключу сервер узнаёт повторную отправку и не создаёт второй заказ
   };
 }
 
 export async function createOrder(draft) {
   const body = buildOrder(draft);
   if (!loadAuth()?.token) {
-    const local = normalizeOrder({ ...body, id: genId('local'), _pending: true });
-    savePending([local, ...loadPending()]);
+    const local = normalizeOrder({ ...body, id: genId('local'), _pending: true, _owner: '' });
+    addPending(local);
     return { order: local, queued: true, reason: 'login' };
   }
   try {
@@ -162,8 +182,8 @@ export async function createOrder(draft) {
   } catch (e) {
     const err = networkError(e);
     if (err.message.startsWith('Нет связи') || err.message.startsWith('Сервер не ответил')) {
-      const local = normalizeOrder({ ...body, id: genId('local'), _pending: true });
-      savePending([local, ...loadPending()]);
+      const local = normalizeOrder({ ...body, id: genId('local'), _pending: true, _owner: ownerKey() });
+      addPending(local);
       return { order: local, queued: true, reason: 'offline' };
     }
     throw err;
@@ -171,22 +191,24 @@ export async function createOrder(draft) {
 }
 
 /** Отправить заказы, сохранённые без сети или до входа. */
-export async function flushPending() {
-  const pending = loadPending();
-  if (!pending.length || !loadAuth()?.token) return { sent: 0, left: pending.length };
-  const left = [];
+let flushing = null;
+export function flushPending() {
+  if (!flushing) flushing = doFlush().finally(() => { flushing = null; }); // таймер и кнопка одновременно — одна отправка
+  return flushing;
+}
+
+async function doFlush() {
+  if (!loadAuth()?.token) return { sent: 0, left: loadPending().length };
   let sent = 0;
-  for (const p of pending) {
+  for (const p of loadPending()) {
     try {
-      const { _pending, id, createdAt, ...body } = p;
-      await postJSON('/api/v1/orders', { ...body, status: 'Новые' });
+      const { _pending, _owner, id, createdAt, ...body } = p;
+      await postJSON('/api/v1/orders', { ...body, clientRef: p.clientRef || String(id), status: 'Новые' });
+      dropPending(new Set([String(id)]));
       sent += 1;
-    } catch {
-      left.push(p);
-    }
+    } catch { /* остаётся в очереди */ }
   }
-  savePending(left);
-  return { sent, left: left.length };
+  return { sent, left: loadPending().length };
 }
 
 // ── Смета по фото ──

@@ -57,7 +57,7 @@ export default function OrdersScreen({ orders, loading, offline, error, loggedIn
               title={o.title}
               number={String(o.id).startsWith('local') ? null : o.id}
               meta={[{ icon: <MapPin size={14} />, text: o.location }, { icon: <Hammer size={14} />, text: o.contractor ? `Исполнитель: ${o.contractor}` : 'Ищем исполнителя' }]}
-              amount={o.totalSum ? formatMoney(o.totalSum) : null}
+              amount={o.totalSum || 0}
               date={o.deadline}
               tag={o._pending ? <span className="qz-tag is-warn">Не отправлен</span> : null}
               onOpen={() => setOpenOrder(o)}
@@ -76,12 +76,18 @@ export default function OrdersScreen({ orders, loading, offline, error, loggedIn
               <dt>Исполнитель</dt><dd>{openOrder.contractor || 'ещё не выбран'}</dd>
               {openOrder.clientPhone && <><dt>Ваш телефон</dt><dd>{openOrder.clientPhone}</dd></>}
             </dl>
+            {openOrder.description && (
+              <div className="qz-card">
+                <h3 className="qz-h3" style={{ marginBottom: 8 }}>Описание</h3>
+                <p className="qz-small" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{openOrder.description}</p>
+              </div>
+            )}
             {openOrder.estimateItems?.length > 0 && (
               <div className="qz-card">
                 <h3 className="qz-h3" style={{ marginBottom: 8 }}>Смета</h3>
                 <ul className="cl-items">
                   {openOrder.estimateItems.map((it, i) => (
-                    <li key={i}><span className="qz-grow"><strong>{it.name}</strong><span className="qz-xs qz-faint">{(Math.round((Number(it.quantity) || 0) * 100) / 100).toLocaleString('ru-RU')} {it.unit}</span></span><span className="cl-item-sum">{formatMoney(it.total)}</span></li>
+                    <li key={i}><span className="qz-grow"><strong>{it.name}</strong><span className="qz-xs qz-faint">{(Math.round((Number(it.qty) || 0) * 100) / 100).toLocaleString('ru-RU')} {it.unit}</span></span><span className="cl-item-sum">{formatMoney(it.sum)}</span></li>
                   ))}
                 </ul>
               </div>

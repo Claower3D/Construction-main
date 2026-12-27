@@ -12,12 +12,14 @@ import SettingsModal from './components/SettingsModal';
 import LoginScreen from './components/LoginScreen';
 import {
   getSavedAuth, setSavedAuth, getStoredDeals, syncDeals, pendingSyncCount, loadDemoDeals, resetCachedDeals,
-  updateDealStatus, saveInspectionReport, updateDealSchedule, attachDefectReport, attachEstimate,
+  updateDealStatus, saveInspectionReport, updateDealSchedule, attachDefectReport, attachEstimate, addMaterials,
   getSavedServerUrl, setSavedServerUrl, dealsStore, getAuthHeaders
 } from './api/engineerApi';
 import { FALLBACK_MATERIALS, FALLBACK_EQUIPMENT } from './data/marketFallback';
-import { localDateISO } from './api/syncCore';
-import { Toast, SyncBanner } from './components/ui/kit';
+import { localDateISO, isClosedDeal } from './api/syncCore';
+import { Toast, SyncBanner, ApprovalNote } from './components/ui/kit';
+import SupplyTargetSheet from './components/SupplyTargetSheet';
+import { useAndroidBack } from './utils/useAndroidBack';
 
 // Ошибки браузера («Failed to fetch») показываем по-русски
 const humanSyncError = (msg) => (/failed to fetch|networkerror|load failed|network request failed/i.test(String(msg || '')) ? 'Нет связи с сервером, данные сохранены на телефоне' : msg);
@@ -26,10 +28,12 @@ const TITLES = { inspections: 'Объекты', calendar: 'Календарь в
 
 const HEARTBEAT_MS = 60000;
 
+const ownerOf = (a) => a?.email || a?.login || '';
+
 export default function App() {
   const [authData, setAuthData] = useState(() => getSavedAuth());
   const [serverUrl, setServerUrl] = useState(() => getSavedServerUrl());
-  const [deals, setDeals] = useState(() => getStoredDeals());
+  const [deals, setDeals] = useState(() => { if (authData) dealsStore.claim(ownerOf(authData)); return getStoredDeals(); });
   const [activeTab, setActiveTab] = useState('inspections'); // 'inspections' | 'calendar' | 'defects' | 'estimates' | 'marketplace' | 'tools'
   const [selectedDeal, setSelectedDeal] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -39,6 +43,8 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingCount, setPendingCount] = useState(() => pendingSyncCount());
   const [syncError, setSyncError] = useState(null);
+  const [pendingApproval, setPendingApproval] = useState(false);
+  const [supply, setSupply] = useState(null); // корзина маркета, для которой выбирают объект
   const [toastMessage, setToastMessage] = useState(null);
   const toastTimerRef = useRef(null);
 
@@ -63,6 +69,8 @@ export default function App() {
     setIsSyncing(true);
     const res = await syncDeals();
     setIsSyncing(false);
+    if (res.aborted) return res; // за это время вышли из аккаунта
+    if (res.success) setPendingApproval(!!res.pendingApproval);
     setIsOnline(!!res.success);
     if (res.success) {
       setSyncError(res.errors && res.errors.length ? humanSyncError(res.errors[0]) : null);
@@ -138,8 +146,13 @@ export default function App() {
 
   const handleLogout = () => {
     setSavedAuth(null);
+    dealsStore.wipe({ keepUnsent: true }); // неотправленное дождётся этого же человека, остальное убираем
     setAuthData(null);
     setShowSettings(false);
+    setSelectedDeal(null);
+    setActiveTab('inspections');
+    setSyncError(null);
+    applyDeals([]);
   };
 
   const handleResetCache = async () => {
@@ -147,9 +160,32 @@ export default function App() {
     await handleSync(true);
   };
 
-  const handleAddProductToEstimate = (product) => {
-    showToast(`«${product.name}» (${Math.round(product.price).toLocaleString('ru-RU')} ₸ / ${product.unit}) добавлен в список материалов`);
+  // корзина очищается только после того, как её отнесли к объекту
+  const handleAddProductToEstimate = (cart) => new Promise((resolve) => setSupply({ cart, resolve }));
+  const closeSupply = () => { supply?.resolve(false); setSupply(null); };
+  const handleSupplyTarget = async (dealId) => {
+    const { cart, resolve } = supply;
+    setSupply(null);
+    const res = await commitAndSync(addMaterials(dealId, cart, authorName), 'Материалы добавлены в смету объекта');
+    resolve(res.ok);
   };
+
+  // замер не теряется от случайного «Назад» или крестика
+  const inspectionDirty = useRef(false);
+  const closeInspection = () => {
+    if (inspectionDirty.current && !window.confirm('Закрыть без сохранения? Введённые данные замера пропадут.')) return;
+    inspectionDirty.current = false;
+    setSelectedDeal(null);
+  };
+
+  // кнопка «Назад» закрывает окно, затем возвращает к объектам
+  useAndroidBack(() => {
+    if (supply) { closeSupply(); return true; }
+    if (showSettings) { setShowSettings(false); return true; }
+    if (selectedDeal) { closeInspection(); return true; }
+    if (activeTab !== 'inspections') { setActiveTab('inspections'); return true; }
+    return false;
+  }, !!authData);
 
   if (!authData) {
     return (
@@ -157,6 +193,8 @@ export default function App() {
         serverUrl={serverUrl}
         onUpdateServerUrl={handleUpdateServerUrl}
         onLoginSuccess={(auth) => {
+          dealsStore.claim(ownerOf(auth), { login: true });
+          applyDeals(getStoredDeals());
           setAuthData(auth);
         }}
       />
@@ -165,7 +203,7 @@ export default function App() {
 
   const activeCount = deals.filter(d => d.status === 'Новые' || d.status === 'Выезд назначен' || d.status === 'На объекте').length;
   const todayStr = localDateISO();
-  const todayCount = deals.filter(d => (d.date === todayStr || (!d.date && d.status === 'Выезд назначен')) && d.status !== 'Завершено').length;
+  const todayCount = deals.filter(d => (d.date === todayStr || (!d.date && d.status === 'Выезд назначен')) && !isClosedDeal(d.status)).length;
 
   return (
     <div className="qz-app">
@@ -184,6 +222,8 @@ export default function App() {
       />
 
       <SyncBanner pending={pendingCount} error={syncError} onRetry={() => handleSync(true)} />
+
+      {pendingApproval && <ApprovalNote />}
 
       {/* Main Content View */}
       <main className="qz-main">
@@ -247,10 +287,15 @@ export default function App() {
       {selectedDeal && (
         <ObjectInspectionModal
           deal={selectedDeal}
-          onClose={() => setSelectedDeal(null)}
+          dirtyRef={inspectionDirty}
+          onClose={closeInspection}
           onUpdateStatus={handleUpdateStatus}
           onSaveInspection={handleSaveInspection}
         />
+      )}
+
+      {supply && (
+        <SupplyTargetSheet cart={supply.cart} targets={deals.filter(d => !isClosedDeal(d.status))} onPick={handleSupplyTarget} onClose={closeSupply} />
       )}
 
       {/* Settings Modal (from header) */}

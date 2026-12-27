@@ -481,6 +481,25 @@ export async function runVisionEstimate({ photoDataUrl, description, category, c
   return normalizeVisionEstimate(data);
 }
 
+/** Корзина маркета → заявка на материалы по объекту. Список и сумма уходят менеджеру заметкой. */
+const materialsText = (cart) => {
+  const items = cart.estimateItems || [];
+  const lines = items.map((i) => `${i.name} — ${i.qty} ${i.unit}, ${formatBudget(i.total)}`);
+  return `Заявка на материалы (${items.length} поз.) на ${formatBudget(cart.budget)}: ${lines.join('; ')}`;
+};
+
+export function addMaterials(dealId, cart, authorName = 'Инженер ПТО') {
+  return dealsStore.edit(dealId, (d) => {
+    const added = (cart.estimateItems || []).map((i, n) => ({ id: `mat_${Date.now()}_${n}`, name: i.name, qty: i.qty, unit: i.unit, price: i.price }));
+    const estimate = [...((d.inspection || {}).estimate || []), ...added];
+    return {
+      ...d,
+      inspection: { ...(d.inspection || {}), estimate, totalEstimate: estimate.reduce((s, i) => s + i.qty * i.price, 0) },
+      notes: [makeNote(materialsText(cart), authorName), ...(d.notes || [])]
+    };
+  });
+}
+
 export function attachEstimate(dealId, estimate, authorName = 'Инженер ПТО') {
   return dealsStore.edit(dealId, (d) => ({
     ...d,
@@ -535,27 +554,18 @@ export async function loginEngineer(serverUrl, loginInput, password) {
 
       if (res.ok) {
         const data = await res.json();
+        if ((data.user?.role || 'customer') === 'customer') {
+          return { success: false, error: 'Это аккаунт заказчика. Откройте приложение «Заказчик» или попросите администратора выдать роль инженера.' };
+        }
         return finishOnline(data.user, data.token);
       }
       if (res.status === 400 || res.status === 401) {
-        // Аккаунта ещё нет на сервере — создаём его с введённым паролем.
-        // Если аккаунт есть, сервер ответит «уже существует» → значит, пароль неверный.
-        try {
-          const regRes = await fetchWithTimeout(`${cleanUrl}/api/v1/auth/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: cleanEmail, password: cleanPass, name: defaultProfile.name, role: 'engineer' })
-          }, 5000);
-          if (regRes.ok) {
-            const regData = await regRes.json();
-            return finishOnline(regData.user, regData.token);
-          }
-        } catch (regErr) {
-          console.warn('[EngineerApi] auto-register skipped:', regErr && regErr.message);
-        }
+        // Новый аккаунт сам не создаётся: раньше опечатка в логине заводила ещё одного работника
         forgetVerifiedLogin('engineer', cleanLogin);
-        return { success: false, error: 'Неверный логин или пароль' };
+        const why = res.status === 400 ? await res.json().then((b) => b && b.error).catch(() => '') : '';
+        return { success: false, error: why || 'Неверный логин или пароль' };
       }
+      if (res.status === 429) return { success: false, error: 'Слишком много попыток входа. Подождите несколько минут.' };
       // 5xx и прочее — сервер недоступен, пробуем офлайн-вход ниже
     } catch (err) {
       console.warn('[EngineerApi] server unreachable, trying offline login:', err && err.message);

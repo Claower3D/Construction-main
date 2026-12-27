@@ -55,6 +55,7 @@ export default function App() {
         if (res && res.sent > 0 && notify) {
           toast(`Синхронизировано изменений: ${res.sent}`);
         }
+        if (res && res.dropped && res.dropped.length) toast(`Сервер не принял изменений: ${res.dropped.length}. ${res.dropped[0]}`, 'error');
       }
       setRefreshKey((k) => k + 1);
     };

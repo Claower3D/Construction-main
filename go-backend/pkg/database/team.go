@@ -89,8 +89,8 @@ func UpdateCompany(c *models.Company) error {
 
 // CreateInvitedUser заводит работника без пароля: пароль он задаст при первом входе.
 func CreateInvitedUser(u *models.User, companyID string) error {
-	_, err := DB.Exec(`INSERT INTO users (id,email,name,password_hash,role,phone,city,company,created_at,company_id,invited_at)
-		VALUES ($1,$2,$3,'',$4,$5,$6,$7,$8,$9,$10)`,
+	_, err := DB.Exec(`INSERT INTO users (id,email,name,password_hash,role,phone,city,company,created_at,company_id,invited_at,works_access)
+		VALUES ($1,$2,$3,'',$4,$5,$6,$7,$8,$9,$10,TRUE)`,
 		u.ID, u.Email, u.Name, u.Role, u.Phone, u.City, u.Company, u.CreatedAt, companyID, time.Now().Unix())
 	return err
 }

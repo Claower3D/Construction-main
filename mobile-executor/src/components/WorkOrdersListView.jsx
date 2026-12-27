@@ -2,14 +2,14 @@ import React, { useState } from 'react';
 import { ClipboardList } from 'lucide-react';
 import WorkOrderCard from './WorkOrderCard';
 import { EmptyState } from './ui/kit';
-import { localDateISO } from '../api/syncCore';
+import { localDateISO, isClosedDeal } from '../api/syncCore';
 
 const FILTERS = [
   { id: 'all', label: 'Все', test: () => true },
   { id: 'in_work', label: 'В работе', test: o => o.status === 'В работе' || o.status === 'На объекте' },
   { id: 'departure', label: 'К выезду', test: o => o.status === 'Новые' || o.status === 'Выезд назначен' },
   { id: 'acceptance', label: 'Приёмка', test: o => o.status === 'Приёмка' },
-  { id: 'completed', label: 'Сданы', test: o => o.status === 'Завершено' }
+  { id: 'completed', label: 'Сданы', test: o => isClosedDeal(o.status) }
 ];
 
 export default function WorkOrdersListView({ orders = [], onSelectOrder, searchQuery }) {

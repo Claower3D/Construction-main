@@ -51,13 +51,17 @@ export function UserSheet({ user, me, onClose, onChanged, toast }) {
           ['Пароль', u.passwordChanged ? 'менял после регистрации' : 'не менял'],
           ['Рассылка', u.marketingOptIn ? 'согласен' : 'нет'],
           SPECIALIST.includes(u.role) ? ['Проверка', u.verifiedAt ? `подтверждён ${formatDate(u.verifiedAt)}` : 'не подтверждён'] : null,
+          SPECIALIST.includes(u.role) ? ['Заявки клиентов', u.worksAccess ? 'видит все' : 'только свои'] : null,
         ]} />
 
         {SPECIALIST.includes(u.role) && (
           <button type="button" className={`qz-btn is-block${u.verifiedAt ? '' : ' is-ok'}`} disabled={busy}
-            onClick={() => patch({ verified: !u.verifiedAt }, u.verifiedAt ? 'Отметка о проверке снята' : 'Специалист подтверждён')}>
-            <ShieldCheck size={18} />{u.verifiedAt ? 'Снять отметку о проверке' : 'Подтвердить специалиста'}
+            onClick={() => patch({ verified: !u.verifiedAt }, u.verifiedAt ? 'Отметка снята, заявки клиентов закрыты' : 'Специалист подтверждён')}>
+            <ShieldCheck size={18} />{u.verifiedAt ? 'Снять отметку и закрыть заявки' : 'Подтвердить специалиста'}
           </button>
+        )}
+        {SPECIALIST.includes(u.role) && !u.verifiedAt && u.worksAccess && (
+          <button type="button" className="qz-btn is-block" disabled={busy} onClick={() => patch({ verified: false }, 'Доступ к заявкам клиентов закрыт')}>Закрыть доступ к заявкам клиентов</button>
         )}
 
         <hr className="qz-divider" />

@@ -138,7 +138,7 @@ export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSucce
           display: 'inline-block',
           marginBottom: '8px'
         }}>
-          QazGost • Инженер ПТО v1.4
+          QazGost • Инженер ПТО · 2.5
         </span>
 
         <h1 style={{
@@ -346,6 +346,9 @@ export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSucce
               </>
             )}
           </button>
+          <p style={{ margin: '14px 0 0', textAlign: 'center', fontSize: '0.78rem', color: '#94a3b8' }}>
+            Нет аккаунта? <a href="https://qazgost.kz/register" target="_blank" rel="noopener noreferrer" style={{ color: '#f59e0b', fontWeight: 700 }}>Регистрация на сайте</a>
+          </p>
         </form>
       </div>
     </div>

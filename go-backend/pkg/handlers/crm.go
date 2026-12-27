@@ -168,9 +168,10 @@ func (h *CRMHandler) GetCRMEvents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{
-		"total":   len(items),
-		"items":   items,
-		"grouped": grouped,
+		"total":           len(items),
+		"items":           items,
+		"grouped":         grouped,
+		"pendingApproval": awaitsApproval(v.uid, v.role),
 	})
 }
 
@@ -260,6 +261,7 @@ func (h *CRMHandler) CreateOrUpdateCRMEvent(w http.ResponseWriter, r *http.Reque
 		writeError(w, code, msg)
 		return
 	}
+	keepWrittenBudget(&req)
 	if req.ID == "" {
 		req.ID = models.FlexString(fmt.Sprintf("evt_%d", time.Now().UnixNano()))
 	}
@@ -364,6 +366,7 @@ func (h *CRMHandler) BulkSyncCRMEvents(w http.ResponseWriter, r *http.Request) {
 			skipped = append(skipped, string(e.ID))
 			continue
 		}
+		keepWrittenBudget(e)
 		valid = append(valid, e)
 	}
 

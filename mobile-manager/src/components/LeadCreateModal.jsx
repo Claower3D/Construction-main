@@ -1,12 +1,15 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import './LeadCreateModal.css';
 import WorkPicker from './WorkPicker';
 import { findWork, groupOfWork } from './workCatalog';
 import VoiceLeadInput from './VoiceLeadInput';
 import { genId, genLeadNum, localDateISO, makeNote, parseBudget } from '../api/syncCore';
 
+// Начатая заявка не пропадает, если окно закрыли (например, кнопкой «Назад»)
+let leadDraft = null;
+
 export default function LeadCreateModal({ onClose, onCreateDeal, initialDate = '', initialTime = '' }) {
-  const [leadData, setLeadData] = useState({
+  const [leadData, setLeadData] = useState(() => leadDraft || {
     clientName: '',
     phone: '',
     service: 'Установка септика',
@@ -18,6 +21,9 @@ export default function LeadCreateModal({ onClose, onCreateDeal, initialDate = '
     category: '',
     dateEnd: ''
   });
+
+  const submitted = useRef(false);
+  useEffect(() => { if (!submitted.current) leadDraft = leadData; }, [leadData]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -40,8 +46,8 @@ export default function LeadCreateModal({ onClose, onCreateDeal, initialDate = '
 
   const handleSubmit = (e) => {
     if (e && e.preventDefault) e.preventDefault();
-    if (!leadData.clientName && !leadData.service) {
-      alert('Пожалуйста, укажите имя клиента или услугу');
+    if (!leadData.clientName.trim() && !leadData.phone.trim()) {
+      alert('Укажите имя клиента или телефон');
       return;
     }
 
@@ -86,6 +92,8 @@ export default function LeadCreateModal({ onClose, onCreateDeal, initialDate = '
       notes: [makeNote(leadData.notes || 'Создано через форму «Создание Лида»', 'Менеджер')]
     };
 
+    leadDraft = null;
+    submitted.current = true;
     onCreateDeal(newDeal);
     onClose();
   };

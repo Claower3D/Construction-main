@@ -190,6 +190,7 @@ export function createPlatformOrder({
         status: orderObj.status === 'in_progress' ? 'В работе' : 'Запланировано',
         clientName: orderObj.clientName || '',
         clientPhone: orderObj.clientPhone || '',
+        description: orderObj.description || '',
         totalSum: orderObj.amount || 0,
         // Строки сметы и этапы: без них заказ на сервере был только названием и суммой,
         // а менеджер и инженер с другого устройства не видели, из чего сумма сложилась.

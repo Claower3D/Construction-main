@@ -1,5 +1,6 @@
 // QazGost Manager CRM — Data Layer & API Client (Online/Offline Sync & Auth)
 import { createSyncStore, localDateISO, addDaysISO, authHeaders, normalizeRemoteItem, parseBudget, toServerPayload, makeNote, genId, genLeadNum } from './syncCore';
+import { rememberVerifiedLogin, checkVerifiedLogin, forgetVerifiedLogin } from './offlineAuth';
 
 
 // PERMANENT storage keys — NEVER wiped on app updates!
@@ -7,18 +8,6 @@ const STORAGE_KEY_DEALS = 'qazgost_crm_deals_permanent';
 const STORAGE_KEY_SETTINGS = 'qazgost_crm_settings_permanent';
 const STORAGE_KEY_AUTH = 'qazgost_crm_auth_permanent';
 const STORAGE_KEY_SAVED_LOGIN = 'qazgost_crm_saved_login';
-
-export const DEFAULT_MANAGER = { 
-  id: 'mgr_default', 
-  name: 'Саша', 
-  login: 'sasha.manager@qazgost.kz',
-  email: 'sasha.manager@qazgost.kz',
-  role: 'Менеджер проектов', 
-  phone: '+7 (701) 999-00-00', 
-  avatar: '👨‍💼'
-};
-
-export const MANAGERS_LIST = [DEFAULT_MANAGER];
 
 export const ROLE_CONFIG = {
   engineer: {
@@ -156,9 +145,9 @@ export function saveStoredSettings(settings) {
 
 export function getSavedLogin() {
   try {
-    return localStorage.getItem(STORAGE_KEY_SAVED_LOGIN) || 'sasha.manager@qazgost.kz';
+    return localStorage.getItem(STORAGE_KEY_SAVED_LOGIN) || '';
   } catch (e) {
-    return 'sasha.manager@qazgost.kz';
+    return '';
   }
 }
 
@@ -170,13 +159,17 @@ export function setSavedLogin(loginStr) {
   } catch (e) {}
 }
 
+const isServerToken = (t) => typeof t === 'string' && t.startsWith('eyJ');
+
 export function getStoredAuth() {
   try {
     // Check permanent session first
     const raw = localStorage.getItem(STORAGE_KEY_AUTH);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.user) return parsed;
+      // до версии 2.5 без интернета пускало с любым паролем — такие входы больше не действуют
+      if (parsed && parsed.user && (isServerToken(parsed.token) || parsed.offlineVerified)) return parsed;
+      if (parsed) localStorage.removeItem(STORAGE_KEY_AUTH);
     }
 
     // Check fallback old versions
@@ -184,7 +177,7 @@ export function getStoredAuth() {
       const oldRaw = localStorage.getItem('qazgost_manager_crm_auth_v' + i);
       if (oldRaw) {
         const p = JSON.parse(oldRaw);
-        if (p && p.user) {
+        if (p && p.user && isServerToken(p.token)) {
           saveStoredAuth(p);
           return p;
         }
@@ -219,9 +212,9 @@ export async function loginManager(serverUrl, loginInput, password) {
   if (!cleanLogin) {
     return { success: false, error: 'Заполните логин, email или телефон' };
   }
-
-  // Always remember login so it never disappears
-  setSavedLogin(cleanLogin);
+  if (!cleanPass) {
+    return { success: false, error: 'Введите пароль' };
+  }
 
   const displayName = cleanLogin.includes('@') ? cleanLogin.split('@')[0] : cleanLogin;
   const capitalizedName = displayName.charAt(0).toUpperCase() + displayName.slice(1);
@@ -266,32 +259,31 @@ export async function loginManager(serverUrl, loginInput, password) {
           loginTime: new Date().toISOString()
         };
         saveStoredAuth(authData);
+        await rememberVerifiedLogin('manager', cleanLogin, cleanPass, authData.user);
         return { success: true, authData };
       }
       if (res.status === 400 || res.status === 401) {
-        // Раньше здесь создавался новый аккаунт-«заказчик» с введённым паролем — без доступа к CRM
-        return { success: false, error: 'Неверный логин или пароль' };
+        forgetVerifiedLogin('manager', cleanLogin);
+        const why = res.status === 400 ? await res.json().then((b) => b && b.error).catch(() => '') : '';
+        return { success: false, error: why || 'Неверный логин или пароль' };
       }
       if (res.status === 429) {
         return { success: false, error: 'Слишком много попыток входа. Подождите несколько минут.' };
       }
     } catch (err) {
-      console.warn('Backend login unreachable, falling back to local auth:', err.message);
+      console.warn('Backend login unreachable, trying offline login:', err.message);
     }
   }
 
-  // 2. Seamless local/offline authentication fallback — user is NEVER blocked!
+  // 2. Без связи — только аккаунт, который уже входил на этом телефоне, и с тем же паролем
+  const profile = await checkVerifiedLogin('manager', cleanLogin, cleanPass);
+  if (!profile) {
+    return { success: false, error: 'Нет связи с сервером. Без интернета можно войти только в аккаунт, который уже входил на этом телефоне.' };
+  }
   const authData = {
-    user: {
-      id: 'local_' + Date.now(),
-      name: capitalizedName,
-      login: cleanLogin,
-      email: cleanLogin.includes('@') ? cleanLogin : `${cleanLogin}@qazgost.kz`,
-      role: 'Менеджер проектов',
-      phone: '+7 (701) 000-00-00',
-      avatar: '👨‍💼'
-    },
+    user: profile,
     token: `token_offline_${Date.now()}`,
+    offlineVerified: true,
     isOnline: false,
     serverType: 'offline',
     loginTime: new Date().toISOString()

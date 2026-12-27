@@ -12,18 +12,26 @@ import (
 //   - без входа — только отправить новую заявку (форма на сайте), читать и менять нельзя;
 //   - admin, manager — видят и меняют все сделки, могут удалять;
 //   - engineer, executor, company (рабочие приложения) — видят и меняют все сделки, удаляют только свои;
+//     новый работник до подтверждения администратором видит только свои (роль при регистрации выбирают сами);
 //   - customer — видит и меняет только свои заявки: созданные им, а с его телефоном — только если номер
 //     подтвердил администратор (при регистрации можно вписать чужой номер);
 //   - analyst — видит все сделки и один закрывает их: статус «Закрыта» ставит и снимает только
 //     аналитик (или администратор), закрытую заявку остальные уже не меняют.
 
-func crmSeesAll(role string) bool {
+func crmSeesAll(uid, role string) bool {
 	switch role {
-	case "admin", "manager", "tester", "engineer", "executor", "company", "analyst":
+	case "admin", "manager", "tester", "analyst":
 		return true
 	}
-	return false
+	return isWorker(role) && database.HasWorkAccess(uid)
 }
+
+func isWorker(role string) bool {
+	return role == "engineer" || role == "executor" || role == "company"
+}
+
+// awaitsApproval — работник зарегистрировался сам и ещё не подтверждён администратором
+func awaitsApproval(uid, role string) bool { return isWorker(role) && !database.HasWorkAccess(uid) }
 
 // canCloseDeal — кто ставит и снимает статус «Закрыта»
 func canCloseDeal(role string) bool { return role == "analyst" || role == "admin" }
@@ -57,12 +65,13 @@ func samePhone(a, b string) bool {
 // crmViewer describes the caller once per request
 type crmViewer struct {
 	uid, role, phone string
+	seesAll          bool
 }
 
 func newCRMViewer(r *http.Request) crmViewer {
 	uid, role := currentUser(r)
-	v := crmViewer{uid: uid, role: role}
-	if uid != "" && !crmSeesAll(role) {
+	v := crmViewer{uid: uid, role: role, seesAll: uid != "" && crmSeesAll(uid, role)}
+	if uid != "" && !v.seesAll {
 		if u, err := database.GetUserByID(uid); err == nil && u != nil && database.IsUserVerified(uid) {
 			v.phone = u.Phone
 		}
@@ -78,7 +87,7 @@ func (v crmViewer) owns(createdBy, phone string) bool {
 }
 
 func (v crmViewer) canSee(e *models.CRMEvent) bool {
-	return crmSeesAll(v.role) || v.owns(string(e.CreatedBy), string(e.Phone))
+	return v.seesAll || v.owns(string(e.CreatedBy), string(e.Phone))
 }
 
 // checkWrite decides whether the caller may save this deal. Returns 0 when allowed.
@@ -93,7 +102,7 @@ func (v crmViewer) checkWrite(e *models.CRMEvent) (int, string) {
 			if v.uid == "" {
 				return http.StatusUnauthorized, "Войдите, чтобы изменить заявку"
 			}
-			if !crmSeesAll(v.role) && !v.owns(createdBy, phone) {
+			if !v.seesAll && !v.owns(createdBy, phone) {
 				return http.StatusForbidden, "Это не ваша заявка"
 			}
 			if !canCloseDeal(v.role) {
@@ -108,7 +117,7 @@ func (v crmViewer) checkWrite(e *models.CRMEvent) (int, string) {
 					return http.StatusForbidden, "Закрыть заявку может только аналитик"
 				}
 			}
-			if !crmSeesAll(v.role) { // клиент меняет описание, но не ход сделки; отказаться может сам
+			if !v.seesAll { // клиент меняет описание, но не ход сделки; отказаться может сам
 				if old, _, err := database.GetCRMEventStatus(id); err == nil && !isRefusedDeal(string(e.Status)) {
 					e.Status = models.FlexString(old)
 				}
@@ -120,7 +129,7 @@ func (v crmViewer) checkWrite(e *models.CRMEvent) (int, string) {
 		return http.StatusForbidden, "Закрыть заявку может только аналитик"
 	}
 	// New deal: anyone may send it, but only staff may set the author on someone else's behalf
-	if !crmSeesAll(v.role) {
+	if !v.seesAll {
 		e.CreatedBy = models.FlexString(v.uid)
 		// статус новой заявки: «Успешно» от гостя попадало в отчёт как выручка
 		if v.uid == "" || !strings.Contains(strings.ToLower(string(e.Status)), "работе") {

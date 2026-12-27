@@ -169,18 +169,19 @@ type AdminUser struct {
 	PasswordChanged bool   `json:"passwordChanged"`
 	Marketing       bool   `json:"marketingOptIn"`
 	CompanyID       string `json:"companyId"`
-	Invited         bool   `json:"invited"`  // заведён администратором, пароль ещё не задан
-	Observer        bool   `json:"observer"` // открыт просмотр «Застройщика» и панели администратора
+	Invited         bool   `json:"invited"`     // заведён администратором, пароль ещё не задан
+	WorksAccess     bool   `json:"worksAccess"` // видит заявки всех клиентов (подтверждён или работал до проверки)
+	Observer        bool   `json:"observer"`    // открыт просмотр «Застройщика» и панели администратора
 }
 
 const adminUserCols = `id, COALESCE(email,''), COALESCE(name,''), COALESCE(role,''), COALESCE(phone,''),
 	COALESCE(city,''), COALESCE(company,''), created_at, verified_at, password_changed_unix > 0, COALESCE(marketing_opt_in,false),
-	COALESCE(company_id,''), (COALESCE(password_hash,'') = '' AND invited_at > 0), COALESCE(observer,false)`
+	COALESCE(company_id,''), (COALESCE(password_hash,'') = '' AND invited_at > 0), COALESCE(observer,false), (verified_at IS NOT NULL OR works_access)`
 
 func scanAdminUser(sc interface{ Scan(...interface{}) error }) (AdminUser, error) {
 	var u AdminUser
 	var created, verified sql.NullTime
-	if err := sc.Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.Phone, &u.City, &u.Company, &created, &verified, &u.PasswordChanged, &u.Marketing, &u.CompanyID, &u.Invited, &u.Observer); err != nil {
+	if err := sc.Scan(&u.ID, &u.Email, &u.Name, &u.Role, &u.Phone, &u.City, &u.Company, &created, &verified, &u.PasswordChanged, &u.Marketing, &u.CompanyID, &u.Invited, &u.Observer, &u.WorksAccess); err != nil {
 		return u, err
 	}
 	if created.Valid {
@@ -238,7 +239,7 @@ func GetAdminUser(id string) (AdminUser, error) {
 // SetUserRole меняет роль и отзывает все текущие сессии пользователя
 // (в выданных токенах записана старая роль)
 func SetUserRole(id, role string, revokeUnix int64) error {
-	res, err := DB.Exec(`UPDATE users SET role=$1, sessions_revoked_unix=GREATEST(sessions_revoked_unix,$2) WHERE id=$3`, role, revokeUnix, id)
+	res, err := DB.Exec(`UPDATE users SET role=$1, works_access=TRUE, sessions_revoked_unix=GREATEST(sessions_revoked_unix,$2) WHERE id=$3`, role, revokeUnix, id)
 	if err != nil {
 		return err
 	}
@@ -259,7 +260,7 @@ func IsUserVerified(id string) bool {
 func SetUserVerified(id string, verified bool) error {
 	q := `UPDATE users SET verified_at=NOW() WHERE id=$1`
 	if !verified {
-		q = `UPDATE users SET verified_at=NULL WHERE id=$1`
+		q = `UPDATE users SET verified_at=NULL, works_access=FALSE WHERE id=$1`
 	}
 	res, err := DB.Exec(q, id)
 	if err != nil {

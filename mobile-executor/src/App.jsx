@@ -9,7 +9,10 @@ import MachineryRequestView from './components/MachineryRequestView';
 import ExecutorCalendarView from './components/ExecutorCalendarView';
 import MarketplaceView from './components/MarketplaceView';
 import StageChecklist from './components/StageChecklist';
-import { Toast, SyncBanner, StepProgress, EmptyState } from './components/ui/kit';
+import { Toast, SyncBanner, StepProgress, EmptyState, ApprovalNote } from './components/ui/kit';
+import SupplyTargetSheet from './components/SupplyTargetSheet';
+import { useAndroidBack } from './utils/useAndroidBack';
+import { isClosedDeal } from './api/syncCore';
 import { ListChecks } from 'lucide-react';
 
 import {
@@ -28,6 +31,7 @@ import {
   addWorkPhoto,
   uploadWorkPhoto,
   requestMachinery,
+  requestMaterials,
   getStoredOrders,
   defaultStages,
   getAuthHeaders
@@ -39,10 +43,12 @@ const humanSyncError = (msg) => (/failed to fetch|networkerror|load failed|netwo
 
 const HEARTBEAT_MS = 60000;
 
+const ownerOf = (a) => a?.email || a?.login || '';
+
 export default function App() {
   const [authData, setAuthData] = useState(() => getSavedAuth());
   const [serverUrl, setServerUrl] = useState(() => getSavedServerUrl());
-  const [orders, setOrders] = useState(() => getStoredOrders());
+  const [orders, setOrders] = useState(() => { if (authData) ordersStore.claim(ownerOf(authData)); return getStoredOrders(); });
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'stages' | 'machinery' | 'calendar' | 'market'
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -53,6 +59,8 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState(null);
   const [pendingCount, setPendingCount] = useState(() => pendingSyncCount());
   const [syncError, setSyncError] = useState(null);
+  const [pendingApproval, setPendingApproval] = useState(false);
+  const [supply, setSupply] = useState(null); // корзина маркета, для которой выбирают объект
   const toastTimerRef = useRef(null);
 
   const authorName = authData?.name || 'Бригадир';
@@ -89,6 +97,8 @@ export default function App() {
     setIsSyncing(true);
     const res = await syncOrders();
     setIsSyncing(false);
+    if (res.aborted) return res; // за это время вышли из аккаунта
+    if (res.success) setPendingApproval(!!res.pendingApproval);
     setIsOnline(!!res.success);
     if (res.success) {
       setSyncError(res.errors && res.errors.length ? humanSyncError(res.errors[0]) : null);
@@ -162,8 +172,14 @@ export default function App() {
     commitAndSync(requestMachinery(orderId, machType, machDate, machTime, machNote, authorName), `🚜 Заявка на ${machType}`);
 
   // Handle Quick Order from Marketplace
-  const handleMarketOrder = (product) => {
-    showToast(`🛒 «${product.name}» (${Math.round(product.price).toLocaleString('ru-RU')} ₸ / ${product.unit}) добавлен в список снабжения`);
+  // корзина очищается только после того, как заявку привязали к наряду
+  const handleMarketOrder = (cart) => new Promise((resolve) => setSupply({ cart, resolve }));
+  const closeSupply = () => { supply?.resolve(false); setSupply(null); };
+  const handleSupplyTarget = async (orderId) => {
+    const { cart, resolve } = supply;
+    setSupply(null);
+    const res = await commitAndSync(requestMaterials(orderId, cart, authorName), '🛒 Заявка на материалы');
+    resolve(res.ok);
   };
 
   const handleUpdateServerUrl = (newUrl) => {
@@ -178,6 +194,8 @@ export default function App() {
 
   // Login handler
   const handleLoginSuccess = (loginResult) => {
+    ordersStore.claim(ownerOf(loginResult), { login: true });
+    applyOrders(getStoredOrders());
     setAuthData(loginResult);
     showToast(`Добро пожаловать, ${loginResult.name || 'Бригадир СМР'}!`);
   };
@@ -185,10 +203,24 @@ export default function App() {
   // Logout handler
   const handleLogout = () => {
     setSavedAuth(null);
+    ordersStore.wipe({ keepUnsent: true }); // неотправленное дождётся этого же человека, остальное убираем
     setAuthData(null);
     setSelectedOrder(null);
+    setShowSettings(false);
+    setActiveTab('orders');
+    setSyncError(null);
+    applyOrders([]);
     showToast('Вы вышли из системы');
   };
+
+  // кнопка «Назад» закрывает окно, затем возвращает к нарядам
+  useAndroidBack(() => {
+    if (supply) { closeSupply(); return true; }
+    if (showSettings) { setShowSettings(false); return true; }
+    if (selectedOrder) { setSelectedOrder(null); return true; }
+    if (activeTab !== 'orders') { setActiveTab('orders'); return true; }
+    return false;
+  }, !!authData);
 
   // If not logged in, show Login Screen
   if (!authData) {
@@ -202,6 +234,7 @@ export default function App() {
     );
   }
 
+  const activeOrders = orders.filter(o => !isClosedDeal(o.status));
   const TITLES = { orders: 'Наряды', stages: 'Этапы работ', machinery: 'Спецтехника', calendar: 'График', market: 'Снабжение' };
 
   return (
@@ -224,6 +257,7 @@ export default function App() {
       />
 
       <SyncBanner pending={pendingCount} error={syncError} onRetry={handleSync} />
+      {pendingApproval && <ApprovalNote />}
 
       {/* Main Content Area */}
       <main className="qz-main">
@@ -242,11 +276,11 @@ export default function App() {
             <p className="qz-small qz-muted" style={{ marginBottom: 'var(--sp-3)' }}>
               Нажмите на этап, чтобы отметить его выполненным. Отметка с временем уходит менеджеру.
             </p>
-            {orders.filter(o => o.status !== 'Завершено').length === 0 && (
+            {activeOrders.length === 0 && (
               <EmptyState icon={<ListChecks size={28} />} title="Активных нарядов нет" text="Когда менеджер назначит наряд, его этапы появятся здесь." />
             )}
             <div style={{ display: 'grid', gap: 'var(--sp-5)' }}>
-              {orders.filter(o => o.status !== 'Завершено').map(order => {
+              {activeOrders.map(order => {
                 const stages = order.stages && order.stages.length ? order.stages : defaultStages();
                 return (
                   <section key={order.id} className="qz-card" aria-label={order.title}>
@@ -312,6 +346,10 @@ export default function App() {
           onAddPhoto={handleAddPhoto}
           onRequestMachinery={handleRequestMachinery}
         />
+      )}
+
+      {supply && (
+        <SupplyTargetSheet cart={supply.cart} targets={activeOrders} onPick={handleSupplyTarget} onClose={closeSupply} />
       )}
 
       {/* Settings Modal */}

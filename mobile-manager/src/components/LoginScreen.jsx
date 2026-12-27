@@ -5,7 +5,7 @@ import { loginManager, testServerPing, getSavedLogin, setSavedLogin } from '../a
 export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSuccess }) {
   const initialLogin = getSavedLogin();
   const [loginInput, setLoginInput] = useState(initialLogin);
-  const [password, setPassword] = useState('Sasha2026!');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
@@ -68,8 +68,11 @@ export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSucce
       return;
     }
 
-    // Always remember login
-    setSavedLogin(cleanLogin);
+    if (!cleanPass) {
+      setErrorMsg('Введите пароль');
+      if (passwordInputRef.current) passwordInputRef.current.focus();
+      return;
+    }
 
     setIsLoading(true);
     setErrorMsg(null);
@@ -162,7 +165,7 @@ export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSucce
           display: 'inline-block',
           marginBottom: '8px'
         }}>
-          QazGost • Мобильная CRM v1.8
+          QazGost • Мобильная CRM · 2.5
         </span>
 
         <h1 style={{
@@ -255,7 +258,7 @@ export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSucce
                   setLoginInput(e.target.value);
                   setSavedLogin(e.target.value);
                 }}
-                placeholder="sasha.manager@qazgost.kz"
+                placeholder="name@company.kz"
                 required
                 autoComplete="username"
                 style={{

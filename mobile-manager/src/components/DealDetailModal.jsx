@@ -6,8 +6,12 @@ import { Status, formatMoney, statusTone } from './ui/kit';
 
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
+// Недописанная заметка не пропадает, если карточку закрыли
+const noteDrafts = new Map();
+
 export default function DealDetailModal({ deal, onClose, onUpdateStatus, onAddNote, onDeleteDeal }) {
-  const [newNote, setNewNote] = useState('');
+  const [newNote, setNewNote] = useState(() => noteDrafts.get(deal.id) || '');
+  useEffect(() => { if (newNote) noteDrafts.set(deal.id, newNote); else noteDrafts.delete(deal.id); }, [deal.id, newNote]);
   const role = ROLE_CONFIG[deal.role];
   const phone = String(deal.phone || '');
   const tel = phone.replace(/[^0-9+]/g, '');
@@ -58,7 +62,7 @@ export default function DealDetailModal({ deal, onClose, onUpdateStatus, onAddNo
           <div className="qz-grid-2">
             <div className="qz-card" style={{ padding: 'var(--sp-3)' }}>
               <div className="qz-xs qz-faint">Бюджет</div>
-              <div className="qz-amount" style={{ marginTop: 2 }}>{Number(deal.budget) > 0 ? formatMoney(deal.budget) : '—'}</div>
+              <div className="qz-amount" style={{ marginTop: 2 }}>{Number(deal.budget) > 0 ? formatMoney(deal.budget) : (deal.budgetText && !/^[0\s₸]*$/.test(deal.budgetText) ? deal.budgetText : '—')}</div>
             </div>
             <div className="qz-card" style={{ padding: 'var(--sp-3)' }}>
               <div className="qz-xs qz-faint">Встреча / выезд</div>

@@ -158,6 +158,7 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
 
   // Sync CRM events from Go Backend Server
   const backendAliveRef = useRef(false);
+  const [pendingApproval, setPendingApproval] = useState(false); // новый работник: чужие заявки — после подтверждения
   const pendingWritesRef = useRef(0); // пока идут записи — не перетираем локальное состояние ответом опроса
   const syncServerEvents = useCallback(async () => {
     if (pendingWritesRef.current > 0) return;
@@ -170,6 +171,7 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
       if (!res.ok) { backendAliveRef.current = false; return; }
       backendAliveRef.current = true;
       const data = await res.json();
+      setPendingApproval(Boolean(data && data.pendingApproval));
       if (pendingWritesRef.current > 0) return;
       if (data && data.grouped && typeof data.grouped === 'object') {
         // Демо-сделки в боевую БД больше НЕ заливаются: пустой сервер = пустой календарь
@@ -955,6 +957,12 @@ export default function CrmPage({ onBackToHome, currentUser, sidebarToggleNode, 
           color: '#00e5ff', fontWeight: 800, fontSize: '0.85rem',
         }}>
           {toastMsg}
+        </div>
+      )}
+
+      {pendingApproval && (
+        <div role="status" style={{ margin: '0 0 12px', padding: '12px 16px', borderRadius: '12px', border: '1px solid rgba(245,184,75,0.45)', background: 'rgba(245,184,75,0.1)', color: '#fde68a', fontSize: '0.88rem' }}>
+          <strong>Аккаунт ждёт подтверждения.</strong> Администратор проверит его, и здесь появятся заявки клиентов. Пока видны только ваши.
         </div>
       )}
 

@@ -27,8 +27,15 @@ export function getSession() {
     return { token, user };
   } catch { clearSession(); return null; }
 }
-function saveSession(token, user) { write(K_TOKEN, token); write(K_USER, JSON.stringify(user)); }
-export function clearSession() { write(K_TOKEN, null); write(K_USER, null); clearCache(); clearOutbox(); }
+function saveSession(token, user) {
+  write(K_TOKEN, token); write(K_USER, JSON.stringify(user));
+  // очередь неотправленных изменений отправит только тот, кто их сделал
+  const me = String(user?.email || '');
+  if (loadOutbox().length && read(K_OUTBOX_OWNER) && read(K_OUTBOX_OWNER) !== me) clearOutbox();
+  write(K_OUTBOX_OWNER, me);
+}
+/** Выход. Неотправленные изменения остаются на телефоне и уйдут после входа того же администратора. */
+export function clearSession() { write(K_TOKEN, null); write(K_USER, null); clearCache(); }
 
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
@@ -42,6 +49,7 @@ export function setUnauthorizedHandler(fn) { onUnauthorized = fn; }
 // и автоматически отправляются при возврате подключения.
 const CACHE_PREFIX = 'qga_cache:';
 const K_OUTBOX = 'qga_outbox';
+const K_OUTBOX_OWNER = 'qga_outbox_owner';
 const netListeners = new Set();
 
 function loadOutbox() {
@@ -166,8 +174,9 @@ export async function flushOutbox() {
   if (outboxFlushPromise) return outboxFlushPromise;
   outboxFlushPromise = (async () => {
     const box = loadOutbox();
-    if (!box.length || !getSession()) return { sent: 0, left: box.length };
-    const remaining = [];
+    if (!box.length || !getSession()) return { sent: 0, left: box.length, dropped: [] };
+    const done = new Set();
+    const dropped = [];
     let sent = 0;
     for (let i = 0; i < box.length; i += 1) {
       const item = box[i];
@@ -175,19 +184,17 @@ export async function flushOutbox() {
         await request(item.path, { method: item.method, body: item.body });
         sent += 1;
       } catch (e) {
-        if (e && e.status === 0) {
-          remaining.push(...box.slice(i));
-          break;
-        }
-        if (e && (e.status === 401 || e.status === 403)) {
-          remaining.push(...box.slice(i));
-          break;
-        }
-        // 4xx validation error on single item — drop so queue does not block
+        const st = (e && e.status) || 0;
+        // нет связи, сервер перезапускается, перегружен или закончилась сессия — попробуем позже
+        if (!(st >= 400 && st < 500) || st === 401 || st === 408 || st === 429) break;
+        dropped.push(e.message); // сервер отказал по существу: повторять бесполезно, но сказать нужно
       }
+      done.add(item.id);
     }
-    saveOutbox(remaining);
-    return { sent, left: remaining.length };
+    // пока отправляли, в очередь могли добавить новое — убираем только обработанное
+    const rest = loadOutbox().filter((x) => !done.has(x.id));
+    saveOutbox(rest);
+    return { sent, left: rest.length, dropped };
   })().finally(() => { outboxFlushPromise = null; });
   return outboxFlushPromise;
 }
@@ -253,7 +260,8 @@ export const ROLES = [
   { id: 'manager', label: 'Менеджер', plural: 'Менеджеры' },
   { id: 'admin', label: 'Администратор', plural: 'Администраторы' },
 ];
-export function roleLabel(id) { return (ROLES.find((r) => r.id === id) || {}).label || id || 'без роли'; }
+const EXTRA_ROLES = { analyst: 'Аналитик', tester: 'Тестировщик' };
+export function roleLabel(id) { return (ROLES.find((r) => r.id === id) || {}).label || EXTRA_ROLES[id] || id || 'без роли'; }
 
 export const ORDER_STATUSES = ['Новые', 'Запланировано', 'В работе', 'Завершено', 'Отменено'];
 

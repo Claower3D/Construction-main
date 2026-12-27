@@ -38,6 +38,7 @@ function OrderSheet({ order, onClose, onChanged, toast }) {
           ['Строк сметы', items.length ? formatInt(items.length) : ''],
           ['Этапов', stages.length ? formatInt(stages.length) : ''],
         ]} />
+        {o.description && <p className="qz-small" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{o.description}</p>}
         {items.length > 0 && (
           <details className="qga-details">
             <summary>Смета ({items.length})</summary>

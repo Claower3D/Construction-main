@@ -50,18 +50,34 @@ export function genLeadNum() {
 }
 
 // ── Budget ──
+// Бюджет на сайте — свободный текст: «1 500 000 ₸», «1,5 млн», «от 500 000 до 700 000 ₸», «По смете».
+// В числе он нужен только для сумм; сам текст хранится рядом (budgetText) и на сервер уходит без изменений.
 export function parseBudget(b) {
   if (typeof b === 'number') return Number.isFinite(b) ? Math.round(b) : 0;
   if (typeof b !== 'string') return 0;
-  const s = b.replace(/[\s  ]/g, '').replace(/[^\d.,-]/g, '');
-  if (!s) return 0;
-  // single decimal separator with 1–2 fraction digits → decimal value
-  const dec = s.match(/^(-?\d+)[.,](\d{1,2})$/);
+  const s = b.toLowerCase().replace(/[\u00a0\u202f]/g, ' ');
+  const big = (re, k) => { const m = s.match(re); return m ? parseFloat(m[1].replace(',', '.')) * k : 0; };
+  const words = big(/(\d+(?:[.,]\d+)?)\s*(?:млн|миллион)/, 1e6) + big(/(\d+(?:[.,]\d+)?)\s*тыс/, 1e3);
+  if (words) return Math.round(words);
+  const first = s.match(/-?\d[\d .,]*/); // в диапазоне «от … до …» берём нижнюю границу
+  if (!first) return 0;
+  const num = first[0].replace(/ /g, '').replace(/[.,]+$/, '');
+  // одна точка или запятая и 1–2 цифры после неё — копейки, иначе это разделители тысяч
+  const dec = num.match(/^(-?\d+)[.,](\d{1,2})$/);
   if (dec) return Math.round(parseFloat(`${dec[1]}.${dec[2]}`));
-  // otherwise '.' and ',' are thousand separators
-  const n = parseInt(s.replace(/[.,]/g, ''), 10);
+  const n = parseInt(num.replace(/[.,]/g, ''), 10);
   return Number.isFinite(n) ? n : 0;
 }
+
+/** Бюджет для сервера: исходный текст, пока сумму не меняли в приложении */
+export function budgetForServer(deal) {
+  const sum = parseBudget(deal.budget);
+  if (typeof deal.budgetText === 'string' && deal.budgetText.trim() && parseBudget(deal.budgetText) === sum) return deal.budgetText;
+  return sum > 0 ? formatBudget(sum) : 'По смете';
+}
+
+// ── Завершённые сделки: «Успешно», «Отказ», «Закрыта», «Завершено» ──
+export const isClosedDeal = (status) => /успешн|отказ|закрыт|заверш|отмен/i.test(String(status || ''));
 
 export function formatBudget(n) {
   const v = parseBudget(n);
@@ -126,6 +142,7 @@ export function normalizeRemoteItem(item) {
     phone: item.phone || '',
     location: item.location || '',
     budget: parseBudget(item.budget),
+    budgetText: typeof item.budget === 'string' ? item.budget : '',
     status: item.status || 'Новые',
     role: item.role || roleFromType(item.type),
     type: item.type || '',
@@ -156,7 +173,7 @@ export function toServerPayload(deal, authorName = '') {
     phone: deal.phone || '',
     contractor: client,
     location: deal.location || '',
-    budget: formatBudget(deal.budget),
+    budget: budgetForServer(deal),
     description: deal.description || '',
     notes: normalizeNotes(deal.notes).map((n) => (n.at ? n : { text: n.text, time: n.time, author: n.author })),
     createdBy: deal.createdBy || authorName || ''
@@ -210,6 +227,7 @@ export function safeSetItem(key, value) {
  */
 export function createSyncStore(cfg) {
   let inflight = null;
+  let epoch = 0; // растёт при выходе из аккаунта: ответ, начатый до выхода, уже не сохраняем
 
   function migrate(rec) {
     if (!rec || rec.id == null) return null;
@@ -254,6 +272,32 @@ export function createSyncStore(cfg) {
 
   function saveTombs(t) {
     safeSetItem(cfg.tombKey, JSON.stringify(t));
+  }
+
+  /** Убрать сделки с телефона (выход или другой человек). keepUnsent — оставить то, что ещё не ушло. */
+  function wipe({ keepUnsent = false } = {}) {
+    epoch += 1;
+    inflight = null;
+    const keep = keepUnsent ? load().filter((d) => d._dirty && !d._demo) : [];
+    save(keep);
+    if (!keepUnsent) saveTombs({});
+    return keep;
+  }
+
+  /**
+   * Чьи сделки лежат на телефоне. Вызывается при входе и при открытии приложения:
+   * если вошёл другой человек, чужие сделки (имена, телефоны, суммы) убираются.
+   */
+  function claim(user, { login = false } = {}) {
+    const me = String(user || '').trim().toLowerCase();
+    if (!me) return;
+    const key = `${cfg.dealsKey}_owner`;
+    let prev = null;
+    try { prev = localStorage.getItem(key); } catch (e) { /* память недоступна */ }
+    if (prev === me) return;
+    if (prev) wipe();
+    else if (login) wipe({ keepUnsent: true }); // версии до 2.5 владельца не записывали
+    safeSetItem(key, me);
   }
 
   function pendingCount(list = load()) {
@@ -387,8 +431,12 @@ export function createSyncStore(cfg) {
     if (!base) return { success: false, error: 'Адрес сервера не указан', deals: load(), pendingCount: pendingCount() };
     const headers = { Accept: 'application/json', ...authHeaders(cfg.getToken && cfg.getToken()) };
     const started = Date.now();
+    const myEpoch = epoch;
+    const stale = () => epoch !== myEpoch;
+    const gone = () => ({ success: false, aborted: true, error: 'Синхронизация остановлена', deals: load(), pendingCount: pendingCount() });
 
     let remoteRaw;
+    let pendingApproval = false;
     try {
       const res = await fetchWithTimeout(`${base}/api/v1/crm/events`, { method: 'GET', headers }, 8000);
       if (res.status === 401 || res.status === 403) {
@@ -398,10 +446,12 @@ export function createSyncStore(cfg) {
         return { success: false, error: `Сервер ответил HTTP ${res.status}`, deals: load(), pendingCount: pendingCount() };
       }
       const data = await res.json();
+      pendingApproval = !!(data && data.pendingApproval);
       remoteRaw = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : (Array.isArray(data.events) ? data.events : []));
     } catch (e) {
-      return { success: false, error: e.name === 'AbortError' ? 'Таймаут соединения' : (e.message || 'Сбой сети'), deals: load(), pendingCount: pendingCount() };
+      return { success: false, error: e.name === 'AbortError' ? 'Таймаут соединения' : 'Нет связи с сервером', deals: load(), pendingCount: pendingCount() };
     }
+    if (stale()) return gone();
     const latencyMs = Date.now() - started;
     const remote = remoteRaw.filter((r) => r && r.id != null && r.id !== '').map(normalizeRemoteItem);
 
@@ -415,6 +465,7 @@ export function createSyncStore(cfg) {
 
     // 2. pending deletes
     for (const [id, t] of Object.entries(tombs)) {
+      if (stale()) return gone();
       if (t.confirmed) continue;
       try {
         const res = await fetchWithTimeout(`${base}/api/v1/crm/events?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers }, 8000);
@@ -424,9 +475,10 @@ export function createSyncStore(cfg) {
           errors.push(`Удаление ${id}: удалить может только автор сделки или менеджер`);
         } else errors.push(`Удаление ${id}: HTTP ${res.status}`);
       } catch (e) {
-        errors.push(`Удаление ${id}: ${e.message || 'сбой сети'}`);
+        errors.push(`Удаление ${id}: ${e.name === 'AbortError' ? 'сервер не ответил вовремя' : 'нет связи с сервером'}`);
       }
     }
+    if (stale()) return gone();
     saveTombs(tombs);
 
     // 3. push only changed records
@@ -434,6 +486,7 @@ export function createSyncStore(cfg) {
     let failed = 0;
     const toPush = load().filter((d) => d._dirty && !d._demo && !tombs[String(d.id)]);
     for (const d of toPush) {
+      if (stale()) return gone();
       try {
         const res = await fetchWithTimeout(`${base}/api/v1/crm/events`, {
           method: 'POST',
@@ -441,12 +494,13 @@ export function createSyncStore(cfg) {
           body: JSON.stringify(toServerPayload(d, cfg.getAuthorName && cfg.getAuthorName()))
         }, 10000);
         if (res.status === 403) {
-          // чужая заявка: сервер не примет изменения — не пытаемся отправлять их снова
+          // сервер не примет изменения (чужая или закрытая заявка) — не пытаемся отправлять их снова
           failed++;
+          const why = await res.json().then((b) => b && b.error).catch(() => '');
           const fresh = load();
           const i = fresh.findIndex((x) => String(x.id) === String(d.id));
           if (i !== -1) { fresh[i] = { ...fresh[i], _dirty: false }; save(fresh); }
-          errors.push(`«${d.title}»: это не ваша заявка, изменения не сохранены на сервере`);
+          errors.push(`«${d.title}»: ${why || 'это не ваша заявка'}. Изменения не сохранены на сервере`);
           continue;
         }
         if (!res.ok) {
@@ -472,7 +526,7 @@ export function createSyncStore(cfg) {
         pushed++;
       } catch (e) {
         failed++;
-        errors.push(`«${d.title}»: ${e.message || 'сбой сети'}`);
+        errors.push(`«${d.title}»: ${e.name === 'AbortError' ? 'сервер не ответил вовремя' : 'нет связи с сервером'}`);
       }
     }
 
@@ -483,6 +537,7 @@ export function createSyncStore(cfg) {
       pushed,
       failed,
       errors,
+      pendingApproval,
       deals,
       pendingCount: pendingCount(deals),
       lastSyncTime: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -491,10 +546,11 @@ export function createSyncStore(cfg) {
 
   function sync() {
     if (!inflight) {
-      inflight = doSync().finally(() => { inflight = null; });
+      const run = doSync().finally(() => { if (inflight === run) inflight = null; });
+      inflight = run;
     }
     return inflight;
   }
 
-  return { load, save, isInitialized, add, edit, remove, loadDemo, sync, pendingCount, mergeLists, loadTombs };
+  return { load, save, isInitialized, add, edit, remove, loadDemo, sync, pendingCount, mergeLists, loadTombs, wipe, claim };
 }

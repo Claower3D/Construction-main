@@ -380,6 +380,7 @@ func TestCRMEvent_Access(t *testing.T) {
 	if !strings.Contains(body, "acc_own") || strings.Contains(body, "acc_lead") {
 		t.Fatalf("customer list must contain only own deals: %s", body)
 	}
+	grantAccess(t, "u_eng_acc", "engineer")
 	// staff and workers see everything; engineer cannot delete foreign deals, manager can
 	if _, body := list("u_eng_acc", "engineer"); !strings.Contains(body, "acc_lead") || !strings.Contains(body, "acc_own") {
 		t.Fatalf("engineer must see all deals")

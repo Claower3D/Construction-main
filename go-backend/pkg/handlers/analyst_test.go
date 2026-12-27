@@ -154,7 +154,7 @@ func TestDealCloseRights(t *testing.T) {
 	if !isClosedDeal("Закрыта") || isClosedDeal("У аналитика") || isClosedDeal("Успешно") {
 		t.Fatal("isClosedDeal")
 	}
-	if !crmSeesAll("analyst") {
+	if !crmSeesAll("u_x", "analyst") {
 		t.Fatal("аналитик должен видеть все сделки")
 	}
 }

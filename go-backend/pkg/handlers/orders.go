@@ -32,6 +32,9 @@ func canModifyOrder(r *http.Request, o *models.Order) bool {
 	if isStaff(role) || (uid != "" && o.CreatedBy == uid) {
 		return true
 	}
+	if awaitsApproval(uid, role) { // роль выбирают при регистрации сами, чужие заказы — после подтверждения
+		return false
+	}
 	if role == "engineer" { // technical supervision works on every object
 		return true
 	}
@@ -49,6 +52,7 @@ const (
 	maxOrderBody   = 8 << 20
 	maxOrderTitle  = 500
 	maxOrderText   = 1000
+	maxOrderDesc   = 20000 // описание: сюда же попадает список корзины из маркета
 	maxOrderItems  = 2000
 	maxOrderStages = 300
 )
@@ -65,7 +69,7 @@ func orderTextTooLong(o *models.Order) bool {
 			return true
 		}
 	}
-	return false
+	return tooLong(o.Description, maxOrderDesc) || tooLong(o.ClientRef, 100)
 }
 
 func orderIDFromPath(path string) (int64, error) {
@@ -87,6 +91,17 @@ func (h *OrdersHandler) GetOrders(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		orders = own
+	} else if awaitsApproval(uid, role) { // ленту заказов видно, контакты клиентов — нет
+		for _, o := range orders {
+			if o.CreatedBy != uid {
+				o.ClientName, o.ClientPhone = "", ""
+			}
+		}
+	}
+	for _, o := range orders {
+		if o.CreatedBy != uid {
+			o.ClientRef = ""
+		}
 	}
 	writeJSON(w, http.StatusOK, orders)
 }
@@ -120,12 +135,28 @@ func (h *OrdersHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 
 	uid, _ := currentUser(r)
 	order.CreatedBy = uid // never trust createdBy from the request body
+	order.ClientRef = strings.TrimSpace(order.ClientRef)
+	if uid == "" {
+		order.ClientRef = ""
+	}
+	if order.ClientRef != "" { // ответ не дошёл, приложение отправило заказ ещё раз
+		if same, err := database.GetOrderByClientRef(uid, order.ClientRef); err == nil {
+			writeJSON(w, http.StatusOK, same)
+			return
+		}
+	}
 	order.CreatedAt = time.Now()
 	if order.Status == "" {
 		order.Status = "Запланировано"
 	}
 
 	if err := database.CreateOrder(&order); err != nil { // sets order.ID from the database
+		if order.ClientRef != "" { // два одинаковых запроса пришли одновременно
+			if same, e := database.GetOrderByClientRef(uid, order.ClientRef); e == nil {
+				writeJSON(w, http.StatusOK, same)
+				return
+			}
+		}
 		writeError(w, http.StatusInternalServerError, "Ошибка создания заказа")
 		return
 	}
@@ -210,7 +241,7 @@ func (h *OrdersHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusBadRequest, "Название заказа не может быть пустым")
 				return
 			}
-			if (key == "title" && tooLong(v, maxOrderTitle)) || tooLong(v, maxOrderText) {
+			if (key == "title" && tooLong(v, maxOrderTitle)) || (key == "description" && tooLong(v, maxOrderDesc)) || (key != "description" && tooLong(v, maxOrderText)) {
 				writeError(w, http.StatusBadRequest, "Поле "+key+" слишком длинное")
 				return
 			}

@@ -245,7 +245,7 @@ export default function SettingsModal({ executor, serverUrl, onUpdateServerUrl, 
 
         {/* Version info */}
         <div style={{ textAlign: 'center', marginTop: '30px', color: '#64748b', fontSize: '0.74rem' }}>
-          QazGost • Мобильный Исполнитель v1.0 • Сборка 2026
+          QazGost • Мобильный Исполнитель 2.5 • Сборка 2026
         </div>
       </div>
     </div>

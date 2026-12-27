@@ -106,6 +106,8 @@ type Order struct {
 	Status        string         `json:"status"`
 	Deadline      string         `json:"deadline"`
 	JobType       string         `json:"jobType,omitempty"`
+	Description   string         `json:"description,omitempty"`
+	ClientRef     string         `json:"clientRef,omitempty"` // ключ отправки: повтор того же заказа не создаёт второй
 	ClientName    string         `json:"clientName,omitempty"`
 	ClientPhone   string         `json:"clientPhone,omitempty"`
 	EstimateItems []EstimateItem `json:"estimateItems"`

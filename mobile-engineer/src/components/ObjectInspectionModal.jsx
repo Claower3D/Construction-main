@@ -7,7 +7,18 @@ import {
 import { STATUS_CONFIG } from '../api/engineerApi';
 import { compressImage } from '../utils/image';
 
-export default function ObjectInspectionModal({ deal, onClose, onUpdateStatus, onSaveInspection }) {
+// Типовой набор на септик: подсказка, а не факт. В CRM уходит, только если инженер приложил смету к замеру.
+const isSepticDeal = (deal) => /септик|канализац|колод|выгребн|жби/i.test(`${deal.title || ''} ${deal.service || ''} ${deal.category || ''}`);
+const septicTemplate = (rings, pipe) => [
+  { id: 1, name: 'Кольцо ЖБИ КС-15.9 (1.5м)', qty: Number(rings) || 3, unit: 'шт', price: 28000 },
+  { id: 2, name: 'Плита перекрытия ПП-15', qty: 1, unit: 'шт', price: 26000 },
+  { id: 3, name: 'Люк полимерно-песчаный 6т', qty: 1, unit: 'шт', price: 14000 },
+  { id: 4, name: 'Копка котлована экскаватором', qty: 1, unit: 'усл', price: 45000 },
+  { id: 5, name: 'Труба канализационная рыжая d110 (2м)', qty: Math.ceil(Number(String(pipe).replace(',', '.')) / 2) || 4, unit: 'шт', price: 4200 },
+  { id: 6, name: 'Доставка манипулятором и монтаж', qty: 1, unit: 'рейс', price: 35000 }
+];
+
+export default function ObjectInspectionModal({ deal, dirtyRef, onClose, onUpdateStatus, onSaveInspection }) {
   const [activeTab, setActiveTab] = useState('measurements'); // 'measurements' | 'status' | 'photos' | 'estimate'
   
   // Status state
@@ -38,14 +49,15 @@ export default function ObjectInspectionModal({ deal, onClose, onUpdateStatus, o
   const fileInputRef = useRef(null);
 
   // Estimate state
-  const [estimateItems, setEstimateItems] = useState([
-    { id: 1, name: 'Кольцо ЖБИ КС-15.9 (1.5м)', qty: Number(ringsCount) || 3, unit: 'шт', price: 28000 },
-    { id: 2, name: 'Плита перекрытия ПП-15', qty: 1, unit: 'шт', price: 26000 },
-    { id: 3, name: 'Люк полимерно-песчаный 6т', qty: 1, unit: 'шт', price: 14000 },
-    { id: 4, name: 'Копка котлована экскаватором', qty: 1, unit: 'усл', price: 45000 },
-    { id: 5, name: 'Труба канализационная рыжая d110 (2м)', qty: Math.ceil(Number(pipeLength)/2) || 4, unit: 'шт', price: 4200 },
-    { id: 6, name: 'Доставка манипулятором и монтаж', qty: 1, unit: 'рейс', price: 35000 }
-  ]);
+  // до версии 2.5 набор на септик сохранялся к любому замеру, даже к кровле — такой не считаем сметой
+  const autoSeptic = !isSepticDeal(deal) && inspection.estimate?.length === 6 && inspection.estimate[0].name === 'Кольцо ЖБИ КС-15.9 (1.5м)';
+  const savedEstimate = Array.isArray(inspection.estimate) && inspection.estimate.length && !autoSeptic ? inspection.estimate : null;
+  const [ownItems, setOwnItems] = useState(savedEstimate); // null — смету ещё не трогали
+  const [sendEstimate, setSendEstimate] = useState(!!savedEstimate);
+  const estimateItems = ownItems || (isSepticDeal(deal) ? septicTemplate(ringsCount, pipeLength) : []);
+  const setEstimateItems = (fn) => { setOwnItems(fn(estimateItems)); setSendEstimate(true); markDirty(); };
+  const markDirty = () => { if (dirtyRef) dirtyRef.current = true; };
+  useEffect(() => { if (dirtyRef) dirtyRef.current = false; }, [dirtyRef]);
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('');
 
@@ -91,6 +103,7 @@ export default function ObjectInspectionModal({ deal, onClose, onUpdateStatus, o
         }
         setVoiceTranscript(interim.trim());
         if (finalText.trim()) {
+          markDirty();
           setCustomNotes(prev => (prev ? prev.trimEnd() + ' ' : '') + finalText.trim());
         }
       };
@@ -123,6 +136,7 @@ export default function ObjectInspectionModal({ deal, onClose, onUpdateStatus, o
       // ~1280px JPEG 0.7 keeps each photo around 150–250 KB in local storage
       const { dataUrl } = await compressImage(file, 1280, 0.7);
       const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      markDirty();
       setPhotos(prev => [{
         id: `photo_${Date.now()}`,
         url: dataUrl,
@@ -148,13 +162,14 @@ export default function ObjectInspectionModal({ deal, onClose, onUpdateStatus, o
       oldPit,
       notes: customNotes,
       photos,
-      estimate: estimateItems,
-      totalEstimate: calculateTotal()
+      estimate: sendEstimate ? estimateItems : [],
+      totalEstimate: sendEstimate ? calculateTotal() : 0
     };
     onSaveInspection(deal.id, inspectionData, {
       status: currentStatus !== deal.status ? currentStatus : null,
       note: engineerNote.trim()
     });
+    if (dirtyRef) dirtyRef.current = false;
     onClose();
   };
 
@@ -177,7 +192,7 @@ export default function ObjectInspectionModal({ deal, onClose, onUpdateStatus, o
   };
 
   return (
-    <div style={{
+    <div onInput={markDirty} style={{
       position: 'fixed',
       top: 0,
       left: 0,
@@ -750,6 +765,12 @@ export default function ObjectInspectionModal({ deal, onClose, onUpdateStatus, o
               </span>
             </div>
 
+            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px', fontSize: '0.82rem', color: '#e2e8f0' }}>
+              <input type="checkbox" checked={sendEstimate} disabled={!estimateItems.length} onChange={(e) => setSendEstimate(e.target.checked)} style={{ width: '20px', height: '20px', accentColor: '#f59e0b' }} />
+              Приложить смету к замеру
+            </label>
+            {!estimateItems.length && <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: '12px' }}>Позиций пока нет. Добавьте их ниже или из «Маркета».</p>}
+
             {/* Items list */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
               {estimateItems.map((item, idx) => (
@@ -780,9 +801,10 @@ export default function ObjectInspectionModal({ deal, onClose, onUpdateStatus, o
                     <button
                       type="button"
                       onClick={() => setEstimateItems(prev => prev.filter((_, i) => i !== idx))}
-                      style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
+                      aria-label={`Убрать ${item.name}`}
+                      style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: '10px' }}
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={16} />
                     </button>
                   </div>
                 </div>
