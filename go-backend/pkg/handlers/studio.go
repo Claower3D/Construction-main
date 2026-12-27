@@ -37,9 +37,13 @@ func studioPayloadError(data []byte) string {
 }
 
 func (h *StudioHandler) Doc(w http.ResponseWriter, r *http.Request) {
+	docID := studioDocID
+	if uid, role := currentUser(r); role == "tester" { // у тестировщика свой планер, общий он не трогает
+		docID = "tester_" + uid
+	}
 	switch r.Method {
 	case http.MethodGet:
-		d, err := database.GetStudioDoc(studioDocID)
+		d, err := database.GetStudioDoc(docID)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "Не удалось прочитать данные кабинета")
 			return
@@ -68,10 +72,10 @@ func (h *StudioHandler) Doc(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		userID, _ := currentUser(r)
-		v, err := database.SaveStudioDoc(studioDocID, bytes.TrimSpace(in.Data), in.Version, userID)
+		v, err := database.SaveStudioDoc(docID, bytes.TrimSpace(in.Data), in.Version, userID)
 		if errors.Is(err, database.ErrVersionConflict) {
 			out := map[string]interface{}{"error": "Данные успели изменить с другого устройства", "version": 0, "data": nil}
-			if d, e := database.GetStudioDoc(studioDocID); e == nil && d != nil {
+			if d, e := database.GetStudioDoc(docID); e == nil && d != nil {
 				out["version"], out["data"] = d.Version, json.RawMessage(d.Data)
 			}
 			writeJSON(w, http.StatusConflict, out)

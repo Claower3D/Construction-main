@@ -123,8 +123,8 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
     return roles.filter(r => r.id === 'customer' || r.id === 'executor');
   })();
 
-  // Переключать роли может только администратор (и наблюдатель, который видит то же, что админ, только на чтение)
-  const canSwitchRoles = effectiveUserRole === 'admin' || isObserver;
+  // Переключать роли могут администратор, тестировщик (все роли, кроме админки) и наблюдатель (он видит то же, что админ, только на чтение)
+  const canSwitchRoles = effectiveUserRole === 'admin' || effectiveUserRole === 'tester' || isObserver;
   const railRoles = effectiveUserRole === 'admin'
     ? [roles.find((r) => r.id === 'admin'), ...visibleRoles.filter((r) => r.id !== 'admin')].filter(Boolean)
     : visibleRoles;

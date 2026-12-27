@@ -80,3 +80,38 @@ func TestTesterChangesOnlyOwn(t *testing.T) {
 	want("статус своего заказа", call("PATCH", own), 200)
 	want("удаление своего заказа", call("DELETE", own), 200)
 }
+
+// «Застройщик»: настоящие проекты (ИИН, реквизиты) тестировщику не видны, свои — полностью в работе.
+func TestTesterSeesOnlyOwnProjects(t *testing.T) {
+	h := NewVipHandler(nil)
+	real := &database.VipProject{Name: "tstvip завод", Data: []byte(`{"works":[]}`), CreatedBy: "u_admin_x"}
+	own := &database.VipProject{Name: "tstvip ТЕСТ", Data: []byte(`{"works":[]}`), CreatedBy: "u_tst_vip"}
+	for _, p := range []*database.VipProject{real, own} {
+		if err := database.CreateVipProject(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() { _, _ = database.DB.Exec(`DELETE FROM vip_projects WHERE name LIKE 'tstvip%'`) })
+	call := func(method, id, role string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		h.Projects(w, asUser(httptest.NewRequest(method, "/api/v1/vip/projects"+id, nil), "u_tst_vip", role))
+		return w
+	}
+	if b := call("GET", "", "tester").Body.String(); strings.Contains(b, "tstvip завод") || !strings.Contains(b, "tstvip ТЕСТ") {
+		t.Errorf("список тестировщика: %s", b)
+	}
+	if b := call("GET", "", "manager").Body.String(); !strings.Contains(b, "tstvip завод") {
+		t.Error("менеджер видит все проекты")
+	}
+	for _, m := range []string{"GET", "PUT", "DELETE"} {
+		if c := call(m, "/"+real.ID, "tester").Code; c != http.StatusNotFound {
+			t.Errorf("%s чужого проекта: %d", m, c)
+		}
+	}
+	if c := call("GET", "/"+own.ID, "tester").Code; c != 200 {
+		t.Errorf("свой проект: %d", c)
+	}
+	if c := call("DELETE", "/"+own.ID, "tester").Code; c != 200 {
+		t.Errorf("удаление своего: %d", c)
+	}
+}

@@ -318,7 +318,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
         {/* Navigation Dropdowns for 4 Roles */}
         <div className="nav-links-group">
           {/* 1. ROLE: ZA KAZCHIK (ORDERER) */}
-          {currentUser && (currentUser.role === 'customer' || currentUser.role === 'tester') && (
+          {currentUser && currentUser.role === 'customer' && (
           <div className="nav-dropdown-wrapper">
             <button
               className={`nav-dropdown-btn ${activeNavDropdown === 'orderer' ? 'active' : ''}`}
@@ -396,7 +396,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
           )}
 
           {/* 2. ROLE: ISPOLNITEL (CONTRACTOR) */}
-          {currentUser && (currentUser.role === 'executor' || currentUser.role === 'tester') && (
+          {currentUser && currentUser.role === 'executor' && (
           <div className="nav-dropdown-wrapper">
             <button
               className={`nav-dropdown-btn ${activeNavDropdown === 'contractor' ? 'active' : ''}`}
@@ -471,7 +471,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
           )}
 
           {/* 3. ROLE: ENGINEER */}
-          {currentUser && (currentUser.role === 'engineer' || currentUser.role === 'tester') && (
+          {currentUser && currentUser.role === 'engineer' && (
           <div className="nav-dropdown-wrapper">
             <button
               className={`nav-dropdown-btn ${activeNavDropdown === 'engineer' ? 'active' : ''}`}
@@ -563,7 +563,7 @@ export default function Header({ role, setRole, theme, toggleTheme, onOpenAuth, 
           )}
 
           {/* 5. ROLE: MANAGER */}
-          {currentUser && (currentUser.role === 'manager' || currentUser.role === 'tester') && (
+          {currentUser && currentUser.role === 'manager' && (
           <div className="nav-dropdown-wrapper">
             <button
               className={`nav-dropdown-btn btn-admin-nav ${activeNavDropdown === 'manager' ? 'active' : ''}`}

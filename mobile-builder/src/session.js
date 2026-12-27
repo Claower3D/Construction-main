@@ -4,7 +4,7 @@ import { apiHost } from '@site/services/vipApi';
 
 const K_TOKEN = 'auth_token';
 const K_USER = 'app_currentUser';
-export const ROLES = ['admin', 'manager']; // рабочие проекты ведут администратор и менеджер
+export const ROLES = ['admin', 'manager', 'tester']; // администратор и менеджер; тестировщик — со своими проектами
 // наблюдатель (user.observer) проекты только смотрит — сервер пускает его лишь на чтение
 export const mayOpen = (user) => !!user && (ROLES.includes(user.role) || user.observer === true);
 

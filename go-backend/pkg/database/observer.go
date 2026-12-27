@@ -56,3 +56,10 @@ func ensureObserverSaken() {
 	AddAudit("system", "system", "observer", id, strings.ToLower(email)+": открыт просмотр «Застройщика» и панели администратора (разовая правка)")
 	log.Printf("✅ [PostgreSQL] Открыт просмотр для %s", strings.ToLower(email))
 }
+
+// IsTester — роль тестировщика по базе (не по токену)
+func IsTester(id string) bool {
+	var ok bool
+	_ = DB.QueryRow(`SELECT role='tester' FROM users WHERE id=$1`, id).Scan(&ok)
+	return ok
+}

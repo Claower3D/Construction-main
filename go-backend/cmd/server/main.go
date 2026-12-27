@@ -118,7 +118,7 @@ func main() {
 	// редизайн комнаты по фото: бесплатный тариф Cloudflare — строгий предел на адрес и общий дневной запас
 	mux.HandleFunc("/api/v1/interior/redesign", middleware.RateLimit(envInt("INTERIOR_RATE_LIMIT", 6), time.Minute, handlers.InteriorRedesign))
 	// книга сметчика: нормы и цены — только сотрудникам
-	estimatorRoles := []string{"admin", "manager", "engineer", "analyst"}
+	estimatorRoles := []string{"admin", "manager", "engineer", "analyst", "tester"}
 	mux.HandleFunc("/api/v1/estimate/normbook", middleware.RoleMiddleware(cfg.JwtSecret, estimatorRoles, smetaHnd.NormBook))
 	mux.HandleFunc("/api/v1/estimate/pricebase.csv", middleware.RoleMiddleware(cfg.JwtSecret, estimatorRoles, smetaHnd.PriceBaseCSV))
 	mux.HandleFunc("/api/v1/estimate/calc", middleware.RateLimit(envInt("ESTIMATE_RATE_LIMIT", 60), time.Minute, smetaHnd.Calc))
@@ -176,14 +176,16 @@ func main() {
 	mux.HandleFunc("/api/v1/admin/visits", adminView(middleware.RateLimit(60, time.Minute, analyticsHnd.AdminVisits)))
 	// Кабинет аналитика: вся аналитика компании (наблюдатель — только чтение)
 	analystHnd := handlers.NewAnalystHandler()
-	mux.HandleFunc("/api/v1/analytics/overview", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
+	// тестировщик смотрит сводки аналитика, но ничего в них не меняет
+	analystViewer := func(uid string) bool { return database.IsObserver(uid) || database.IsTester(uid) }
+	mux.HandleFunc("/api/v1/analytics/overview", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, analystViewer,
 		middleware.RateLimit(60, time.Minute, analystHnd.Overview)))
 	// завод для кабинета аналитика: график, компании, бригады и файлы — без ИИН, телефонов и реквизитов
-	mux.HandleFunc("/api/v1/analytics/factory", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
+	mux.HandleFunc("/api/v1/analytics/factory", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, analystViewer,
 		middleware.RateLimit(120, time.Minute, analystHnd.Factory)))
 	// кабинет аналитика «Студия»: общий документ с планером, задачами, календарём и командой
 	studioHnd := handlers.NewStudioHandler()
-	mux.HandleFunc("/api/v1/studio/doc", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
+	mux.HandleFunc("/api/v1/studio/doc", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst", "tester"}, database.IsObserver,
 		middleware.RateLimit(240, time.Minute, studioHnd.Doc)))
 
 	// Учебные примеры для своей модели дефектов
@@ -293,14 +295,15 @@ func main() {
 	vipHnd := handlers.NewVipHandler(cfg)
 	// проекты «Застройщика»: администратор и менеджер ведут, наблюдатель только смотрит
 	vipView := func(next http.HandlerFunc) http.HandlerFunc {
-		return middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "manager"}, database.IsObserver, next)
+		// тестировщик — только со своими проектами (проверка в самом обработчике)
+		return middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "manager", "tester"}, database.IsObserver, next)
 	}
 	mux.HandleFunc("/api/v1/vip/projects", vipView(vipHnd.Projects))
 	mux.HandleFunc("/api/v1/vip/projects/", vipView(vipHnd.Projects))
 	// файл к заводу из кабинета аналитика (наблюдателю запись закрыта)
 	mux.HandleFunc("/api/v1/analytics/factory/files", middleware.ObserverMiddleware(cfg.JwtSecret, []string{"admin", "analyst"}, database.IsObserver,
 		middleware.RateLimit(60, time.Minute, vipHnd.AttachToFactory)))
-	mux.HandleFunc("/api/v1/vip/media", roleAdmin(middleware.RateLimit(120, time.Minute, vipHnd.UploadMedia)))
+	mux.HandleFunc("/api/v1/vip/media", middleware.RoleMiddleware(cfg.JwtSecret, []string{"admin", "manager", "tester"}, middleware.RateLimit(120, time.Minute, vipHnd.UploadMedia)))
 
 	// ── CRM MODULE — auth required ──
 	// Справочники CRM (клиенты с телефонами, компании, бригады) — только сотрудникам: раньше их получал

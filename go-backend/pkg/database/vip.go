@@ -46,7 +46,7 @@ func ListVipProjects() ([]*VipProject, error) {
 		COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof(data->'works') = 'array' THEN data->'works' END), 0),
 		COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof(data->'staff') = 'array' THEN data->'staff' END), 0),
 		COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof(data->'equipment') = 'array' THEN data->'equipment' END), 0),
-		COALESCE(data->>'startDate', '')
+		COALESCE(data->>'startDate', ''), created_by
 		FROM vip_projects ORDER BY updated_at DESC LIMIT 200`)
 	if err != nil {
 		return nil, err
@@ -55,7 +55,7 @@ func ListVipProjects() ([]*VipProject, error) {
 	out := []*VipProject{}
 	for rows.Next() {
 		p := &VipProject{}
-		if err := rows.Scan(&p.ID, &p.Name, &p.Version, &p.UpdatedAt, &p.Works, &p.Staff, &p.Equipment, &p.StartDate); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Version, &p.UpdatedAt, &p.Works, &p.Staff, &p.Equipment, &p.StartDate, &p.CreatedBy); err != nil {
 			return nil, err
 		}
 		out = append(out, p)
@@ -73,8 +73,8 @@ func CountVipProjects() (int, error) {
 // GetVipProject loads one project with its document
 func GetVipProject(id string) (*VipProject, error) {
 	p := &VipProject{}
-	err := DB.QueryRow(`SELECT id, name, version, `+vipTime+`, data FROM vip_projects WHERE id=$1`, id).
-		Scan(&p.ID, &p.Name, &p.Version, &p.UpdatedAt, &p.Data)
+	err := DB.QueryRow(`SELECT id, name, version, `+vipTime+`, data, created_by FROM vip_projects WHERE id=$1`, id).
+		Scan(&p.ID, &p.Name, &p.Version, &p.UpdatedAt, &p.Data, &p.CreatedBy)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

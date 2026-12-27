@@ -526,7 +526,7 @@ func (h *VipHandler) Projects(w http.ResponseWriter, r *http.Request) {
 	if !vipStaffOnly(w, r) {
 		return
 	}
-	uid, _ := currentUser(r)
+	uid, role := currentUser(r)
 	id := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/v1/vip/projects"), "/")
 
 	if id == "" {
@@ -539,6 +539,9 @@ func (h *VipHandler) Projects(w http.ResponseWriter, r *http.Request) {
 			}
 			items := make([]map[string]interface{}, 0, len(list))
 			for _, p := range list {
+				if role == "tester" && p.CreatedBy != uid {
+					continue
+				}
 				items = append(items, vipResponse(p, false))
 			}
 			writeJSON(w, http.StatusOK, map[string]interface{}{"items": items})
@@ -569,6 +572,13 @@ func (h *VipHandler) Projects(w http.ResponseWriter, r *http.Request) {
 	if !vipIDRe.MatchString(id) {
 		writeError(w, http.StatusNotFound, "Проект не найден")
 		return
+	}
+	// в настоящих проектах ИИН рабочих и реквизиты сторон: тестировщику видны только созданные им
+	if role == "tester" {
+		if p, err := database.GetVipProject(id); err != nil || p.CreatedBy != uid {
+			writeError(w, http.StatusNotFound, "Проект не найден")
+			return
+		}
 	}
 	switch r.Method {
 	case http.MethodGet:

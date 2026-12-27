@@ -196,6 +196,7 @@ export default function DashSidePanels({
 // ── Панели на главной странице ──────────────────────────────────────────────
 // Вошёл админ — все роли; вошёл кто-то другой — только модули своей роли; гость — модули заказчика.
 const ADMIN_RAIL = ['admin', 'builder', 'customer', 'executor', 'engineer', 'manager', 'analyst'];
+const TESTER_RAIL = ['customer', 'executor', 'engineer', 'manager', 'company', 'builder', 'analyst']; // всё, кроме админки
 const ownRole = (user) => {
   const r = user?.role;
   if (r === 'crm') return 'manager';
@@ -209,7 +210,8 @@ export function LandingSidePanels({ currentUser }) {
   useEffect(() => { setRoleId(isAdmin ? 'admin' : own); }, [isAdmin, own]);
   const roleObj = ROLES.find((r) => r.id === roleId) || ROLES.find((r) => r.id === 'customer');
   const cards = ROLE_CARDS[roleId] || ROLE_CARDS.customer;
-  const railRoles = isAdmin ? ADMIN_RAIL.map((id) => ROLES.find((r) => r.id === id)).filter(Boolean) : null;
+  const rail = isAdmin ? ADMIN_RAIL : currentUser?.role === 'tester' ? TESTER_RAIL : null;
+  const railRoles = rail ? rail.map((id) => ROLES.find((r) => r.id === id)).filter(Boolean) : null;
 
   const open = (card) => {
     let url;

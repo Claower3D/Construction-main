@@ -52,7 +52,7 @@ const ROLE_RESTRICTED_VIEWS = {
   crm: ['manager', 'admin', 'tester'],
   manager: ['manager', 'admin', 'tester'],
   company: ['company', 'admin', 'tester'],
-  analyst: ['analyst', 'admin'],
+  analyst: ['analyst', 'admin', 'tester'],
 };
 
 function canOpenDashboard(view, user) {
