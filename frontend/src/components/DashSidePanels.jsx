@@ -8,7 +8,7 @@ import './dash-panels.css';
 // На ПК обе «плавают» поверх страницы; язычок у левого края открывает и закрывает их с анимацией
 // «пружинки», у панели модулей ещё своя кнопка «закрыть». Выбор открыто/закрыто запоминается.
 
-const STORE_KEY = 'qg_side_panels';
+const STORE_KEY = 'qg_side_panels_v2';
 const RAIL_W = 96;
 const TOOLS_W = 256;
 
@@ -16,8 +16,9 @@ const readStore = () => {
   try {
     const v = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (v && typeof v === 'object') return { rail: v.rail !== false, tools: v.tools !== false };
-    // старый ключ из первой версии
-    if (localStorage.getItem('qg_dash_panels_hidden') === '1') return { rail: false, tools: false };
+    // прежняя запись: панель ролей там могла значиться скрытой у тех, у кого её ещё не было, — берём только модули
+    const old = JSON.parse(localStorage.getItem('qg_side_panels') || 'null');
+    if (old && typeof old === 'object') return { rail: true, tools: old.tools !== false };
   } catch { /* приватный режим */ }
   return { rail: true, tools: true };
 };
@@ -46,7 +47,7 @@ export default function DashSidePanels({
   const anyShown = railShown || toolsShown;
 
   const save = (rail, tools) => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ rail, tools })); } catch { /* приватный режим */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ rail: hasRail ? rail : readStore().rail, tools })); } catch { /* приватный режим */ }
   };
   const go = (cur, open) => {
     if (open) return shown(cur) ? cur : (reduceMotion() ? 'open' : 'opening');
