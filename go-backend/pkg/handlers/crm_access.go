@@ -13,6 +13,7 @@ import (
 //   - admin, manager — видят и меняют все сделки, могут удалять;
 //   - engineer, executor, company (рабочие приложения) — видят и меняют все сделки, удаляют только свои;
 //     новый работник до подтверждения администратором видит только свои (роль при регистрации выбирают сами);
+//   - tester — видит все сделки, а меняет и удаляет только созданные им: проверка идёт на настоящей базе;
 //   - customer — видит и меняет только свои заявки: созданные им, а с его телефоном — только если номер
 //     подтвердил администратор (при регистрации можно вписать чужой номер);
 //   - analyst — видит все сделки и один закрывает их: статус «Закрыта» ставит и снимает только
@@ -25,6 +26,21 @@ func crmSeesAll(uid, role string) bool {
 	}
 	return isWorker(role) && database.HasWorkAccess(uid)
 }
+
+// testerOwns — запись создал сам тестировщик (сайт записывает автором почту, приложения — его id)
+func testerOwns(uid, createdBy string) bool {
+	createdBy = strings.TrimSpace(createdBy)
+	if uid == "" || createdBy == "" {
+		return false
+	}
+	if createdBy == uid {
+		return true
+	}
+	u, err := database.GetUserByID(uid)
+	return err == nil && u != nil && u.Email != "" && strings.EqualFold(createdBy, u.Email)
+}
+
+const testerReadOnly = "Тестировщик меняет и удаляет только свои заявки. Создайте свою с пометкой «ТЕСТ»"
 
 func isWorker(role string) bool {
 	return role == "engineer" || role == "executor" || role == "company"
@@ -105,6 +121,9 @@ func (v crmViewer) checkWrite(e *models.CRMEvent) (int, string) {
 			if !v.seesAll && !v.owns(createdBy, phone) {
 				return http.StatusForbidden, "Это не ваша заявка"
 			}
+			if v.role == "tester" && !testerOwns(v.uid, createdBy) {
+				return http.StatusForbidden, testerReadOnly
+			}
 			if !canCloseDeal(v.role) {
 				old, _, err := database.GetCRMEventStatus(id)
 				if err != nil {
@@ -128,6 +147,9 @@ func (v crmViewer) checkWrite(e *models.CRMEvent) (int, string) {
 	if isClosedDeal(string(e.Status)) && !canCloseDeal(v.role) {
 		return http.StatusForbidden, "Закрыть заявку может только аналитик"
 	}
+	if v.role == "tester" { // приложение присылает автором имя — тогда свою же сделку потом не изменить
+		e.CreatedBy = models.FlexString(v.uid)
+	}
 	// New deal: anyone may send it, but only staff may set the author on someone else's behalf
 	if !v.seesAll {
 		e.CreatedBy = models.FlexString(v.uid)
@@ -142,6 +164,9 @@ func (v crmViewer) checkWrite(e *models.CRMEvent) (int, string) {
 func (v crmViewer) canDelete(createdBy string) bool {
 	if v.uid == "" {
 		return false
+	}
+	if v.role == "tester" {
+		return testerOwns(v.uid, createdBy)
 	}
 	return isStaff(v.role) || createdBy == v.uid
 }

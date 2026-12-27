@@ -29,6 +29,9 @@ func canSeeAllOrders(role string) bool {
 // canModifyOrder: creator, admin/manager, engineers (technical supervision), or an executor whose company is the contractor
 func canModifyOrder(r *http.Request, o *models.Order) bool {
 	uid, role := currentUser(r)
+	if role == "tester" { // проверка идёт на настоящей базе: чужие заказы только смотреть
+		return testerOwns(uid, o.CreatedBy)
+	}
 	if isStaff(role) || (uid != "" && o.CreatedBy == uid) {
 		return true
 	}
@@ -273,7 +276,7 @@ func (h *OrdersHandler) DeleteOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid, role := currentUser(r)
-	if !isStaff(role) && existing.CreatedBy != uid {
+	if (!isStaff(role) || role == "tester") && existing.CreatedBy != uid {
 		writeError(w, http.StatusForbidden, "Удалить заказ может только его автор или администратор")
 		return
 	}

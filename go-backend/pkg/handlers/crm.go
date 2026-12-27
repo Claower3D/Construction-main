@@ -301,6 +301,10 @@ func (h *CRMHandler) DeleteCRMEvent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "Заявка не найдена")
 		return
 	}
+	if v.role == "tester" && !v.canDelete(createdBy) {
+		writeError(w, http.StatusForbidden, testerReadOnly)
+		return
+	}
 	if !v.canDelete(createdBy) {
 		writeError(w, http.StatusForbidden, "Удалить заявку может автор или менеджер")
 		return
