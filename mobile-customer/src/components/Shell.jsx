@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Home, LayoutGrid, ClipboardList, ShoppingBag, UserRound, X } from 'lucide-react';
+import mark from '../assets/qazgost-mark.webp';
 
 const TABS = [
   { id: 'home', label: 'Главная', icon: Home },
@@ -31,6 +32,7 @@ export function TopBar({ title, sub, right }) {
   return (
     <header className="qz-header cl-header">
       <div className="qz-header-bar">
+        {title === 'QazGost' && <span className="wn-hat" style={{ display: 'inline-flex', flex: 'none' }}><img src={mark} alt="" width="42" height="42" style={{ borderRadius: '50%' }} /></span>}
         <div className="qz-header-titles">
           <h1 className="qz-header-title">{title}</h1>
           {sub && <div className="qz-header-sub"><span>{sub}</span></div>}

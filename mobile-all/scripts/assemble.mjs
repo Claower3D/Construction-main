@@ -42,7 +42,7 @@ for (const app of list) {
   const indexPath = join(out, 'index.html');
   let html = readFileSync(indexPath, 'utf8');
   if (!html.includes('switch.js')) {
-    html = html.replace('</head>', '    <script src="../switch.js" defer></script>\n  </head>');
+    html = html.replace('</head>', '    <script src="../switch.js" defer></script>\n    <link rel="stylesheet" href="../winter/winter.css" />\n    <script src="../winter/winter.js" defer></script>\n  </head>');
     writeFileSync(indexPath, html);
   }
 }

@@ -41,7 +41,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .vb-login-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; padding: 22px 18px; border-radius: 18px; background: rgba(14, 22, 38, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); }
 .vb-brand { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 700; }
 .vb-brand b { color: #fcd34d; }
-.vb-brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, #f6c453, #e09b2d); color: #1b1330; font-weight: 900; font-size: 1.2rem; }
+.vb-brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex: none; }
 .vb-login-card h1 { font-size: 1.6rem; font-weight: 800; }
 .vb-lead { color: #cbc5e3; font-size: 0.98rem; }
 .vb-field { display: flex; flex-direction: column; gap: 6px; }

@@ -1,0 +1,40 @@
+/* Зимнее оформление приложений (рисунки те же, что на сайте: frontend/src/winter).
+   Всё, кроме кнопки-снежинки, не ловит нажатия. Лежит под окнами и камерой (они выше 50). */
+.wn-snow, .wn-garland { position: fixed; pointer-events: none; }
+.wn-snow { inset: 0; width: 100%; height: 100%; z-index: 38; }
+.wn-garland { top: 0; left: 0; right: 0; height: 33px; z-index: 39; }
+.wn-garland.is-top { top: env(safe-area-inset-top, 0px); }
+.wn-wire, .wn-glow { position: absolute; inset: 0; background: url(wire.svg) 0 0 / 300px 33px repeat-x; }
+.wn-glow--a { background-image: url(glow-a.svg); animation: wn-blink 2.4s ease-in-out infinite; }
+.wn-glow--b { background-image: url(glow-b.svg); animation: wn-blink 2.4s ease-in-out -1.2s infinite; }
+@keyframes wn-blink { 0%, 100% { opacity: 1; } 50% { opacity: .12; } }
+
+.wn-toggle {
+  position: absolute; top: 4px; right: 8px; width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid #cfe5ff80; background: #14284fe0; color: #e6f3ff; pointer-events: auto; cursor: pointer;
+}
+.wn-toggle::before { content: ''; position: absolute; inset: -8px; }
+.wn-toggle.is-off { opacity: .45; }
+
+/* место под гирлянду, чтобы лампочки не ложились на первую строку экрана */
+.qg-winter .qz-main { padding-top: 22px; }
+.qg-winter .vb-main.vip-construction-module { padding-top: 38px; }
+
+/* морозные снежинки в шапке */
+.qg-winter :is(.qz-header, .vb-head) { background-image: url(flakes.svg); background-repeat: repeat-x; background-position: 0 50%; }
+
+/* снег с сосульками на карточках */
+.qg-winter :is(.qz-ticket, .qz-card:not(.is-flat), .cl-hero, .cl-action, .qga-tile, .qga-order, .vwb-stats, .app) {
+  border-image: url(cap.svg) 44 40 0 40 / 24px 22px 0 22px / 8px 2px 0 2px round !important;
+}
+/* окна поверх экрана — без снега: там читают и заполняют */
+.qg-winter :is(.qz-sheet, .cl-sheet) :is(.qz-card, .qz-ticket) { border-image: none !important; }
+
+/* новогодняя шапка на значке QazGost */
+.qg-winter :is(.brand-mark, .wn-hat) { position: relative; }
+.qg-winter :is(.brand-mark, .wn-hat)::after {
+  content: ''; position: absolute; left: -2%; top: -30%; width: 100%; aspect-ratio: 360 / 260; pointer-events: none;
+  background: url(hat.webp) 0 0 / 100% 100% no-repeat; transform: rotate(-9deg); filter: drop-shadow(0 2px 2px #0008);
+}
+@media (prefers-reduced-motion: reduce) { .wn-glow { animation: none; } }
+@media print { .wn-snow, .wn-garland { display: none; } }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import mark from './assets/qazgost-mark.webp';
 import VipWorksBoard from '@site/components/VipWorksBoard';
 import VipObjectView from '@site/components/vip/VipObjectView';
 import { listProjects, getProject, flushVipOutbox, pendingVipCount } from '@site/services/vipApi';
@@ -29,7 +30,7 @@ function Login({ onDone, notice }) {
   return (
     <div className="vb-login">
       <form className="vb-login-card" onSubmit={submit}>
-        <div className="vb-brand"><span className="vb-brand-mark">Q</span><span>QazGost <b>Застройщик</b></span></div>
+        <div className="vb-brand"><span className="wn-hat vb-brand-mark"><img src={mark} alt="" width="46" height="46" /></span><span>QazGost <b>Застройщик</b></span></div>
         <h1>Вход</h1>
         <p className="vb-lead">График работ, объект, люди, техника и документы стройки.</p>
         {notice && !error && <div className="vb-alert info" role="status">{notice}</div>}

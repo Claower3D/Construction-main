@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Shield, User, Lock, ArrowRight, Eye, EyeOff, RefreshCw, HardHat } from 'lucide-react';
 import { loginEngineer, testServerPing, getSavedLogin } from '../api/engineerApi';
+import mark from '../assets/qazgost-mark.webp';
 
 export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSuccess }) {
   const initialLogin = getSavedLogin();
@@ -108,22 +109,9 @@ export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSucce
 
       {/* Brand Header */}
       <div style={{ textAlign: 'center', marginBottom: '24px', position: 'relative', zIndex: 2 }}>
-        <div style={{
-          width: '72px',
-          height: '72px',
-          borderRadius: '22px',
-          background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-          margin: '0 auto 14px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 8px 30px rgba(245, 158, 11, 0.45)',
-          color: '#070a13',
-          fontWeight: 900,
-          fontSize: '2.1rem'
-        }}>
-          👷‍♂️
-        </div>
+        <span className="wn-hat" style={{ display: 'block', width: '84px', height: '84px', margin: '0 auto 14px' }}>
+          <img src={mark} alt="QazGost" width="84" height="84" style={{ display: 'block', borderRadius: '50%', boxShadow: '0 0 0 1px rgba(246,196,83,0.35), 0 8px 30px rgba(0,0,0,0.45)' }} />
+        </span>
 
         <span style={{
           fontSize: '0.74rem',
@@ -138,7 +126,7 @@ export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSucce
           display: 'inline-block',
           marginBottom: '8px'
         }}>
-          QazGost • Инженер ПТО · 2.5
+          QazGost • Инженер ПТО · 2.6
         </span>
 
         <h1 style={{

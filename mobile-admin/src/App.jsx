@@ -150,7 +150,7 @@ export default function App() {
         <div className="qz-header-bar">
           {isSub
             ? <button type="button" className="qz-iconbtn" aria-label="Назад" onClick={() => window.history.back()}><ArrowLeft size={22} /></button>
-            : <img src={mark} alt="" width="36" height="36" className="qga-header-mark" />}
+            : <span className="wn-hat" style={{ display: 'inline-flex', flex: 'none' }}><img src={mark} alt="" width="36" height="36" className="qga-header-mark" /></span>}
           <div className="qz-header-titles">
             <h1 className="qz-header-title">{title}</h1>
             <div className="qz-header-sub" data-testid="net-state">
