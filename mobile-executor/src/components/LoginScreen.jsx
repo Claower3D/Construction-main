@@ -126,7 +126,7 @@ export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSucce
           display: 'inline-block',
           marginBottom: '8px'
         }}>
-          QazGost • Исполнитель СМР · 2.6
+          QazGost • Исполнитель СМР · 2.7
         </span>
 
         <h1 style={{

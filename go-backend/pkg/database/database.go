@@ -103,6 +103,7 @@ func InitDB(dbURL string) error {
 	ensureTesterViktoria()
 	ensureEngineerSvyatoslav()
 	keepExistingWorkersAccess()
+	ensureTestAccount()
 
 	// Seed inserts orders 101/102 with explicit ids; keep SERIAL ahead of MAX(id),
 	// otherwise the 101st order fails with a duplicate key.

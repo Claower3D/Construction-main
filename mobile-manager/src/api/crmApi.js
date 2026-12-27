@@ -240,7 +240,7 @@ export async function loginManager(serverUrl, loginInput, password) {
       if (res.ok) {
         const data = await res.json();
         const serverRole = data.user?.role || '';
-        if (serverRole !== 'manager' && serverRole !== 'admin') {
+        if (!['manager', 'admin', 'tester'].includes(serverRole)) {
           return { success: false, error: 'У этого аккаунта нет роли «Менеджер». Попросите администратора выдать её в приложении «QazGost Админ» → Пользователи.' };
         }
         const authData = {
@@ -249,7 +249,7 @@ export async function loginManager(serverUrl, loginInput, password) {
             name: data.user?.name || capitalizedName,
             login: cleanLogin,
             email: data.user?.email || cleanLogin,
-            role: serverRole === 'admin' ? 'Администратор' : 'Менеджер проектов',
+            role: serverRole === 'admin' ? 'Администратор' : serverRole === 'tester' ? 'Тестировщик' : 'Менеджер проектов',
             phone: data.user?.phone || '',
             avatar: '👨‍💼'
           },

@@ -153,7 +153,7 @@ export default function LoginScreen({ serverUrl, onUpdateServerUrl, onLoginSucce
           display: 'inline-block',
           marginBottom: '8px'
         }}>
-          QazGost • Мобильная CRM · 2.6
+          QazGost • Мобильная CRM · 2.7
         </span>
 
         <h1 style={{

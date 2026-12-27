@@ -87,7 +87,7 @@ export default function ProfileScreen({ auth, city, onCity, onAuth, toast }) {
           <button type="button" className="qz-btn is-sm" onClick={() => { setServerUrl(server); setServer(getServerUrl()); toast('Адрес сервера сохранён'); }}>Сохранить</button>
         </div>
       </details>
-      <p className="qz-xs qz-faint" style={{ textAlign: 'center' }}>QazGost 2.6</p>
+      <p className="qz-xs qz-faint" style={{ textAlign: 'center' }}>QazGost 2.7</p>
     </div>
   );
 }
