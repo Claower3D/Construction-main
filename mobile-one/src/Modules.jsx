@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { ChevronRight, LockKeyhole, Search, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, LockKeyhole, Search, X } from 'lucide-react';
 import { EXTRA_CARDS, ROLE_CARDS, mayOpenCard, searchModules } from './modules.js';
 import { Icon } from './ui.jsx';
-import { groupCards, photoOf } from './groups.js';
+import { TONES, groupCards, toneMap } from './groups.js';
 
-function Photo({ card, wide, locked, onOpen }) {
+function Tile({ card, tone, wide, locked, onOpen }) {
   return (
-    <button type="button" className={`qm-tile${wide ? ' is-wide' : ''}`} onClick={onOpen} data-testid={`r-${card.id}`}>
-      <img className="qm-photo" src={photoOf(card.id)} alt="" loading="lazy" draggable="false" />
+    <button type="button" className={`qm-tile t-${tone}${wide ? ' is-wide' : ''}`} onClick={onOpen} data-testid={`r-${card.id}`}>
       <span className="qm-ico"><Icon src={card.iconImg} size={wide ? 46 : 38} /></span>
-      {locked && <LockKeyhole className="qh-lock" size={16} aria-label="нужен вход" />}
+      {locked ? <LockKeyhole className="qh-lock" size={16} aria-label="нужен вход" /> : <ArrowRight className="qh-lock" size={16} aria-hidden="true" />}
       <span className="qm-text"><b>{card.title}</b>{wide && <small>{card.desc}</small>}</span>
     </button>
   );
@@ -18,11 +17,12 @@ function Photo({ card, wide, locked, onOpen }) {
 export default function Modules({ user, role, roles, onPickRole, query, setQuery, open }) {
   const hits = useMemo(() => searchModules(user, query), [user, query]);
   const groups = useMemo(() => groupCards(role.id, ROLE_CARDS[role.id]), [role.id]);
+  const tones = useMemo(() => toneMap(role.id, ROLE_CARDS[role.id], EXTRA_CARDS), [role.id]);
   const strip = useRef(null);
   useEffect(() => { strip.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [role.id]);
   const grid = (cards, rid) => (
     <div className="qm-grid">
-      {cards.map((c, i) => <Photo key={c.id} card={c} wide={i === 0 || (cards.length % 2 === 0 && i === cards.length - 1)} locked={!mayOpenCard(user, c)} onOpen={() => open.card(rid, c)} />)}
+      {cards.map((c, i) => <Tile key={c.id} card={c} tone={tones.get(c.id)} wide={i === 0 || (cards.length % 2 === 0 && i === cards.length - 1)} locked={!mayOpenCard(user, c)} onOpen={() => open.card(rid, c)} />)}
     </div>
   );
   return (
@@ -44,9 +44,9 @@ export default function Modules({ user, role, roles, onPickRole, query, setQuery
       {query.trim() ? (
         hits.length ? (
           <div className="qm-found">
-            {hits.map((m) => (
+            {hits.map((m, i) => (
               <button type="button" key={`${m.role?.id}-${m.card.id}`} onClick={() => open.card(m.role?.id, m.card)} data-testid={`s-${m.card.id}`}>
-                <img src={photoOf(m.card.id)} alt="" loading="lazy" draggable="false" />
+                <i className={`qm-chip t-${TONES[i % TONES.length]}`}><Icon src={m.card.iconImg} size={38} /></i>
                 <span><b>{m.card.title}</b><small>{roles.length > 1 && m.role ? m.role.shortLabel : m.card.desc}</small></span>
                 <ChevronRight size={18} aria-hidden="true" />
               </button>

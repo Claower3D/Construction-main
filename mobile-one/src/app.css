@@ -199,23 +199,33 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qm-tile { position: relative; display: flex; align-items: flex-end; height: 164px; padding: 14px; border: 0; border-radius: 20px; overflow: hidden; background: #20222b; color: #fff; text-align: left; isolation: isolate; transition: transform .12s ease-out; }
 .qm-tile:active, .qm-found button:active { transform: scale(.975); }
 .qm-tile.is-wide { grid-column: 1 / -1; height: 188px; padding: 16px; }
-.qm-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.qm-tile::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(8, 9, 14, .02) 22%, rgba(8, 9, 14, .9) 94%); }
-.qm-ico { position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: rgba(12, 13, 20, .78); }
+.qm-tile, .qm-chip { background: linear-gradient(140deg, var(--a), var(--b) 58%, var(--c)); }
+.t-orange { --a: #f59e0b; --b: #ea580c; --c: #db2777; } .t-green { --a: #10b981; --b: #059669; --c: #046c4e; } .t-violet { --a: #8b5cf6; --b: #6d5cf0; --c: #4f46e5; }
+.t-sky { --a: #06b6d4; --b: #0b8fd0; --c: #0369a1; } .t-rose { --a: #fb5c74; --b: #e11d48; --c: #be123c; } .t-amber { --a: #f59e0b; --b: #dd5a0a; --c: #b4420c; }
+.t-blue { --a: #3b82f6; --b: #2f63e6; --c: #4338ca; } .t-teal { --a: #14b8a6; --b: #0d8f86; --c: #0f766e; } .t-pink { --a: #ec4899; --b: #c026d3; --c: #9333ea; }
+/* блик сверху справа и круг внизу слева, тонкий светлый контур */
+.qm-tile::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
+  background: radial-gradient(circle 74px at calc(100% - 30px) 22px, rgba(255, 255, 255, .05), rgba(255, 255, 255, .2) 98%, transparent), radial-gradient(circle 52px at 14px calc(100% - 4px), rgba(255, 255, 255, .1) 98%, transparent); }
+.qm-ico { position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: rgba(255, 255, 255, .24); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4), 0 6px 14px rgba(0, 0, 0, .16); }
 .is-wide .qm-ico { top: 14px; left: 14px; width: 64px; height: 64px; border-radius: 19px; }
-.qm-tile .qh-lock { top: 14px; right: 14px; box-sizing: content-box; padding: 6px; border-radius: 50%; background: rgba(12, 13, 20, .78); opacity: 1; }
+.qm-tile .qh-lock { top: 14px; right: 14px; box-sizing: content-box; padding: 6px; border-radius: 50%; background: rgba(255, 255, 255, .24); opacity: 1; }
 .qm-text { min-width: 0; } .qm-text b { display: block; font: 700 .98rem/1.25 var(--qg-font); overflow-wrap: break-word; hyphens: auto; }
 .is-wide .qm-text b { font: 600 1.18rem/1.22 var(--qg-font-display); letter-spacing: -.01em; }
-.qm-text small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: .86rem; line-height: 1.4; color: #e6e6ea; }
+.qm-text small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: .86rem; line-height: 1.4; color: #fff; }
+.qm-text { text-shadow: 0 1px 2px rgba(0, 0, 0, .28); }
 .qm-found { display: grid; gap: 8px; margin-top: 8px; }
 .qm-found button { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 8px 14px 8px 8px; border: 0; border-radius: 18px; background: var(--qg-surface); color: var(--qg-text); text-align: left; transition: transform .12s ease-out; }
-.qm-found img { flex: none; width: 84px; height: 60px; object-fit: cover; border-radius: 12px; } .qm-found span { flex: 1; min-width: 0; } .qm-found b { font: 700 .98rem/1.3 var(--qg-font); }
+.qm-chip { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); } .qm-found span { flex: 1; min-width: 0; } .qm-found b { font: 700 .98rem/1.3 var(--qg-font); }
 .qm-found small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; color: var(--qg-text-2); font-size: .84rem; } .qm-found svg { flex: none; color: var(--qg-text-3); }
 @media (min-width: 600px) { .qm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .qm-tile.is-wide { grid-column: span 2; height: 164px; } }
 .qo-app .qo-search input, .qo-app .qo-search input:focus { border: 0 !important; outline: 0 !important; box-shadow: none !important; background: none !important; }
 .qg-winter .qo-app .qm h1 { margin-bottom: 0; } .qg-winter .qm-bar { padding-top: 24px; }
 /* правила кабинета для полей сильнее — поле поиска само рамки не имеет, она у всей строки */
 .qo-app .qg-dash-workspace .qo-search.qo-search.qo-search input:not(#_):focus, .qo-app .qg-dash-workspace .qo-search.qo-search.qo-search input:not(#_) { box-shadow: none !important; background: none !important; border: 0 !important; }
-/* «Все модули»: нейтральный тёмный фон, чтобы цвет давали фото; остальные экраны в палитре сайта */
+/* «Все модули»: нейтральный тёмный фон, чтобы цвет давали карточки; остальные экраны в палитре сайта */
 .qo-app[data-tab="all"] { --qo-bar: #14161c; --qg-night: #0d0f13; --qg-surface: #191c23; --qg-surface-2: #22262f; --qg-field: #14161c; --qg-line: rgba(255, 255, 255, .09); --qg-line-strong: rgba(255, 255, 255, .2); --qg-text: #f4f4f6; --qg-text-2: #c3c6ce; --qg-text-3: #9297a3; --qg-cyan: #f0bd5c; --qg-cyan-soft: rgba(255, 255, 255, .07); --qg-blue: #2460b8; background: #0d0f13 !important; }
 .qo-app[data-tab="all"] .qo-search:focus-within { border-color: var(--qg-gold); }
+/* снежная шапка на карточках, пока включено зимнее оформление */
+.qg-winter .qm-tile { border: 0 solid transparent; border-image: url(../../frontend/src/winter/cap.svg) 44 40 0 40 / 28px 26px 0 26px / 7px 2px 0 2px round; }
+.qg-winter .qm-grid { gap: 16px 10px; } .qg-winter .qm-ico { top: 24px; } .qg-winter .is-wide .qm-ico { top: 26px; } .qg-winter .qm-tile .qh-lock { top: 24px; }
+.qg-winter .qm-tile { height: 172px; } .qg-winter .qm-tile.is-wide { height: 200px; }

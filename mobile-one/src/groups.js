@@ -1,7 +1,5 @@
-// Раздел «Все модули»: по каким делам сгруппированы модули и какое фото у каждого.
+// Раздел «Все модули»: по каким делам сгруппированы модули и какого цвета карточка у каждого.
 const key = (id) => id.replace(/^[a-z]+-/, '');
-// откуда фото: c — виды работ, m — техника, p — товары
-const DIR = { c: '/assets/categories/cat_', m: '/assets/machinery/', p: '/images/products/' };
 
 const GROUPS = {
   customer: [['Посчитать', 'estimate redesign volume'], ['Купить и арендовать', 'materials equipment catalog'], ['Проверить', 'scan inspect engineering'], ['Вести стройку', 'vip orders calendar wallet profile']],
@@ -24,19 +22,9 @@ export function groupCards(roleId, cards) {
   return out;
 }
 
-const PHOTO = {
-  materials: 'p:blocks', equipment: 'm:jcb_backhoe_loader', estimate: 'c:design', redesign: 'c:interior', inspect: 'c:special', scan: 'c:wall_finish', vip: 'm:liebherr_tower_crane',
-  engineering: 'c:hvac', orders: 'c:foundation', wallet: 'p:tools', catalog: 'c:roof', volume: 'c:earth', soil: 'm:hitachi_excavator', calendar: 'c:facade', profile: 'c:other',
-  feed: 'm:concrete_pump', works: 'c:masonry',
-  'ing-main': 'c:automation', 'ing-requests': 'c:other', 'ing-plan': 'c:stairs', 'ing-objects': 'c:metal', 'ing-ai': 'c:design', 'ing-expenses': 'p:electric_switches',
-  'b-schedule': 'm:liebherr_tower_crane', 'b-objects': 'c:facade', 'b-create': 'c:foundation', 'b-wbs': 'c:design', 'b-audit': 'c:special', 'b-lots': 'm:xcmg_mobile_crane', 'b-docs': 'c:stairs', 'b-contractors': 'c:concrete',
-  'comp-tree': 'c:wood', 'comp-profile': 'c:interior', 'comp-employees': 'c:foundation', 'comp-stats': 'c:landscaping',
-  'mgr-crm': 'c:windows', 'mgr-reports': 'c:design',
-  'adm-tree': 'c:wood', 'adm-prices': 'p:paint', 'adm-moderation': 'c:electric', 'adm-regions': 'c:roads', 'adm-audit': 'c:automation', 'adm-kpi': 'm:bauer_piling_rig', 'adm-analytics': 'c:landscaping', 'adm-disputes': 'c:demolition', 'adm-contracts': 'c:windows', 'adm-documents': 'c:design',
-  'an-home': 'c:design', 'an-queue': 'c:other', 'an-leads': 'c:landscaping', 'an-money': 'p:fasteners', 'an-materials': 'p:cement', 'an-hours': 'm:cat_bulldozer',
-  'x-calc': 'c:plumbing', 'x-lidar': 'c:ceilings', 'x-prices': 'c:floors',
-};
-export function photoOf(id) {
-  const [dir, name] = (PHOTO[id] || PHOTO[key(id)] || 'c:concrete').split(':');
-  return `${DIR[dir]}${name}.jpg`;
+/** Цвета карточек по кругу: соседние всегда разные. Сами градиенты — .t-* в app.css */
+export const TONES = ['orange', 'green', 'violet', 'sky', 'rose', 'amber', 'blue', 'teal', 'pink'];
+/** Цвет каждой карточки раздела: порядок сквозной, через все группы роли и общие инструменты */
+export function toneMap(roleId, cards, extra = []) {
+  return new Map([...groupCards(roleId, cards).flatMap((g) => g.cards), ...extra].map((c, i) => [c.id, TONES[i % TONES.length]]));
 }
