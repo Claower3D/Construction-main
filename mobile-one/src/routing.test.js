@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { ROLES, ROLE_CARDS, ROUTABLE_ROLES, DEFAULT_TOOL, roleAccess, toolSlug } from '../../frontend/src/components/dashRoles.js';
 import { stripCityPrefix } from '../../frontend/src/utils/cityUrl.js';
 import { createRouting } from './routing.js';
+import { existsSync } from 'node:fs';
+import { groupCards, photoOf } from './groups.js';
 import { serverUrl, safeName } from './native.js';
 
 const EXTRA_CARDS = [{ id: 'x-calc', path: '/calc', title: 'Инженерный калькулятор', desc: '' }];
@@ -42,6 +44,7 @@ test('без входа открыты только публичные моду�
 });
 test('поиск: сначала по названию, ё и е одинаковы', () => {
   assert.equal(R.searchModules(U('customer'), 'объемы')[0].card.id, 'c-volume');
+  assert.equal(R.searchModules(U('customer'), 'материалы')[0].card.id, 'c-materials');
   assert.ok(R.searchModules(U('customer'), 'прайсы').every((m) => m.role?.id !== 'admin'));
 });
 test('запросы к серверу уходят на сервер, чужие не трогаем', () => {
@@ -51,4 +54,13 @@ test('запросы к серверу уходят на сервер, чужи�
   assert.equal(serverUrl('/models/a.onnx', o, h), '/models/a.onnx');
   assert.equal(serverUrl('https://2gis.kz/api/x', o, h), 'https://2gis.kz/api/x');
   assert.equal(safeName('Смета: дом/2.xlsx'), 'Смета дом 2.xlsx');
+});
+test('в «Всех модулях» ни один модуль не потерян, не повторён и у каждого есть фото', () => {
+  for (const role of ROLES) {
+    const all = ROLE_CARDS[role.id];
+    const shown = groupCards(role.id, all).flatMap((g) => g.cards);
+    assert.equal(new Set(shown).size, all.length); assert.equal(shown.length, all.length);
+    assert.ok(!groupCards(role.id, all).some((g) => g.title === 'Ещё'), role.id);
+    for (const c of all) assert.ok(existsSync(new URL(`../public${photoOf(c.id)}`, import.meta.url)), photoOf(c.id));
+  }
 });

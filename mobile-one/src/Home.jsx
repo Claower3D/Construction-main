@@ -128,8 +128,9 @@ export default function Home({ user, role, roles, onPickRole, open, go, onChat }
       </section>
 
       <button type="button" className="qh-guide" onClick={onChat}>
-        <span><b>Спросите LinkVeAI</b><small>Подскажет цену, посчитает ремонт, найдёт товар</small><em>Задать вопрос</em></span>
-        <img src="/assistant/guide-body.webp" alt="" loading="lazy" draggable="false" />
+        <span><b>Спросите LinkVeAI</b><small>Подскажет цену, посчитает ремонт, найдёт товар</small><em>Спросить</em></span>
+        {/* тело и кисть — отдельные картинки, как у помощника на сайте: рука двигается сама */}
+        <i className="qh-man" aria-hidden="true"><img src="/assistant/guide-body.webp" alt="" draggable="false" /><img className="qh-hand" src="/assistant/guide-hand.webp" alt="" draggable="false" /></i>
       </button>
 
       <section>

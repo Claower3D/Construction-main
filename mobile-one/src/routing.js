@@ -72,7 +72,7 @@ export function createRouting({ ROLES, ROLE_CARDS, ROUTABLE_ROLES, DEFAULT_TOOL,
   function searchModules(user, text) {
     const words = String(text || '').toLowerCase().replaceAll('ё', 'е').split(/\s+/).filter(Boolean);
     if (!words.length) return [];
-    const has = (s) => { const t = String(s || '').toLowerCase().replaceAll('ё', 'е'); return words.every((w) => t.includes(w)); };
+    const has = (s) => { const t = String(s || '').toLowerCase().replaceAll('ё', 'е'); return words.every((w) => t.includes(w.length > 4 ? w.slice(0, -1) : w)); }; // без последней буквы: «материалы» находит и «материалов»
     const list = allModules(user);
     const byName = list.filter((m) => has(m.card.title));
     return [...byName, ...list.filter((m) => !byName.includes(m) && has(`${m.card.title} ${m.card.tag || ''} ${m.card.desc} ${m.role?.shortLabel || ''}`))];

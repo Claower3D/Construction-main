@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, Home as House, LayoutGrid, LogOut, MessageCircle, Search, UserRound, WifiOff, X, ChevronsUpDown, Check } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Home as House, LayoutGrid, LogOut, MessageCircle, UserRound, WifiOff, X, ChevronsUpDown, Check } from 'lucide-react';
 import DashTool from '@site/components/DashTool';
 import PageLoader from '@site/components/PageLoader';
 import WinterDecor from '@site/winter/WinterDecor';
@@ -8,11 +8,12 @@ import { roleAccess, toolSlug } from '@site/components/dashRoles';
 import { categoriesData } from '@site/data/categoriesData';
 import { LEGAL_DOCS, LEGAL_OPERATOR } from '@site/data/legal';
 import { withCityUrl } from '@site/utils/cityUrl';
-import { EXTRA_CARDS, ROLES, ROLE_CARDS, homeRole, mayOpenCard, parsePath, pathFor, rolesOf, searchModules } from './modules.js';
+import { ROLES, ROLE_CARDS, homeRole, mayOpenCard, parsePath, pathFor, rolesOf } from './modules.js';
 import { checkSession, clearUser, readUser, writeUser } from './session.js';
 import { closeDoc, installDocViewer } from './docViewer.js';
 import { onNotify, openExternal } from './native.js';
 import Home from './Home.jsx';
+import Modules from './Modules.jsx';
 import { Icon, K_RECENT, readJson, writeJson } from './ui.jsx';
 
 const LoginPage = lazy(() => import('@site/components/LoginPage'));
@@ -25,7 +26,7 @@ const PriceCatalogSection = lazy(() => import('@site/components/PriceCatalogSect
 const CategoryTemplatePage = lazy(() => import('@site/components/CategoryTemplatePage'));
 const AiAssistantWidget = lazy(() => import('@site/components/AiAssistantWidget'));
 
-export const APP_VERSION = '3.2';
+export const APP_VERSION = '3.3';
 const K_ROLE = 'qazgost_one_role';
 const scroller = () => document.querySelector('.qo-scroll');
 
@@ -44,38 +45,6 @@ class Guard extends React.Component {
       </div>
     );
   }
-}
-
-function Row({ card, role, onOpen }) {
-  return (
-    <button type="button" className="qo-row" onClick={onOpen} data-testid={`r-${card.id}`}>
-      <Icon src={card.iconImg} size={38} />
-      <span><b>{card.title}</b><small>{role ? `${role.shortLabel}. ` : ''}{card.desc}</small></span>
-      <ChevronRight size={18} aria-hidden="true" />
-    </button>
-  );
-}
-
-function AllModules({ user, roles, query, setQuery, open }) {
-  const hits = useMemo(() => searchModules(user, query), [user, query]);
-  return (
-    <div className="qo-page">
-      <label className="qo-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти модуль: смета, техника, склад" aria-label="Найти модуль" />
-        {query && <button type="button" onClick={() => setQuery('')} aria-label="Очистить"><X size={18} /></button>}</label>
-      {query.trim() ? (
-        hits.length ? <div className="qo-list">{hits.map((m) => <Row key={`${m.role?.id}-${m.card.id}`} card={m.card} role={roles.length > 1 ? m.role : null} onOpen={() => open.card(m.role?.id, m.card)} />)}</div>
-          : <div className="qo-empty"><h2>Ничего не нашлось</h2><p>Попробуйте другое слово, например «заказы» или «календарь».</p></div>
-      ) : [...roles, null].map((r) => {
-        const cards = r ? ROLE_CARDS[r.id] : EXTRA_CARDS;
-        return (
-          <section key={r?.id || 'extra'} data-role={r?.id || 'extra'}>
-            <h2 className="qo-group">{r && <Icon src={r.iconImg} size={26} />}{r ? r.shortLabel : 'Инструменты для всех'}<small>{cards.length}</small></h2>
-            <div className="qo-list">{cards.map((c) => <Row key={c.id} card={c} onOpen={() => open.card(r?.id, c)} />)}</div>
-          </section>
-        );
-      })}
-    </div>
-  );
 }
 
 function Profile({ user, role, open, onLogout, go }) {
@@ -352,7 +321,7 @@ export default function OneApp() {
             <Guard key={`${route.view}:${tool?.role || ''}:${tool?.card.id || route.slug || route.doc || ''}:${userKey}`}>
               <Suspense fallback={<PageLoader label="Открываем…" />}>
                 {inner ? screen
-                  : tab === 'all' ? <AllModules user={user} roles={roles} query={query} setQuery={setQuery} open={open} />
+                  : tab === 'all' ? <Modules user={user} role={role} roles={roles} onPickRole={pickRole} query={query} setQuery={setQuery} open={open} />
                     : tab === 'me' ? <Profile user={user} role={role} open={open} go={go} onLogout={() => leave('')} />
                       : <Home user={user} role={role} roles={roles} onPickRole={pickRole} open={open} go={go} onChat={openChat} />}
               </Suspense>
