@@ -4,7 +4,6 @@ import DashTool from '@site/components/DashTool';
 import PageLoader from '@site/components/PageLoader';
 import WinterDecor from '@site/winter/WinterDecor';
 import LangSwitch from '@site/components/LangSwitch';
-import { PRIMARY_LABEL, PRIMARY_TOOL } from '@site/components/DashSidePanels';
 import { roleAccess, toolSlug } from '@site/components/dashRoles';
 import { categoriesData } from '@site/data/categoriesData';
 import { LEGAL_DOCS, LEGAL_OPERATOR } from '@site/data/legal';
@@ -13,6 +12,8 @@ import { EXTRA_CARDS, ROLES, ROLE_CARDS, homeRole, mayOpenCard, parsePath, pathF
 import { checkSession, clearUser, readUser, writeUser } from './session.js';
 import { closeDoc, installDocViewer } from './docViewer.js';
 import { onNotify, openExternal } from './native.js';
+import Home from './Home.jsx';
+import { Icon, K_RECENT, readJson, writeJson } from './ui.jsx';
 
 const LoginPage = lazy(() => import('@site/components/LoginPage'));
 const RegisterPage = lazy(() => import('@site/components/RegisterPage'));
@@ -24,11 +25,8 @@ const PriceCatalogSection = lazy(() => import('@site/components/PriceCatalogSect
 const CategoryTemplatePage = lazy(() => import('@site/components/CategoryTemplatePage'));
 const AiAssistantWidget = lazy(() => import('@site/components/AiAssistantWidget'));
 
-export const APP_VERSION = '3.1';
+export const APP_VERSION = '3.2';
 const K_ROLE = 'qazgost_one_role';
-const K_RECENT = 'qazgost_one_recent';
-const readJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch { return fb; } };
-const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* память телефона заполнена */ } };
 const scroller = () => document.querySelector('.qo-scroll');
 
 /** Ошибка в одном модуле не должна закрывать всё приложение */
@@ -48,18 +46,6 @@ class Guard extends React.Component {
   }
 }
 
-const Icon = ({ src, size = 44 }) => <img src={src} alt="" width={size} height={size} draggable="false" loading="lazy" />;
-
-function Tile({ card, onOpen, locked }) {
-  return (
-    <button type="button" className="qo-tile" onClick={onOpen} data-testid={`m-${card.id}`}>
-      <Icon src={card.iconImg} />
-      <span>{card.title}</span>
-      {locked && <small>нужен вход</small>}
-    </button>
-  );
-}
-
 function Row({ card, role, onOpen }) {
   return (
     <button type="button" className="qo-row" onClick={onOpen} data-testid={`r-${card.id}`}>
@@ -67,53 +53,6 @@ function Row({ card, role, onOpen }) {
       <span><b>{card.title}</b><small>{role ? `${role.shortLabel}. ` : ''}{card.desc}</small></span>
       <ChevronRight size={18} aria-hidden="true" />
     </button>
-  );
-}
-
-function Home({ user, role, roles, onPickRole, open }) {
-  const cards = ROLE_CARDS[role.id];
-  const recent = readJson(K_RECENT, []).map((id) => cards.find((c) => c.id === id)).filter(Boolean).slice(0, 4);
-  const primary = cards.find((c) => c.id === (PRIMARY_TOOL[role.id] || 'c-estimate')) || cards[0];
-  return (
-    <div className="qo-page">
-      <div className="qo-hello">
-        <h1>{user ? `${(user.name || 'Здравствуйте').split(' ')[0]}, что делаем сегодня?` : 'Строительство в одном приложении'}</h1>
-        {roles.length > 1 && (
-          <div className="qo-roles" role="group" aria-label="Роль">
-            {roles.map((r) => (
-              <button type="button" key={r.id} aria-pressed={r.id === role.id} style={{ '--role': r.color }} onClick={() => onPickRole(r.id)} data-testid={`quick-${r.id}`}>
-                <Icon src={r.iconImg} size={34} /><span>{r.shortLabel}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      {!user && (
-        <div className="qo-guest">
-          <p>Каталоги и калькуляторы открыты без входа. Сметы, заказы и календарь станут доступны после входа.</p>
-          <div><button type="button" className="qo-btn is-main" onClick={() => open.login()}>Войти</button><button type="button" className="qo-btn" onClick={() => open.register()}>Создать аккаунт</button></div>
-        </div>
-      )}
-      {user && primary && (
-        <button type="button" className="qo-primary" onClick={() => open.card(role.id, primary)}>
-          <span><b>{PRIMARY_LABEL[role.id] || primary.title}</b><small>{primary.desc}</small></span>
-          <Icon src={primary.iconImg} size={64} />
-        </button>
-      )}
-      {recent.length > 1 && (
-        <section><h2>Недавние</h2>
-          <div className="qo-recent">{recent.map((c) => <button type="button" key={c.id} onClick={() => open.card(role.id, c)}><Icon src={c.iconImg} size={26} /><span>{c.title}</span></button>)}</div>
-        </section>
-      )}
-      <section>
-        <h2>{roles.length > 1 ? `Модули: ${role.shortLabel.toLowerCase()}` : 'Модули'}</h2>
-        <div className="qo-grid">{cards.map((c) => <Tile key={c.id} card={c} locked={!mayOpenCard(user, c)} onOpen={() => open.card(role.id, c)} />)}</div>
-      </section>
-      <section>
-        <h2>Инструменты для всех</h2>
-        <div className="qo-grid">{EXTRA_CARDS.map((c) => <Tile key={c.id} card={c} onOpen={() => open.card(role.id, c)} />)}</div>
-      </section>
-    </div>
   );
 }
 
@@ -392,7 +331,7 @@ export default function OneApp() {
   ];
 
   return (
-    <div className="admin-redesign-layout qo-app" data-view={route.view}>
+    <div className="admin-redesign-layout qo-app" data-view={route.view} data-tab={inner ? undefined : tab}>
       <main className="admin-redesign-main full-width-workspace">
         <header className="qo-head main-top-header">
           {inner ? (
@@ -415,7 +354,7 @@ export default function OneApp() {
                 {inner ? screen
                   : tab === 'all' ? <AllModules user={user} roles={roles} query={query} setQuery={setQuery} open={open} />
                     : tab === 'me' ? <Profile user={user} role={role} open={open} go={go} onLogout={() => leave('')} />
-                      : <Home user={user} role={role} roles={roles} onPickRole={pickRole} open={open} />}
+                      : <Home user={user} role={role} roles={roles} onPickRole={pickRole} open={open} go={go} onChat={openChat} />}
               </Suspense>
             </Guard>
           </div>

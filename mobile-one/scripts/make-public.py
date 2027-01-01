@@ -8,6 +8,7 @@ here = Path(__file__).resolve().parent.parent
 src, out = here.parent / 'frontend/public', here / 'public'
 SKIP_DIRS = {'downloads', 'download', 'models'}
 SKIP = {'sso.html'}
+HERO = {'hero-house.webp', 'mk-crews.webp', 'hero-site.webp', 'site-bg.webp', 'app-site.webp'}
 shutil.rmtree(out, ignore_errors=True)
 for f in src.rglob('*'):
     rel = f.relative_to(src)
@@ -16,7 +17,8 @@ for f in src.rglob('*'):
     data = f.read_bytes()
     if f.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp') and len(data) > 60_000:
         im = Image.open(f); im.load()
-        im.thumbnail((720, 720), Image.LANCZOS)
+        side = 1200 if f.name in HERO else 720  # сцены главного экрана — во всю ширину телефона
+        im.thumbnail((side, side), Image.LANCZOS)
         buf = io.BytesIO()
         alpha = im.mode in ('RGBA', 'LA', 'P') and im.convert('RGBA').getextrema()[3][0] < 255
         # Android определяет картинку по содержимому, поэтому имя файла остаётся прежним, а внутри — WebP
