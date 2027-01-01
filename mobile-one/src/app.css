@@ -97,3 +97,5 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qo-scroll .lux-budget-grid { padding-left: 16px; padding-right: 16px; }
 /* широкие таблицы прокручиваются внутри себя, а не обрезаются у края */
 .qo-scroll :has(> table) { max-width: 100%; overflow-x: auto; }
+.qo-app ::-webkit-scrollbar { width: 0; height: 0; }
+.qo-search input:focus, .qo-search input:focus-visible { outline: none !important; box-shadow: none !important; }
