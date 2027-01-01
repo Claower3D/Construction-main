@@ -204,3 +204,28 @@ export function toolSlug(id) {
   if (id.startsWith('an-')) return `analyst-${id.slice(3)}`;
   return id.replace(/^(c|e|ing|comp|mgr|adm)-/, '');
 }
+
+// ── Кто какие роли видит ────────────────────────────────────────────
+// Общее правило сайта и приложения. Переключать роли могут администратор, тестировщик (все, кроме админки)
+// и наблюдатель (видит то же, что админ, кроме CRM менеджера, и ничего не меняет). Остальные работают в своей роли.
+const VISIBLE = {
+  observer: ['builder', 'customer', 'executor', 'engineer', 'admin'],
+  engineer: ['customer', 'executor', 'engineer'],
+  manager: ['customer', 'executor', 'manager'],
+  crm: ['customer', 'executor', 'manager'],
+  tester: ['builder', 'customer', 'executor', 'engineer', 'manager', 'company', 'analyst'],
+  admin: ['builder', 'customer', 'executor', 'engineer', 'manager', 'analyst'],
+  builder: ['builder', 'customer', 'executor', 'engineer', 'manager', 'analyst'],
+};
+export function roleAccess(user, fallbackRole = 'customer') {
+  const own = user?.role || fallbackRole || 'customer';
+  const isObserver = user?.observer === true && !['admin', 'manager', 'crm'].includes(own);
+  const ids = VISIBLE[isObserver ? 'observer' : own] || ['customer', 'executor'];
+  const visibleRoles = ROLES.filter((r) => ids.includes(r.id));
+  return {
+    isObserver,
+    visibleRoles,
+    canSwitchRoles: own === 'admin' || own === 'tester' || isObserver,
+    railRoles: own === 'admin' ? [ROLES.find((r) => r.id === 'admin'), ...visibleRoles] : visibleRoles,
+  };
+}

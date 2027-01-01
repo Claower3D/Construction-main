@@ -306,7 +306,8 @@ export default function BuildingConstructionPage({ onBack, hideHeader = false, r
   const [objects, setObjects] = useState(() => {
     const saved = localStorage.getItem('qazgost_vip_objects_v2');
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) { console.error(e); }
+      // в записи может лежать null (данные очистили на другом устройстве) — это не список
+      try { const list = JSON.parse(saved); if (Array.isArray(list)) return list; } catch (e) { console.error(e); }
     }
     return INITIAL_VIP_OBJECTS;
   });

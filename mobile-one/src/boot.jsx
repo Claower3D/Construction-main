@@ -1,0 +1,31 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+// те же стили и в том же порядке, что на сайте (frontend/src/main.jsx), иначе экраны модулей выглядели бы иначе
+import '@fontsource/manrope/400.css';
+import '@fontsource/manrope/500.css';
+import '@fontsource/manrope/600.css';
+import '@fontsource/manrope/700.css';
+import '@fontsource/manrope/800.css';
+import '@fontsource/unbounded/500.css';
+import '@fontsource/unbounded/600.css';
+import '@site/index.css';
+import '@site/mobile-adapt.css';
+import '@site/modern-theme.css';
+import '@site/styles/main.scss';
+import '@site/styles/tokens.css';
+import '@site/styles/landing.css';
+import '@site/styles/landing-pro.css';
+import '@site/styles/landing-lux.css';
+import '@site/styles/landing-fx.css';
+import '@site/styles/landing-color.css';
+import '@site/styles/landing-scene.css';
+import '@site/styles/app-lux.css';
+import '@site/components/dashboard-refresh.css';
+import './app.css';
+import OneApp from './OneApp.jsx';
+import { initI18n, langReady } from '@site/i18n';
+import { startUserDataSync } from '@site/services/userDataSync';
+
+const start = () => { createRoot(document.getElementById('root')).render(<OneApp />); initI18n(); };
+Promise.race([langReady(), new Promise((r) => { setTimeout(r, 2500); })]).then(start, start);
+startUserDataSync();

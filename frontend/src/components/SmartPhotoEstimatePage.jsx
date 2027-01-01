@@ -106,8 +106,8 @@ export default function SmartPhotoEstimatePage({ onBack, hideHeader = false }) {
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [estimateHistory, setEstimateHistory] = useState(() => {
     try {
-      const saved = localStorage.getItem('qazgost_estimate_history');
-      return saved ? JSON.parse(saved) : [];
+      const saved = JSON.parse(localStorage.getItem('qazgost_estimate_history') || '[]');
+      return Array.isArray(saved) ? saved : []; // в записи может лежать null
     } catch { return []; }
   });
 

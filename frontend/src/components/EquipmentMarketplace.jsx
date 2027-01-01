@@ -697,7 +697,7 @@ export default function EquipmentMarketplace({ onBack, hideHeader = false }) {
   // Load custom registered equipment from executor registrations
   const [customList, setCustomList] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('qazgost_custom_equipment') || '[]');
+      return JSON.parse(localStorage.getItem('qazgost_custom_equipment') || '[]') || [];
     } catch(e) {
       return [];
     }

@@ -90,7 +90,7 @@ export default function DefectInspectorPage({ onBack, hideHeader = false, onOpen
   const [edgeMapSrc, setEdgeMapSrc] = useState(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [inspectionHistory, setInspectionHistory] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('defect_history') || '[]'); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem('defect_history') || '[]') || []; } catch { return []; }
   });
 
   const canvasRef = useRef(null);
@@ -2113,7 +2113,7 @@ export default function DefectInspectorPage({ onBack, hideHeader = false, onOpen
                   color: h.severity?.includes('КРИТИЧЕСКИЙ') ? '#fca5a5' : h.severity?.includes('Высокий') ? '#fbbf24' : '#d6caff',
                   fontSize: '0.78rem',
                   fontWeight: 700,
-                  whiteSpace: 'nowrap',
+                  minWidth: 0, overflowWrap: 'anywhere',
                 }}>
                   {h.estimatedCost}
                 </div>

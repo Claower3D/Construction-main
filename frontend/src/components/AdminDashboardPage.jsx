@@ -1,41 +1,16 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import AnimatedBackground from './AnimatedBackground';
 import PageLoader from './PageLoader';
 import { QazGostMark } from './Header';
 import { getAuthToken } from '../services/platformUtils';
 import { stripCityPrefix, withCityUrl } from '../utils/cityUrl';
 import './dashboard-refresh.css';
-import { ROLES, ROLE_CARDS, ROUTABLE_ROLES, DEFAULT_TOOL, toolSlug } from './dashRoles';
+import { ROLES, ROLE_CARDS, ROUTABLE_ROLES, DEFAULT_TOOL, toolSlug, roleAccess } from './dashRoles';
+import DashTool, { moduleFor } from './DashTool';
 import DashSidePanels, { PRIMARY_LABEL, PRIMARY_TOOL } from './DashSidePanels';
 export { toolSlug } from './dashRoles';
 
-// Каждый инструмент кабинета — отдельный чанк: открываем меню карточек без загрузки CRM, админки, 3D и т.п.
-const EngineerDashboardPage = lazy(() => import('./EngineerDashboardPage'));
-const CompanyDashboardPage = lazy(() => import('./CompanyDashboardPage'));
-const AdminDashboardModal = lazy(() => import('./AdminDashboardModal'));
-const FeaturePageModule = lazy(() => import('./FeaturePageModule'));
-const CrmPage = lazy(() => import('./CrmPage'));
-const BuildingConstructionPage = lazy(() => import('./BuildingConstructionPage'));
-
-// Карточка «Застройщика» → вкладка страницы строительства
-const BUILDER_TABS = {
-  'b-schedule': 'schedule', 'b-objects': 'objects', 'b-create': 'create', 'b-wbs': 'works_calc', 'b-audit': 'ai_audit',
-  'b-lots': 'lots', 'b-docs': 'docs', 'b-contractors': 'contractors',
-};
-
-function moduleFor(id) {
-  if (id.endsWith('-scan')) return null; // сканер трещин — обычная страница инструмента, в том числе у инженера
-  if (id === 'ing-ai') return null; // просчёт — настоящая смета, та же страница, что у исполнителя
-  if (id === 'mgr-reports') return null; // отчёты по продажам — своя страница, а не календарь CRM
-  if (id === 'ing-plan') return null; // «План → 3D» — тоже отдельная страница, а не вкладка кабинета инженера
-  if (id.startsWith('b-')) return 'builder';
-  if (id.startsWith('adm-')) return 'admin_panel';
-  if (id.startsWith('comp-')) return 'company';
-  if (id.startsWith('ing-') || id === 'c-calendar' || id === 'e-calendar' || id === 'e-works') return 'engineer';
-  if (id.startsWith('mgr-')) return 'crm';
-  return null;
-}
-
+// Экран каждого инструмента — в DashTool.jsx (общий с приложением mobile-one), грузится по требованию
 function parseDashPath(pathname = window.location.pathname) {
   const parts = stripCityPrefix(pathname).split('/');
   const base = (parts[1] || '').toLowerCase();
@@ -96,38 +71,8 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
   // Determine effective user role
   const effectiveUserRole = currentUser?.role || userRole || 'customer';
 
-  // Role filtering based on user permissions:
-  // Исполнители (Радион, Владимир, Данил) видят ТОЛЬКО «Я Заказчик» и «Я Исполнитель»
-  // Наблюдатель: видит всё, что видит администратор, кроме CRM менеджера, и ничего не меняет
-  // в «Застройщике» и панели администратора (сервер пускает его туда только на чтение)
-  const isObserver = currentUser?.observer === true && !['admin', 'manager', 'crm'].includes(effectiveUserRole);
-  const visibleRoles = (() => {
-    if (isObserver) {
-      return roles.filter(r => ['builder', 'customer', 'executor', 'engineer', 'admin'].includes(r.id));
-    }
-    if (effectiveUserRole === 'executor' || effectiveUserRole === 'customer') {
-      return roles.filter(r => r.id === 'customer' || r.id === 'executor');
-    }
-    if (effectiveUserRole === 'engineer') {
-      return roles.filter(r => ['customer', 'executor', 'engineer'].includes(r.id));
-    }
-    if (effectiveUserRole === 'manager' || effectiveUserRole === 'crm') {
-      return roles.filter(r => ['customer', 'executor', 'manager'].includes(r.id));
-    }
-    if (effectiveUserRole === 'tester') {
-      return roles.filter(r => ['builder', 'customer', 'executor', 'engineer', 'manager', 'company', 'analyst'].includes(r.id));
-    }
-    if (effectiveUserRole === 'admin' || effectiveUserRole === 'builder') {
-      return roles.filter(r => ['builder', 'customer', 'executor', 'engineer', 'manager', 'analyst'].includes(r.id));
-    }
-    return roles.filter(r => r.id === 'customer' || r.id === 'executor');
-  })();
-
-  // Переключать роли могут администратор, тестировщик (все роли, кроме админки) и наблюдатель (он видит то же, что админ, только на чтение)
-  const canSwitchRoles = effectiveUserRole === 'admin' || effectiveUserRole === 'tester' || isObserver;
-  const railRoles = effectiveUserRole === 'admin'
-    ? [roles.find((r) => r.id === 'admin'), ...visibleRoles.filter((r) => r.id !== 'admin')].filter(Boolean)
-    : visibleRoles;
+  // Какие роли видит человек и может ли он их переключать — dashRoles.js → roleAccess (правило общее с приложением)
+  const { visibleRoles, railRoles, canSwitchRoles, isObserver } = roleAccess(currentUser, userRole);
   // Панели слева на ПК можно скрыть, выбор запоминается
 
   const activeRoleObj = roles.find((r) => r.id === selectedRole) || visibleRoles.find(r => r.id === selectedRole) || visibleRoles[0] || roles[0];
@@ -408,76 +353,15 @@ export default function AdminDashboardPage({ onBackToHome, onOpenEngineer, onOpe
           {isInnerToolActive && (
             <div style={{ width: '100%', minHeight: '85vh' }}>
               <Suspense fallback={<PageLoader label="Загружаем инструмент…" />}>
-              {embeddedModule === 'engineer' && (
-                <EngineerDashboardPage
-                  key={selectedRole + '_' + selectedItemId}
-                  hideHeader={true}
-                  initialTab={
-                    selectedItemId === 'ing-main' ? 'overview' :
-                    selectedItemId === 'ing-requests' ? 'requests' :
-                    (selectedItemId === 'ing-objects' || selectedItemId === 'e-works') ? 'objects' :
-                    (selectedItemId === 'ing-calendar' || selectedItemId === 'c-calendar' || selectedItemId === 'e-calendar') ? 'calendar' :
-                    selectedItemId === 'ing-expenses' ? 'expenses' :
-                    'calendar'
-                  }
-                  onBackToHome={handleBackToCardMenu}
-                  viewRole={selectedRole}
-                  currentUser={currentUser}
-                  onOpenTool={(id) => { const card = Object.values(ROLE_CARDS).flat().find((x) => x.id === id); if (card) navigate(selectedRole, card); }}
-                />
-              )}
-
-              {embeddedModule === 'admin_panel' && (
-                <AdminDashboardModal 
-                  isOpen={true} 
-                  inline={true} 
-                  startTab={selectedItemId.replace('adm-', '')} 
-                  onClose={handleBackToCardMenu} 
-                  currentUser={currentUser} 
-                  userRole={userRole} 
-                  readOnly={isObserver}
-                />
-              )}
-
-              {embeddedModule === 'builder' && (
-                <div style={{ height: '100%', width: '100%', minHeight: '80vh', position: 'relative' }}>
-                  <BuildingConstructionPage onBack={handleBackToCardMenu} hideHeader={false} readOnly={isObserver} initialTab={BUILDER_TABS[selectedItemId]} />
-                </div>
-              )}
-
-              {embeddedModule === 'crm' && (
-                <div style={{ height: '100%', width: '100%', minHeight: '80vh', position: 'relative' }}>
-                  <CrmPage onBackToHome={handleBackToCardMenu} currentUser={currentUser} />
-                </div>
-              )}
-
-              {embeddedModule === 'company' && (
-                <CompanyDashboardPage 
-                  currentUser={currentUser} 
-                  initialTab={
-                    selectedItemId === 'comp-employees' ? 'employees' :
-                    selectedItemId === 'comp-stats' ? 'stats' :
-                    selectedItemId === 'comp-tree' ? 'tree' : 'profile'
-                  }
-                />
-              )}
-
-              {!embeddedModule && selectedItemObject && (
-                <FeaturePageModule
-                  itemData={selectedItemObject}
-                  onBack={handleBackToCardMenu}
-                  currentUser={currentUser}
-                  onOpenTool={(id) => {
-                    const card = (ROLE_CARDS[selectedRole] || []).find((c) => c.id === id)
-                      || Object.values(ROLE_CARDS).flat().find((c) => c.id === id);
-                    if (card) navigate(selectedRole, card);
-                  }}
-                  onOpenAdminTab={(tab) => {
-                    const card = (ROLE_CARDS.admin || []).find((c) => c.id === `adm-${tab}`);
-                    if (card) navigate('admin', card);
-                  }}
-                />
-              )}
+              <DashTool
+                card={selectedItemObject}
+                roleId={selectedRole}
+                userRole={userRole}
+                currentUser={currentUser}
+                readOnly={isObserver}
+                onBack={handleBackToCardMenu}
+                onNavigate={navigate}
+              />
               </Suspense>
             </div>
           )}
