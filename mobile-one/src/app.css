@@ -131,17 +131,17 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qh-hero p { margin: 10px 0 0; max-width: 34ch; font-size: 1rem; line-height: 1.45; color: #ddd8ee; text-shadow: 0 1px 12px rgba(8, 6, 18, .9); }
 .qh-enter { display: flex; gap: 10px; margin-top: 18px; }
 .qh-enter .qo-btn { flex: 1; min-height: 52px; padding: 0 12px; border-radius: 14px; white-space: nowrap; }
-.qh-enter .qo-btn:not(.is-main) { background: rgba(16, 18, 24, .74); border-color: rgba(255, 255, 255, .26); }
+.qh-enter .qo-btn:not(.is-main) { background: rgba(20, 16, 38, .74); border-color: rgba(255, 255, 255, .26); }
 
 /* крупные дела: цветные плашки, модель выступает из угла */
 .qh-deck { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.qh-deck button { position: relative; display: flex; align-items: flex-start; min-height: 168px; padding: 16px; border: 0; border-radius: 22px; overflow: hidden; text-align: left; color: #fff; background: #2460b8; transition: transform .12s ease-out; }
+.qh-deck button { position: relative; display: flex; align-items: flex-start; min-height: 168px; padding: 16px; border: 0; border-radius: 22px; overflow: hidden; text-align: left; color: #fff; background: #33276a; transition: transform .12s ease-out; }
 .qh-deck button:active, .qh-guide:active, .qh-works button:active { transform: scale(.975); }
 .qh-deck button:nth-child(1) { grid-column: 1 / -1; min-height: 176px; background: var(--qg-gold); color: var(--qg-on-gold); }
-.qh-deck button:nth-child(2) { background: #b9482a; }
-.qh-deck button:nth-child(3) { background: #17704f; }
-.qh-deck button:nth-child(4) { background: #2460b8; }
-.qh-deck button:nth-child(5) { background: #0f6f7c; }
+.qh-deck button:nth-child(2) { background: #5b3dcc; }
+.qh-deck button:nth-child(3) { background: #2a2352; }
+.qh-deck button:nth-child(4) { background: #2a2352; }
+.qh-deck button:nth-child(5) { background: #43307f; }
 .qh-deck.n2 button:nth-child(2), .qh-deck.n4 button:nth-child(4) { grid-column: 1 / -1; }
 .qh-deck-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; }
 .qh-deck b { font: 700 1.06rem/1.25 var(--qg-font); text-wrap: balance; }
@@ -157,10 +157,10 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qh-app-ico svg { position: absolute; right: -3px; bottom: -3px; box-sizing: content-box; padding: 4px; border-radius: 50%; background: var(--qg-night); color: var(--qg-text-2); }
 .qh-app:active .qh-app-ico { background: #2f2852; }
 
-.qh-guide { position: relative; display: flex; align-items: flex-end; width: 100%; min-height: 204px; margin-top: 34px; padding: 18px; border: 0; border-radius: 22px; text-align: left; color: #fff; background: radial-gradient(95% 125% at 86% 22%, #3f8be0, #173a72 72%); transition: transform .12s ease-out; }
+.qh-guide { position: relative; display: flex; align-items: flex-end; width: 100%; min-height: 204px; margin-top: 34px; padding: 18px; border: 0; border-radius: 22px; text-align: left; color: #fff; background: radial-gradient(90% 120% at 88% 20%, #6a4be0, #2b1f5e 70%); transition: transform .12s ease-out; }
 .qh-guide > span { position: relative; z-index: 1; width: 43%; display: flex; flex-direction: column; align-items: flex-start; }
-.qh-guide b { font: 700 1.2rem/1.2 var(--qg-font); } .qh-guide small { margin: 6px 0 14px; font-size: .88rem; line-height: 1.42; color: #dbe8fb; }
-.qh-guide em { padding: 10px 16px; border-radius: 999px; background: #fff; color: #173a72; font: 700 .88rem var(--qg-font); }
+.qh-guide b { font: 700 1.2rem/1.2 var(--qg-font); } .qh-guide small { margin: 6px 0 14px; font-size: .88rem; line-height: 1.42; color: #ded6fa; }
+.qh-guide em { padding: 10px 16px; border-radius: 999px; background: #fff; color: #2b1f5e; font: 700 .88rem var(--qg-font); }
 .qh-man { position: absolute; right: 0; bottom: 0; width: 226px; aspect-ratio: 720 / 654; }
 .qh-man img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .qh-man .qh-hand { inset: auto; left: 19.141%; top: 61.935%; width: 25.977%; height: 28.387%; transform-origin: 14.7% 81%; animation: qh-wave 5s ease-in-out infinite; }
@@ -170,7 +170,7 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qh-works { display: flex; gap: 10px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 16px; scrollbar-width: none; }
 .qh-works button { position: relative; flex: 0 0 168px; height: 208px; border: 0; border-radius: 18px; overflow: hidden; padding: 0; background: var(--qg-surface-2); color: #fff; text-align: left; scroll-snap-align: start; transition: transform .12s ease-out; }
 .qh-works img { width: 100%; height: 100%; object-fit: cover; }
-.qh-works span { position: absolute; inset: auto 0 0; padding: 40px 14px 14px; background: linear-gradient(transparent, rgba(8, 9, 14, .9)); } .qh-works b { font: 700 .95rem/1.25 var(--qg-font); }
+.qh-works span { position: absolute; inset: auto 0 0; padding: 40px 14px 14px; background: linear-gradient(transparent, rgba(12, 8, 28, .9)); } .qh-works b { font: 700 .95rem/1.25 var(--qg-font); }
 @media (min-width: 600px) { .qh-hero { min-height: 480px; } .qh-apps { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 359px) { .qo-app .qh-hero h1 { font-size: 1.7rem; } .qh-apps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .qh-enter { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .qh-scan, .qh-scan i { animation: none; } .qh-scan i { display: none; } }
@@ -216,10 +216,6 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qg-winter .qo-app .qm h1 { margin-bottom: 0; } .qg-winter .qm-bar { padding-top: 24px; }
 /* правила кабинета для полей сильнее — поле поиска само рамки не имеет, она у всей строки */
 .qo-app .qg-dash-workspace .qo-search.qo-search.qo-search input:not(#_):focus, .qo-app .qg-dash-workspace .qo-search.qo-search.qo-search input:not(#_) { box-shadow: none !important; background: none !important; border: 0 !important; }
-/* под текстом и шапкой цветное фото темнее: буквы читаются и на светлом небе */
-.qh-scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(8, 9, 14, .34), rgba(8, 9, 14, 0) 26%, rgba(8, 9, 14, .1) 44%, rgba(8, 9, 14, .78) 78%); }
-/* экраны самого приложения — нейтральный тёмный фон, цвет дают фото и карточки; внутри модулей палитра сайта */
-.qo-app[data-view="home"] { --qo-bar: #14161c; --qg-night: #0d0f13; --qg-surface: #191c23; --qg-surface-2: #22262f; --qg-field: #14161c; --qg-line: rgba(255, 255, 255, .09); --qg-line-strong: rgba(255, 255, 255, .2); --qg-text: #f4f4f6; --qg-text-2: #c3c6ce; --qg-text-3: #9297a3; --qg-cyan: #f0bd5c; --qg-cyan-soft: rgba(255, 255, 255, .07); --qg-blue: #2460b8; background: #0d0f13 !important; }
-.qo-app[data-view="home"] .qh-app:active .qh-app-ico { background: #2c313c; }
-.qo-app[data-view="home"] .qo-search:focus-within { border-color: var(--qg-gold); }
-.qo-app[data-view="home"] .qo-lang .lang-btn { background: var(--qg-surface); border-color: var(--qg-line); }
+/* «Все модули»: нейтральный тёмный фон, чтобы цвет давали фото; остальные экраны в палитре сайта */
+.qo-app[data-tab="all"] { --qo-bar: #14161c; --qg-night: #0d0f13; --qg-surface: #191c23; --qg-surface-2: #22262f; --qg-field: #14161c; --qg-line: rgba(255, 255, 255, .09); --qg-line-strong: rgba(255, 255, 255, .2); --qg-text: #f4f4f6; --qg-text-2: #c3c6ce; --qg-text-3: #9297a3; --qg-cyan: #f0bd5c; --qg-cyan-soft: rgba(255, 255, 255, .07); --qg-blue: #2460b8; background: #0d0f13 !important; }
+.qo-app[data-tab="all"] .qo-search:focus-within { border-color: var(--qg-gold); }

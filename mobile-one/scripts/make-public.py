@@ -8,7 +8,7 @@ here = Path(__file__).resolve().parent.parent
 src, out = here.parent / 'frontend/public', here / 'public'
 SKIP_DIRS = {'downloads', 'download', 'models'}
 SKIP = {'sso.html'}
-HERO = {'hero-house.webp', 'cat_roof.jpg', 'cat_foundation.jpg', 'cat_other.jpg', 'cat_windows.jpg', 'cat_interior.jpg', 'cat_design.jpg', 'liebherr_tower_crane.jpg', 'city_archviz_panorama.jpg'}
+HERO = {'hero-house.webp', 'mk-crews.webp', 'hero-site.webp', 'site-bg.webp', 'app-site.webp'}
 shutil.rmtree(out, ignore_errors=True)
 for f in src.rglob('*'):
     rel = f.relative_to(src)
@@ -17,7 +17,7 @@ for f in src.rglob('*'):
     data = f.read_bytes()
     if f.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp') and len(data) > 60_000:
         im = Image.open(f); im.load()
-        side = 1200 if f.name in HERO and rel.parts[-2] != 'categories' else 720  # сцены главного экрана — во всю ширину телефона
+        side = 1200 if f.name in HERO else 720  # сцены главного экрана — во всю ширину телефона
         im.thumbnail((side, side), Image.LANCZOS)
         buf = io.BytesIO()
         alpha = im.mode in ('RGBA', 'LA', 'P') and im.convert('RGBA').getextrema()[3][0] < 255
