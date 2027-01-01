@@ -15,7 +15,7 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qo-mark { display: inline-flex; }
 .qo-mark img { border-radius: 50%; }
 .qo-back { width: 44px; height: 44px; margin-left: -8px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: var(--qg-text); }
-.qo-back + .qo-head-title + .qo-back { margin: 0; color: var(--qg-text-2); }
+.qo-head-title ~ .qo-back { margin: 0; color: var(--qg-text-2); }
 .qo-back:active, .qo-row:active, .qo-item:active { background: var(--qg-cyan-soft); }
 
 .qo-nav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: #120f20; border-top: 1px solid var(--qg-line); padding-bottom: env(safe-area-inset-bottom, 0px); position: relative; z-index: 60; }
@@ -26,8 +26,14 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qo-page section { margin-top: 26px; }
 .qo-page h2 { margin: 0 0 12px; font: 700 1.05rem/1.3 var(--qg-font); color: var(--qg-text); }
 .qo-hello h1 { margin: 0; font: 600 1.42rem/1.3 var(--qg-font-display); letter-spacing: -.01em; color: var(--qg-text); }
-.qo-role { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin-top: 16px; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--role) 45%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--role) 10%, var(--qg-surface)); color: var(--qg-text); text-align: left; }
-.qo-role span { flex: 1; } .qo-role small { display: block; font-size: .76rem; color: var(--qg-text-2); } .qo-role b { font-size: 1rem; }
+/* роли на главной: все сразу, переключение одним касанием */
+.qo-roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
+.qo-roles button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 76px; padding: 8px 0; border: 1px solid var(--qg-line); border-radius: 14px; background: var(--qg-surface); color: var(--qg-text-2); font-weight: 600; font-size: .72rem; letter-spacing: -.01em; line-height: 1.1; }
+.qo-roles span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.qo-roles [aria-pressed="true"] { border-color: var(--role); background: color-mix(in srgb, var(--role) 18%, var(--qg-surface)); color: var(--qg-text); }
+/* значок роли в шапке — на каждом экране */
+.qo-chip { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--role) 50%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--role) 12%, transparent); color: var(--qg-text); font-weight: 600; font-size: .86rem; }
+.qo-chip svg { color: var(--role); }
 .qo-primary { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 16px; padding: 18px 14px 18px 18px; border: 0; border-radius: 18px; background: var(--qg-gold); color: var(--qg-on-gold); text-align: left; }
 .qo-primary span { flex: 1; } .qo-primary b { display: block; font-size: 1.12rem; line-height: 1.25; } .qo-primary small { display: block; margin-top: 4px; font-size: .84rem; line-height: 1.4; color: #40300f; }
 .qo-primary:active { background: var(--qg-gold-hover); }
@@ -36,7 +42,7 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qo-recent button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 10px; border: 1px solid var(--qg-line-strong); border-radius: 999px; background: none; color: var(--qg-text); font: 600 .86rem var(--qg-font); }
 .qo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .qo-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-height: 122px; padding: 14px; border: 1px solid var(--qg-line); border-radius: 16px; background: var(--qg-surface); color: var(--qg-text); text-align: left; font: 600 .94rem/1.3 var(--qg-font); }
-.qo-tile img, .qo-row img, .qo-sheet img, .qo-role img, .qo-primary img, .qo-recent img { object-fit: contain; flex: none; }
+.qo-tile img, .qo-row img, .qo-sheet img, .qo-roles img, .qo-chip img, .qo-primary img, .qo-recent img { object-fit: contain; flex: none; }
 .qo-tile small { margin-top: auto; color: var(--qg-text-3); font-weight: 500; font-size: .76rem; }
 .qo-tile:active { background: var(--qg-surface-2); border-color: var(--qg-line-strong); }
 
@@ -99,3 +105,4 @@ body { background: var(--qg-night); -webkit-tap-highlight-color: transparent; }
 .qo-scroll :has(> table) { max-width: 100%; overflow-x: auto; }
 .qo-app ::-webkit-scrollbar { width: 0; height: 0; }
 .qo-search input:focus, .qo-search input:focus-visible { outline: none !important; box-shadow: none !important; }
+@media (max-width: 359px) { .qo-roles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

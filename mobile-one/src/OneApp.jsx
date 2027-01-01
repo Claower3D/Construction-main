@@ -5,7 +5,7 @@ import PageLoader from '@site/components/PageLoader';
 import WinterDecor from '@site/winter/WinterDecor';
 import LangSwitch from '@site/components/LangSwitch';
 import { PRIMARY_LABEL, PRIMARY_TOOL } from '@site/components/DashSidePanels';
-import { roleAccess } from '@site/components/dashRoles';
+import { roleAccess, toolSlug } from '@site/components/dashRoles';
 import { categoriesData } from '@site/data/categoriesData';
 import { LEGAL_DOCS, LEGAL_OPERATOR } from '@site/data/legal';
 import { withCityUrl } from '@site/utils/cityUrl';
@@ -24,7 +24,7 @@ const PriceCatalogSection = lazy(() => import('@site/components/PriceCatalogSect
 const CategoryTemplatePage = lazy(() => import('@site/components/CategoryTemplatePage'));
 const AiAssistantWidget = lazy(() => import('@site/components/AiAssistantWidget'));
 
-export const APP_VERSION = '3.0';
+export const APP_VERSION = '3.1';
 const K_ROLE = 'qazgost_one_role';
 const K_RECENT = 'qazgost_one_recent';
 const readJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch { return fb; } };
@@ -78,13 +78,15 @@ function Home({ user, role, roles, onPickRole, open }) {
     <div className="qo-page">
       <div className="qo-hello">
         <h1>{user ? `${(user.name || 'Здравствуйте').split(' ')[0]}, что делаем сегодня?` : 'Строительство в одном приложении'}</h1>
-        {roles.length > 1 ? (
-          <button type="button" className="qo-role" onClick={onPickRole} style={{ '--role': role.color }} data-testid="role-open">
-            <Icon src={role.iconImg} size={34} />
-            <span><small>Роль</small><b>{role.shortLabel}</b></span>
-            <ChevronsUpDown size={18} aria-hidden="true" />
-          </button>
-        ) : null}
+        {roles.length > 1 && (
+          <div className="qo-roles" role="group" aria-label="Роль">
+            {roles.map((r) => (
+              <button type="button" key={r.id} aria-pressed={r.id === role.id} style={{ '--role': r.color }} onClick={() => onPickRole(r.id)} data-testid={`quick-${r.id}`}>
+                <Icon src={r.iconImg} size={34} /><span>{r.shortLabel}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {!user && (
         <div className="qo-guest">
@@ -160,7 +162,7 @@ function Profile({ user, role, open, onLogout, go }) {
   );
 }
 
-function RoleSheet({ roles, current, onPick, onClose }) {
+function RoleSheet({ roles, current, stays, onPick, onClose }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.querySelector('[aria-current]')?.focus(); }, []);
   return (
@@ -169,7 +171,7 @@ function RoleSheet({ roles, current, onPick, onClose }) {
         <div className="qo-sheet-head"><h2>Кем работаем</h2><button type="button" onClick={onClose} aria-label="Закрыть"><X size={20} /></button></div>
         {roles.map((r) => (
           <button type="button" key={r.id} className="qo-sheet-role" aria-current={r.id === current ? 'true' : undefined} style={{ '--role': r.color }} onClick={() => onPick(r.id)} data-testid={`role-${r.id}`}>
-            <Icon src={r.iconImg} size={42} /><span><b>{r.shortLabel}</b><small>{r.desc}</small></span>{r.id === current && <Check size={20} aria-hidden="true" />}
+            <Icon src={r.iconImg} size={42} /><span><b>{r.shortLabel}</b><small>{r.id !== current && stays?.(r.id) ? 'Этот же модуль останется открытым' : r.desc}</small></span>{r.id === current && <Check size={20} aria-hidden="true" />}
           </button>
         ))}
       </div>
@@ -301,7 +303,25 @@ export default function OneApp() {
     go(to, { replace: true });
   };
 
-  const pickRole = (id) => { setRoleId(id); writeJson(K_ROLE, id); setSheet(false); const el = scroller(); if (el) el.scrollTop = 0; };
+  // тот же модуль у другой роли (по адресу): маркетплейс, календарь, сканер… Общие инструменты есть у всех
+  const twin = (id) => {
+    if (!tool) return null;
+    if (tool.card.path) return tool.card;
+    return ROLE_CARDS[id].find((c) => toolSlug(c.id) === toolSlug(tool.card.id)) || null;
+  };
+  const shownRole = (tool && !tool.card.path && roles.find((r) => r.id === tool.role)) || role;
+  const pickRole = (id) => {
+    setSheet(false);
+    if (id === shownRole.id) return;
+    setRoleId(id); writeJson(K_ROLE, id);
+    if (tool) {
+      const same = twin(id);
+      if (same) go(pathFor(id, same), { replace: true });
+      else { stack.current = []; setTab('home'); go('/', { replace: true }); }
+      return;
+    }
+    const el = scroller(); if (el) el.scrollTop = 0;
+  };
 
   const open = {
     card: (rid, card) => {
@@ -323,6 +343,9 @@ export default function OneApp() {
   // модули читают текущую роль отсюда же, что и на сайте
   useEffect(() => { if (user) localStorage.setItem('app_role', tool?.role || role.id); }, [user, tool, role]);
 
+  const toolRoleId = tool && !tool.card.path ? tool.role : null;
+  useEffect(() => { if (toolRoleId && roles.some((r) => r.id === toolRoleId)) { setRoleId(toolRoleId); writeJson(K_ROLE, toolRoleId); } }, [toolRoleId, roles]);
+
   const openChat = () => {
     setChat(true);
     const fire = (n = 0) => { if (document.querySelector('.arm-trigger')) window.dispatchEvent(new CustomEvent('qazgost_open_assistant')); else if (n < 100) setTimeout(() => fire(n + 1), 100); };
@@ -339,6 +362,11 @@ export default function OneApp() {
   const navigateTool = (rid, card) => go(pathFor(rid, card));
   const toolRole = tool && ROLES.find((r) => r.id === tool.role);
 
+  const roleChip = roles.length > 1 && (!inner || tool) ? (
+    <button type="button" className="qo-chip" style={{ '--role': shownRole.color }} onClick={() => setSheet(true)} aria-label={`Сменить роль, сейчас ${shownRole.shortLabel}`} data-testid="role-open">
+      <Icon src={shownRole.iconImg} size={26} />{!inner && <span>{shownRole.shortLabel}</span>}<ChevronsUpDown size={16} aria-hidden="true" />
+    </button>
+  ) : null;
   let screen;
   if (tool && !gated) {
     const id = tool.card.id;
@@ -371,11 +399,12 @@ export default function OneApp() {
             <>
               <button type="button" className="qo-back" onClick={back} aria-label="Назад" data-testid="back"><ArrowLeft size={22} /></button>
               <div className="qo-head-title"><b>{title}</b>{toolRole && roles.length > 1 && !tool.card.path && <small style={{ color: toolRole.color }}>{toolRole.shortLabel}</small>}</div>
+              {roleChip}
               <button type="button" className="qo-back" onClick={() => { stack.current = []; setTab('home'); go('/', { replace: true }); }} aria-label="На главную"><House size={20} /></button>
             </>
           ) : (
             <><span className="wn-hat qo-mark"><img src="/brand/qazgost-mark-160.webp" alt="" width="36" height="36" onError={(e) => { e.currentTarget.src = '/apple-touch-icon.png'; }} /></span>
-              <div className="qo-head-title"><b className="qo-brand">QazGost</b></div></>
+              <div className="qo-head-title"><b className="qo-brand">QazGost</b></div>{roleChip}</>
           )}
         </header>
         {offline && <div className="qo-offline" role="status"><WifiOff size={16} aria-hidden="true" />Нет интернета. Новые данные появятся, когда связь вернётся.</div>}
@@ -386,7 +415,7 @@ export default function OneApp() {
                 {inner ? screen
                   : tab === 'all' ? <AllModules user={user} roles={roles} query={query} setQuery={setQuery} open={open} />
                     : tab === 'me' ? <Profile user={user} role={role} open={open} go={go} onLogout={() => leave('')} />
-                      : <Home user={user} role={role} roles={roles} onPickRole={() => setSheet(true)} open={open} />}
+                      : <Home user={user} role={role} roles={roles} onPickRole={pickRole} open={open} />}
               </Suspense>
             </Guard>
           </div>
@@ -402,7 +431,7 @@ export default function OneApp() {
           </nav>
         )}
       </main>
-      {sheet && <RoleSheet roles={roles} current={role.id} onPick={pickRole} onClose={() => setSheet(false)} />}
+      {sheet && <RoleSheet roles={roles} current={shownRole.id} stays={tool ? (id) => !!twin(id) : null} onPick={pickRole} onClose={() => setSheet(false)} />}
       {chat && <Suspense fallback={null}><AiAssistantWidget /></Suspense>}
       <WinterDecor />
       {note && (
