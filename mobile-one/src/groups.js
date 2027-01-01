@@ -1,6 +1,7 @@
 // Раздел «Все модули»: по каким делам сгруппированы модули и какое фото у каждого.
 const key = (id) => id.replace(/^[a-z]+-/, '');
-const L = '/assets/landing/';
+// откуда фото: c — виды работ, m — техника, p — товары
+const DIR = { c: '/assets/categories/cat_', m: '/assets/machinery/', p: '/images/products/' };
 
 const GROUPS = {
   customer: [['Посчитать', 'estimate redesign volume'], ['Купить и арендовать', 'materials equipment catalog'], ['Проверить', 'scan inspect engineering'], ['Вести стройку', 'vip orders calendar wallet profile']],
@@ -24,15 +25,18 @@ export function groupCards(roleId, cards) {
 }
 
 const PHOTO = {
-  materials: 'mk-materials', equipment: 'mk-equipment', estimate: 'feat-docs', redesign: 'cat-interior', inspect: 'cat-special', scan: 'cat-wall_finish', vip: 'hero-site',
-  engineering: 'cat-hvac', orders: 'mk-crews', wallet: 'cat-windows', catalog: 'cat-roof', volume: 'geo-excavator', soil: 'geo-excavator', calendar: 'cat-facade', profile: 'cat-other',
-  feed: 'budget-building', works: 'cat-concrete',
-  'ing-main': 'cat-automation', 'ing-requests': 'cat-other', 'ing-plan': 'cat-stairs', 'ing-objects': 'cat-metal', 'ing-ai': 'feat-docs', 'ing-expenses': 'cat-windows',
-  'b-schedule': 'hero-site', 'b-objects': 'cat-facade', 'b-create': 'cat-foundation', 'b-wbs': 'cat-design', 'b-audit': 'cat-special', 'b-lots': 'mk-equipment', 'b-docs': 'cat-stairs', 'b-contractors': 'mk-crews',
-  'comp-tree': 'cat-ceilings', 'comp-profile': 'cat-interior', 'comp-employees': 'mk-crews', 'comp-stats': 'feat-docs',
-  'mgr-crm': 'budget-building', 'mgr-reports': 'feat-docs',
-  'adm-tree': 'cat-ceilings', 'adm-prices': 'mk-materials', 'adm-moderation': 'cat-electric', 'adm-regions': 'cat-roads', 'adm-audit': 'cat-automation', 'adm-kpi': 'cat-metal', 'adm-analytics': 'cat-landscaping', 'adm-disputes': 'cat-demolition', 'adm-contracts': 'budget-building', 'adm-documents': 'feat-docs',
-  'an-home': 'feat-docs', 'an-queue': 'cat-other', 'an-leads': 'cat-windows', 'an-money': 'cat-interior', 'an-materials': 'mk-materials', 'an-hours': 'mk-equipment',
-  'x-calc': 'cat-plumbing', 'x-lidar': 'cat-wood', 'x-prices': 'cat-floors',
+  materials: 'p:blocks', equipment: 'm:jcb_backhoe_loader', estimate: 'c:design', redesign: 'c:interior', inspect: 'c:special', scan: 'c:wall_finish', vip: 'm:liebherr_tower_crane',
+  engineering: 'c:hvac', orders: 'c:foundation', wallet: 'p:tools', catalog: 'c:roof', volume: 'c:earth', soil: 'm:hitachi_excavator', calendar: 'c:facade', profile: 'c:other',
+  feed: 'm:concrete_pump', works: 'c:masonry',
+  'ing-main': 'c:automation', 'ing-requests': 'c:other', 'ing-plan': 'c:stairs', 'ing-objects': 'c:metal', 'ing-ai': 'c:design', 'ing-expenses': 'p:electric_switches',
+  'b-schedule': 'm:liebherr_tower_crane', 'b-objects': 'c:facade', 'b-create': 'c:foundation', 'b-wbs': 'c:design', 'b-audit': 'c:special', 'b-lots': 'm:xcmg_mobile_crane', 'b-docs': 'c:stairs', 'b-contractors': 'c:concrete',
+  'comp-tree': 'c:wood', 'comp-profile': 'c:interior', 'comp-employees': 'c:foundation', 'comp-stats': 'c:landscaping',
+  'mgr-crm': 'c:windows', 'mgr-reports': 'c:design',
+  'adm-tree': 'c:wood', 'adm-prices': 'p:paint', 'adm-moderation': 'c:electric', 'adm-regions': 'c:roads', 'adm-audit': 'c:automation', 'adm-kpi': 'm:bauer_piling_rig', 'adm-analytics': 'c:landscaping', 'adm-disputes': 'c:demolition', 'adm-contracts': 'c:windows', 'adm-documents': 'c:design',
+  'an-home': 'c:design', 'an-queue': 'c:other', 'an-leads': 'c:landscaping', 'an-money': 'p:fasteners', 'an-materials': 'p:cement', 'an-hours': 'm:cat_bulldozer',
+  'x-calc': 'c:plumbing', 'x-lidar': 'c:ceilings', 'x-prices': 'c:floors',
 };
-export const photoOf = (id) => `${L}${PHOTO[id] || PHOTO[key(id)] || 'app-site'}.webp`;
+export function photoOf(id) {
+  const [dir, name] = (PHOTO[id] || PHOTO[key(id)] || 'c:concrete').split(':');
+  return `${DIR[dir]}${name}.jpg`;
+}

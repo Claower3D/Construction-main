@@ -26,7 +26,7 @@ const PriceCatalogSection = lazy(() => import('@site/components/PriceCatalogSect
 const CategoryTemplatePage = lazy(() => import('@site/components/CategoryTemplatePage'));
 const AiAssistantWidget = lazy(() => import('@site/components/AiAssistantWidget'));
 
-export const APP_VERSION = '3.3';
+export const APP_VERSION = '3.4';
 const K_ROLE = 'qazgost_one_role';
 const scroller = () => document.querySelector('.qo-scroll');
 

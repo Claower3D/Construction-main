@@ -61,6 +61,7 @@ test('в «Всех модулях» ни один модуль не потер�
     const shown = groupCards(role.id, all).flatMap((g) => g.cards);
     assert.equal(new Set(shown).size, all.length); assert.equal(shown.length, all.length);
     assert.ok(!groupCards(role.id, all).some((g) => g.title === 'Ещё'), role.id);
+    assert.equal(new Set(all.map((c) => photoOf(c.id))).size, all.length, `фото повторяются: ${role.id}`);
     for (const c of all) assert.ok(existsSync(new URL(`../public${photoOf(c.id)}`, import.meta.url)), photoOf(c.id));
   }
 });

@@ -6,10 +6,11 @@ import { Icon, K_RECENT, readJson } from './ui.jsx';
 
 const L = '/assets/landing/';
 // Сцена первого экрана: у каждой роли своё место на стройке. pos — какая часть снимка видна
+const P = '/images/catalog/cat_';
 const SCENE = {
-  guest: ['hero-house.webp', '50% 50%'], customer: ['hero-house.webp', '50% 50%'], executor: ['mk-crews.webp', '42% 40%'],
-  engineer: ['cat-other.webp', '88% 40%'], manager: ['budget-building.webp', '52% 50%'], builder: ['hero-site.webp', '30% 40%'],
-  company: ['cat-interior.webp', '60% 50%'], analyst: ['cat-design.webp', '50% 50%'], admin: ['site-bg.webp', '64% 70%'],
+  guest: [`${P}roof.jpg`, '62% 40%'], customer: [`${P}roof.jpg`, '62% 40%'], executor: [`${P}foundation.jpg`, '42% 40%'],
+  engineer: [`${P}other.jpg`, '88% 40%'], manager: [`${P}windows.jpg`, '45% 50%'], builder: ['/assets/machinery/liebherr_tower_crane.jpg', '42% 40%'],
+  company: [`${P}interior.jpg`, '60% 50%'], analyst: [`${P}design.jpg`, '50% 50%'], admin: ['/assets/backgrounds/city_archviz_panorama.jpg', '10% 50%'],
 };
 // Главные дела роли: модуль, 3D-модель и короткая подпись действием. Первое — крупное
 const FEATURED = {
@@ -51,7 +52,7 @@ function Scene({ id }) {
     box.addEventListener('scroll', on, { passive: true });
     return () => { box.removeEventListener('scroll', on); cancelAnimationFrame(raf); app.classList.remove('is-scrolled'); };
   }, []);
-  const img = (k, cls) => { const [src, pos] = SCENE[k] || SCENE.customer; return <img src={L + src} alt="" className={cls} style={{ objectPosition: pos }} draggable="false" />; };
+  const img = (k, cls) => { const [src, pos] = SCENE[k] || SCENE.customer; return <img src={src} alt="" className={cls} style={{ objectPosition: pos }} draggable="false" />; };
   return (
     <div className="qh-scene" aria-hidden="true">
       <div ref={ref} className="qh-scene-move">
@@ -138,7 +139,7 @@ export default function Home({ user, role, roles, onPickRole, open, go, onChat }
         <div className="qh-works">
           {categoriesData.filter((c) => /\/cat_/.test(c.image)).slice(0, 10).map((c) => (
             <button type="button" key={c.slug} onClick={() => go(`/category/${c.slug}`)}>
-              <img src={String(c.image || '').replace(/^\/assets\/categories\/cat_([a-z_]+)\.jpg$/, `${L}cat-$1.webp`)} alt="" loading="lazy" draggable="false" />
+              <img src={c.image} alt="" loading="lazy" draggable="false" />
               <span><b>{c.name}</b><small>{c.priceRange}</small></span>
             </button>
           ))}
